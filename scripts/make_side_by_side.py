@@ -16,7 +16,8 @@ overlay clip to H.264.
         --outputs outputs --clips examples --out examples
 
 Sample clips expected in --clips: lab_video1_walking_88-108s.mp4 and
-lab_video2_walking_308-328s.mp4 (public test-run footage). Landmark
+video2_rear_short_clip.mp4 (Video 2: short rear-view clip,
+pre-cropped to the participant). Landmark
 timestamps are absolute in the source video; the segment start in each
 run's stats.json aligns them to the sample clip.
 """
@@ -30,7 +31,10 @@ import sys
 from pathlib import Path
 
 SAMPLES = {"video1": ("lab_video1_walking_88-108s.mp4", 88.0),
-           "video2": ("lab_video2_walking_308-328s.mp4", 308.0)}
+           # Video 2 = short rear-view clip, sample already cropped to
+           # the run crop, so frame crop is the full sample frame and
+           # landmarks are offset by the original crop origin.
+           "video2": ("video2_rear_short_clip.mp4", 0.0)}
 RUNS = ["video1_rtmpose", "video2_rtmpose", "video1_mediapipe",
         "video2_mediapipe"]
 COLOURS = {"left": (255, 200, 60), "right": (120, 255, 80)}  # BGR-ish labels
@@ -114,13 +118,20 @@ def build_run(cv2, np, outputs: Path, clips: Path, out: Path, run: str):
         return None
     stats = json.loads((outputs / run / "stats.json").read_text())
     crop = stats["crop"]
+    import cv2 as _cv2
+    _cap = _cv2.VideoCapture(str(sample))
+    _w = int(_cap.get(_cv2.CAP_PROP_FRAME_WIDTH))
+    _h = int(_cap.get(_cv2.CAP_PROP_FRAME_HEIGHT))
+    _cap.release()
+    precropped = (_w, _h) == (crop[2] - crop[0], crop[3] - crop[1])
     landmarks = read_csv(outputs / run / "landmarks.csv")
     angles = read_csv(outputs / run / "angles.csv")
     by_time: dict[float, dict] = {}
     for r in landmarks:
         t = float(r["timestamp_s"]) - seg_start
         by_time.setdefault(t, {})[r["landmark"]] = (
-            float(r["x_px"]), float(r["y_px"]))
+            float(r["x_px"]) - (crop[0] if precropped else 0),
+            float(r["y_px"]) - (crop[1] if precropped else 0))
     sampled = sorted(by_time.items())
     series = {}
     for side in ("left", "right"):
@@ -132,7 +143,8 @@ def build_run(cv2, np, outputs: Path, clips: Path, out: Path, run: str):
     # Full source fps with interpolated landmarks = smooth motion
     # (sampled-frames-only encoding at fps/stride dragged/stuttered).
     result = build_composite(
-        cv2, np, sample, sampled, series, crop,
+        cv2, np, sample, sampled, series,
+        [0, 0, _w, _h] if precropped else crop,
         title=f"{video_key} - {model}", model=model,
         mp4_path=out / f"{run}_side_by_side.mp4",
         gif_path=out / f"{run}_side_by_side.gif",

@@ -131,7 +131,8 @@ def composite_frame(cv2, np, frame, pts, crop, series, t, title, model,
 
 def build_composite(cv2, np, video_path, sampled, series, crop, title,
                     model, mp4_path=None, gif_path=None, overlay_path=None,
-                    panel_h=460, graph_w=520, gif_seconds=10.0, gif_fps=10):
+                    panel_h=460, graph_w=520, gif_seconds=8.0, gif_fps=12,
+                    gif_width=600):
     """Render composite at FULL source fps (smooth), interpolating
     landmarks between sampled frames. ``sampled`` times are relative
     to the video/segment start. Returns dict of written paths/frames.
@@ -148,7 +149,7 @@ def build_composite(cv2, np, video_path, sampled, series, crop, title,
     ov_writer = (ffmpeg_writer(overlay_path, panel_w + panel_w % 2,
                                panel_h, fps) if overlay_path else None)
     gif_frames = []
-    gif_every = max(1, round(fps / gif_fps))
+    gif_every = max(1, round(fps / gif_fps))  # 12 fps, real-time delays, <3 MB target
     written = 0
     for idx in range(n_frames):
         ok, frame = cap.read()
@@ -172,7 +173,7 @@ def build_composite(cv2, np, video_path, sampled, series, crop, title,
             ov_writer.stdin.write(ov.tobytes())
         if gif_path and idx % gif_every == 0 and t <= gif_seconds:
             gif_frames.append(cv2.resize(
-                composite, (900, int(900 * panel_h / total_w))))
+                composite, (gif_width, int(gif_width * panel_h / total_w))))
         written += 1
     cap.release()
     for w in (writer, ov_writer):
@@ -183,10 +184,10 @@ def build_composite(cv2, np, video_path, sampled, series, crop, title,
         h, w = gif_frames[0].shape[:2]
         proc = subprocess.Popen(
             ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo",
-             "-pix_fmt", "bgr24", "-s", f"{w}x{h}", "-r", str(gif_fps),
+             "-pix_fmt", "bgr24", "-s", f"{w}x{h}", "-r", str(fps / gif_every),
              "-i", "-", "-vf",
-             "split[s0][s1];[s0]palettegen=max_colors=128[p];"
-             "[s1][p]paletteuse=dither=bayer", str(gif_path)],
+             "split[s0][s1];[s0]palettegen=max_colors=64[p];"
+             "[s1][p]paletteuse=dither=bayer:bayer_scale=4", str(gif_path)],
             stdin=subprocess.PIPE)
         for fr in gif_frames:
             proc.stdin.write(fr.tobytes())

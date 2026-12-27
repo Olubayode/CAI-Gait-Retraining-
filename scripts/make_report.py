@@ -39,15 +39,12 @@ import statistics
 import sys
 from pathlib import Path
 
-RUNS = ["newvideo_rtmpose", "newvideo_mediapipe",
-        "video1_rtmpose", "video1_mediapipe",
-        "video2_rtmpose", "video2_mediapipe"]
-LABELS = {"newvideo_rtmpose": "New short clip (~2.5 s, rear) · RTMPose",
-          "newvideo_mediapipe": "New short clip (~2.5 s, rear) · MediaPipe",
+RUNS = ["video2_rtmpose", "video2_mediapipe",
+        "video1_rtmpose", "video1_mediapipe"]
+LABELS = {"video2_rtmpose": "Video 2 (~2.5 s, rear) · RTMPose",
+          "video2_mediapipe": "Video 2 (~2.5 s, rear) · MediaPipe",
           "video1_rtmpose": "Video 1 · RTMPose WholeBody",
-          "video1_mediapipe": "Video 1 · MediaPipe",
-          "video2_rtmpose": "Video 2 · RTMPose WholeBody",
-          "video2_mediapipe": "Video 2 · MediaPipe"}
+          "video1_mediapipe": "Video 1 · MediaPipe"}
 SIDE_COLOUR = {"left": "#1f77b4", "right": "#2ca02c"}
 
 
@@ -529,27 +526,29 @@ python scripts/make_report.py --outputs outputs --results results
 python scripts/make_side_by_side.py   # side-by-side videos + README GIFs
 ```
 
-## Featured real example — new short rear-view clip (~2.5 s)
+## Featured real example — Video 2, short rear-view clip (~2.5 s)
 
-Side-by-side: walking | model overlay | live angle graph. This short
-rear-view clip (74 frames, participant clearly walking) is the featured
+Side-by-side: walking | model overlay | live angle graph. **Video 2
+is this short rear-view clip** (74 frames, participant clearly walking);
+it is the featured
 real-data example; its short duration means only ~2-3 initial contacts
 per side, so treat its angle summary as illustrative, not a stride
 average. Animated GIF (file in `examples/`):
 
-![New short clip RTMPose side-by-side](../examples/newvideo_rtmpose_side_by_side.gif)
+![Video 2 RTMPose side-by-side](../examples/video2_rtmpose_side_by_side.gif)
 
-![New short clip MediaPipe side-by-side](../examples/newvideo_mediapipe_side_by_side.gif)
+![Video 2 MediaPipe side-by-side](../examples/video2_mediapipe_side_by_side.gif)
 
-Secondary example — Video 1 (20 s):
+Secondary example — Video 1 (20 s; GIFs are 8 s real-time loops):
 
 ![Video 1 RTMPose side-by-side](../examples/video1_rtmpose_side_by_side.gif)
 
-Video 2's 308-328 s segment is kept in the data tables below for
-completeness but is **not featured**: frame-difference checks confirm
-the composite moves (no frozen frames), yet the participant is mostly
-standing/slow in that segment, so it looks static. Its clips remain in
-`examples/` as secondary material.
+![Video 1 MediaPipe side-by-side](../examples/video1_mediapipe_side_by_side.gif)
+
+The old long Video 2 segment (308-328 s, mostly standing/slow, looks
+static) is **retired**: it is no longer called Video 2, is not featured
+and is not in the tables below. Its data/clips are archived locally as
+`retired_video2_long_*` for provenance only.
 
 Full H.264 side-by-side clips and per-model overlay clips are in
 `examples/` (`*_side_by_side.mp4`, `*_overlay_h264.mp4`) alongside the

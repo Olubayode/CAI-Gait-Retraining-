@@ -12,12 +12,12 @@ data only. No participant data is included in this repository.
 
 ## Sample lab clips
 
-`lab_video1_walking_88-108s.mp4` and `lab_video2_walking_308-328s.mp4`
-are 20 s trimmed/compressed clips (1280x720, original frame rate) from
+`lab_video1_walking_88-108s.mp4` is a 20 s trimmed/compressed clip
+(1280x720, original frame rate) from
 public test-run application-setup footage of the laboratory treadmill
 setup, previously posted publicly (LinkedIn). They show posterior-view
 treadmill walking with reflective marker clusters and are provided so the
-pose adapters can be run without the full-length videos (30 MB / 100 MB).
+pose adapters can be run without the full-length video (30 MB).
 Participant MotionMonitor data/exports are never included in this
 repository.
 
@@ -54,14 +54,15 @@ inversion angle from that position). Regenerate with
 `python scripts/make_synthetic_views.py` (or `--side-by-side-only` to
 rebuild just the composites from the existing view clips).
 
-## Featured real example — new short rear-view clip (~2.5 s)
+## Featured real example — Video 2, short rear-view clip (~2.5 s)
 
-`newvideo_rear_short_clip.mp4` is the featured real-data example: a
-short (~2.5 s, 74-frame) rear-view clip, cropped to the participant,
-with `newvideo_rtmpose_side_by_side.mp4/.gif`,
-`newvideo_mediapipe_side_by_side.mp4/.gif` and matching
-`*_overlay_h264.mp4` clips. It replaces the Video 2 segment as the
-featured example (Video 2's 308-328 s segment is mostly
-standing/slow and looks static; its clips/data remain as secondary
-material). Video 1 is unchanged. Short duration = only ~2-3 initial
-contacts per side; angle summaries are illustrative only.
+**Video 2 is the short rear-view clip**: `video2_rear_short_clip.mp4`
+(~2.5 s, 74 frames, cropped to the participant), with
+`video2_rtmpose_side_by_side.mp4/.gif`,
+`video2_mediapipe_side_by_side.mp4/.gif` and matching
+`*_overlay_h264.mp4` clips. It replaces the old long Video 2 segment
+(308-328 s, mostly standing/slow, looks static), which is retired and
+archived locally as `retired_video2_long_*` / 
+`retired_lab_video2_walking_308-328s.mp4` — not featured, not in the
+results tables. Video 1 is unchanged. Short duration = only ~2-3
+initial contacts per side; angle summaries are illustrative only.

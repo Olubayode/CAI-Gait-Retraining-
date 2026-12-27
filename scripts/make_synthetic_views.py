@@ -129,7 +129,7 @@ def render_view_video(view: str, out_mp4: Path, cfg: SyntheticViewConfig,
     gif = out_mp4.with_suffix(".gif")
     subprocess.run(
         ["ffmpeg", "-y", "-v", "error", "-i", str(out_mp4),
-         "-vf", "fps=10,scale=640:-1:flags=lanczos", str(gif)], check=True)
+         "-vf", "fps=12,scale=600:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=64[p];[s1][p]paletteuse=dither=bayer:bayer_scale=4:bayer_scale=4", str(gif)], check=True)
 
 
 def synthetic_side_by_side_series(view: str, cfg: SyntheticViewConfig,
@@ -245,7 +245,7 @@ def render_side_by_side(view: str, source_mp4: Path, out_mp4: Path,
     """Original synthetic walking | landmark overlay | live graph.
 
     H.264/yuv420p at the full synthetic frame rate (30 fps), blue
-    'original' label, purple synthetic-view label, plus a 10 fps GIF.
+    'original' label, purple synthetic-view label, plus a 12 fps, 600 px GIF.
     """
     import cv2
     import numpy as np
@@ -305,9 +305,9 @@ def render_side_by_side(view: str, source_mp4: Path, out_mp4: Path,
                 composite, ((0, 0), (0, total_w - composite.shape[1]), (0, 0)),
                 mode="edge")
         writer.stdin.write(composite.tobytes())
-        if idx % 3 == 0:  # 10 fps GIF
+        if idx % 2 == 0:  # 12 fps GIF at real-time speed
             gif_frames.append(cv2.resize(
-                composite, (1000, int(1000 * panel_h / total_w))))
+                composite, (600, int(600 * panel_h / total_w))))
         written += 1
     cap.release()
     writer.stdin.close()
@@ -317,9 +317,9 @@ def render_side_by_side(view: str, source_mp4: Path, out_mp4: Path,
         h, w = gif_frames[0].shape[:2]
         proc = subprocess.Popen(
             ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo",
-             "-pix_fmt", "bgr24", "-s", f"{w}x{h}", "-r", "10", "-i", "-",
-             "-vf", "split[s0][s1];[s0]palettegen=max_colors=128[p];"
-             "[s1][p]paletteuse=dither=bayer", str(gif)],
+             "-pix_fmt", "bgr24", "-s", f"{w}x{h}", "-r", "12", "-i", "-",
+             "-vf", "split[s0][s1];[s0]palettegen=max_colors=64[p];"
+             "[s1][p]paletteuse=dither=bayer:bayer_scale=4", str(gif)],
             stdin=subprocess.PIPE)
         for fr in gif_frames:
             proc.stdin.write(fr.tobytes())
