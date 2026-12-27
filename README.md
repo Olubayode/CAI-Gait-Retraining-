@@ -107,18 +107,43 @@ src/cai_gait/
   events.py       force-threshold and kinematic gait events
   quality.py      quality gating, coverage
   comparison.py   baseline vs cue with MDC band
-  adapters.py     pose-model interfaces (A / B / C / baseline)
+  adapters.py     real RTMPose WholeBody (A) + MediaPipe baseline adapters;
+                  RTMW3D (B) / triangulation (C) stubs
+  synthetic.py    synthetic closer-range data with known inversion
   ingest.py       video metadata + timestamp preservation contract
   manifest.py     reproducible run manifests
   cli.py          command-line interface + synthetic demo
+scripts/    run_pose_test.py (adapter -> CSV/stats/overlays), make_synthetic.py
 tests/      unit tests (geometry sign/mirroring, events, MDC, quality, manifest)
 ```
 
+## Pose models (optional extras)
+
+Approach A (RTMPose/RTMW WholeBody via rtmlib + ONNX Runtime) and the
+MediaPipe Pose Landmarker baseline are wired in as real adapters; the core
+package remains standard-library only.
+
+```bash
+pip install -e ".[pose]"       # RTMPose WholeBody
+pip install -e ".[mediapipe]"  # MediaPipe baseline (+ model bundle, see adapters.py)
+python scripts/run_pose_test.py --adapter rtmpose_wholebody \
+    --video examples/lab_video1_walking_88-108s.mp4 --label video1 \
+    --crop 170,0,500,460 --person-box 50,10,260,430 --out outputs/video1
+python scripts/make_synthetic.py --out outputs/synthetic
+```
+
+First test on across-the-room lab footage (2026-12-27): both models track
+the participant in 100% of sampled frames after cropping, but the shoe
+spans only ~5-12 px, so the frontal-plane angle proxy is dominated by
+landmark noise (SD 8-18° for RTMPose; MediaPipe has no big/small-toe
+separation at all). A closer phone view is required — synthetic recovery
+tests show 1 px landmark noise costs ~4° MAE at 16 px shoe width but only
+~0.6° at 120 px. See `docs/ARCHITECTURE.md`.
+
 ## Status
 
-Offline prototype scaffold. Pose-model integrations are adapter interfaces
-with stubs; validation against the laboratory reference has not yet been
-performed. Proposed error gates in `docs/VALIDATION_PLAN.md` are prospective
+Offline prototype with real pose adapters. Validation against the
+laboratory reference has not yet been performed. Proposed error gates in `docs/VALIDATION_PLAN.md` are prospective
 engineering targets, not published clinical standards, and any illustrative
 numbers are labelled hypothetical.
 
