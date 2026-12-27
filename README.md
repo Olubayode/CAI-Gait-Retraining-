@@ -95,6 +95,40 @@ The demo uses **synthetic data only** and writes `report.json`,
 `strides.csv`, and `manifest.json`. It demonstrates the geometry, force-event,
 quality and MDC-comparison pipeline; it is not a validation result.
 
+## Results — pose test on lab videos (graphs, videos, downloadable CSVs)
+
+Full results section: **[results/README.md](results/README.md)** — summary
+table, all graphs, and downloadable CSVs (every landmark and angle
+measurement, per frame). Regenerated after every run with
+`python scripts/make_report.py` + `python scripts/make_side_by_side.py`.
+
+Side-by-side — original walking | RTMPose overlay | live angle graph
+(animated GIF; full H.264 clips in `examples/`):
+
+![Video 1 RTMPose side-by-side](examples/video1_rtmpose_side_by_side.gif)
+
+![Video 2 RTMPose side-by-side](examples/video2_rtmpose_side_by_side.gif)
+
+Angle proxy over time for each model, with initial-contact markers
+(research only — at lab-video distance the shoe is ~5–12 px wide, so
+values are noise-dominated, especially the right foot; no Vicon ground
+truth yet):
+
+![Angle time series](results/figures/angle_timeseries.svg)
+
+Gross gait motion and model-performance comparison:
+
+![Gross motion](results/figures/gross_motion.svg)
+
+![Model performance](results/figures/model_performance.svg)
+
+Downloadable data: [summary_stats.csv](results/data/summary_stats.csv) ·
+[video1 RTMPose landmarks](results/data/video1_rtmpose_landmarks.csv) ·
+[video1 RTMPose angles](results/data/video1_rtmpose_angles.csv) ·
+[video2 RTMPose landmarks](results/data/video2_rtmpose_landmarks.csv) ·
+[video2 RTMPose angles](results/data/video2_rtmpose_angles.csv) ·
+MediaPipe CSVs and synthetic recovery in [results/data/](results/data/).
+
 ## Repository layout
 
 ```
@@ -113,7 +147,10 @@ src/cai_gait/
   ingest.py       video metadata + timestamp preservation contract
   manifest.py     reproducible run manifests
   cli.py          command-line interface + synthetic demo
-scripts/    run_pose_test.py (adapter -> CSV/stats/overlays), make_synthetic.py
+scripts/    run_pose_test.py (adapter -> CSV/stats/overlays), make_synthetic.py,
+            make_report.py (graphs + CSVs + results page), make_side_by_side.py
+results/    pose-test graphs (SVG/PNG), downloadable CSVs, results index
+examples/   public lab sample clips, side-by-side GIFs/clips, H.264 overlays
 tests/      unit tests (geometry sign/mirroring, events, MDC, quality, manifest)
 ```
 
@@ -130,6 +167,8 @@ python scripts/run_pose_test.py --adapter rtmpose_wholebody \
     --video examples/lab_video1_walking_88-108s.mp4 --label video1 \
     --crop 170,0,500,460 --person-box 50,10,260,430 --out outputs/video1
 python scripts/make_synthetic.py --out outputs/synthetic
+python scripts/make_report.py --outputs outputs --results results  # graphs+CSVs+report
+python scripts/make_side_by_side.py  # side-by-side videos + README GIFs (H.264)
 ```
 
 First test on across-the-room lab footage (2026-12-27): both models track
