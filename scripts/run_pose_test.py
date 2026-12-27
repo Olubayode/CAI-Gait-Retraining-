@@ -31,7 +31,8 @@ from cai_gait.composite import build_composite, composite_frame
 from cai_gait.convention import Convention
 from cai_gait.manifest import build_manifest, write_manifest
 from cai_gait.quality import assess_frame, coverage
-from cai_gait.views import CAMERA_VIEWS, VIEW_GUIDANCE, resolve_view, view_warnings
+from cai_gait.cameras import resolve_camera_setup
+from cai_gait.views import CAMERA_VIEWS, VIEW_GUIDANCE, view_warnings
 
 COLOURS = {"left": (60, 200, 255), "right": (80, 255, 120)}  # BGR
 
@@ -101,10 +102,36 @@ def main() -> int:
     ap.add_argument("--overlay-count", type=int, default=6)
     ap.add_argument("--no-clip", action="store_true")
     ap.add_argument("--view", choices=list(CAMERA_VIEWS), default=None,
-                    help="phone camera position; if omitted and run in an "
-                         "interactive terminal you will be asked to select; "
-                         "otherwise defaults to rear (posterior, primary "
-                         "for lab validation)")
+                    help="single-camera phone position; if omitted and "
+                         "run in an interactive terminal you will be "
+                         "asked to select; otherwise defaults to rear. "
+                         "One camera tracks BOTH legs — you are never "
+                         "asked which camera is for right/left")
+    ap.add_argument("--cameras", type=int, default=1,
+                    help="number of cameras (default 1). With 2+, you "
+                         "assign which camera focuses on the right leg "
+                         "and which on the left leg, each position "
+                         "selectable via --right-camera-view / "
+                         "--left-camera-view (prompted when interactive)")
+    ap.add_argument("--right-camera-view", choices=list(CAMERA_VIEWS),
+                    default=None,
+                    help="multi-camera only: position of the camera "
+                         "focusing on the RIGHT leg "
+                         "(default rear-oblique-right)")
+    ap.add_argument("--left-camera-view", choices=list(CAMERA_VIEWS),
+                    default=None,
+                    help="multi-camera only: position of the camera "
+                         "focusing on the LEFT leg "
+                         "(default rear-oblique-left)")
+    ap.add_argument("--camera", action="append", default=None,
+                    metavar="ID=VIEW:FOCUS",
+                    help="explicit camera assignment, repeatable, e.g. "
+                         "--camera camR=rear-oblique-right:right "
+                         "--camera camL=rear-oblique-left:left")
+    ap.add_argument("--camera-id", default=None,
+                    help="which camera of the setup recorded THIS video "
+                         "(default: the single camera, or camera-right "
+                         "in multi-camera mode)")
     ap.add_argument("--display", action="store_true",
                     help="show a live OpenCV window (original | overlay | "
                          "live angle graph) while the model runs; press q "
@@ -114,8 +141,25 @@ def main() -> int:
                     help="do not auto-save side-by-side MP4/GIF + overlay "
                          "clip after the run (auto-save is the default)")
     args = ap.parse_args()
-    args.view = resolve_view(args.view, interactive=sys.stdin.isatty())
-    print(f"Camera view: {args.view} — {VIEW_GUIDANCE[args.view]}")
+    setup = resolve_camera_setup(
+        camera_count=args.cameras, view=args.view,
+        right_camera_view=args.right_camera_view,
+        left_camera_view=args.left_camera_view, specs=args.camera,
+        interactive=sys.stdin.isatty())
+    this_camera = setup.get(
+        args.camera_id or ("camera-1" if setup.is_single
+                           else "camera-right"))
+    args.view = this_camera.view
+    if setup.is_single:
+        print(f"Single camera ({this_camera.camera_id}) at {args.view}, "
+              "tracking both legs — "
+              f"{VIEW_GUIDANCE[args.view]}")
+    else:
+        for cam in setup.cameras:
+            print(f"Camera {cam.camera_id}: {cam.view}, "
+                  f"focuses on the {cam.focus_leg} leg")
+        print(f"This video: {this_camera.camera_id} "
+              f"({this_camera.focus_leg} leg, {args.view})")
     for warning in view_warnings(args.view):
         print(f"WARNING: {warning}")
 
@@ -195,6 +239,8 @@ def main() -> int:
     stats: dict = {
         "label": args.label, "adapter": args.adapter,
         "camera_view": args.view,
+        "camera_setup": setup.to_dict(),
+        "this_camera": this_camera.to_dict(),
         "camera_view_guidance": VIEW_GUIDANCE[args.view],
         "camera_view_warnings": view_warnings(args.view),
         "camera_view_validated": args.view == "rear",
@@ -263,6 +309,10 @@ def main() -> int:
         inputs={"video": str(args.video), "label": args.label,
                 "segment_s": [args.start, args.end], "crop": crop,
                 "camera_view": args.view,
+                "camera_setup": setup.to_dict(),
+                "this_camera": this_camera.to_dict(),
+        "camera_setup": setup.to_dict(),
+        "this_camera": this_camera.to_dict(),
                 "camera_view_guidance": VIEW_GUIDANCE[args.view],
                 "camera_view_warnings": view_warnings(args.view)},
         outputs={"landmarks_csv": "landmarks.csv",

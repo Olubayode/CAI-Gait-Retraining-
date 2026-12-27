@@ -42,10 +42,6 @@ python scripts/run_pose_test.py --adapter rtmpose_wholebody \
 - **Video 2** — rear view, short ~2.5 s clip from behind the
   treadmill (74 frames, cropped to the participant); only ~2-3
   initial contacts per side, so angle summaries are illustrative only.
-  It replaces the old long Video 2 segment (308-328 s, mostly
-  standing/slow, looks static), which is retired and archived locally
-  as `retired_video2_long_*` / `retired_lab_video2_walking_308-328s.mp4`
-  — not featured, not in the results tables.
 
 Each side-by-side is original walking (🔵 blue label) | model overlay
 (🟣 purple label) | live frontal-plane angle graph with moving
@@ -63,6 +59,12 @@ static poster frame. Regenerate with
 | **Rear-oblique (right)** | [![Rear-oblique (right) synthetic preview](synthetic_rear-oblique-right_side_by_side.gif)](synthetic_rear-oblique-right_side_by_side.mp4)<br>[▶ Watch MP4](synthetic_rear-oblique-right_side_by_side.mp4) | MAE 5.50° → 3.89° corrected — usable with correction |
 | **Front-oblique (right)** | [![Front-oblique (right) synthetic preview](synthetic_front-oblique-right_side_by_side.gif)](synthetic_front-oblique-right_side_by_side.mp4)<br>[▶ Watch MP4](synthetic_front-oblique-right_side_by_side.mp4) | MAE 13.06° → 9.45° corrected — needs care |
 | **Side (right)** | [![Side (right) synthetic preview](synthetic_side-right_side_by_side.gif)](synthetic_side-right_side_by_side.mp4)<br>[▶ Watch MP4](synthetic_side-right_side_by_side.mp4) | 0% coverage, gate-rejected — timing/dorsiflexion only, never inversion |
+
+- [synthetic_closer_rear.mp4](synthetic_closer_rear.mp4) — rendered
+  synthetic closer rear-view walker (portrait 1080×1920, shoe
+  ~102.5 px, known inversion truth) used for the RTMPose/MediaPipe
+  closer-view model test on the results page. Mannequin footage —
+  detection test only, not accuracy evidence.
 
 Each synthetic side-by-side shows original synthetic walking | landmark/segment overlay | live graph of recovered angle vs known ground truth. Plain synthetic view clips are also available for [front](synthetic_front_view.mp4) and [side](synthetic_side-right_view.mp4). *GIF previews above play inline; click any preview for the full MP4. (Previews display once the GIF files are uploaded to the repo.)*
 

@@ -64,6 +64,16 @@ flowchart LR
   geometry/view-sensitivity baseline only; replace view by view with
   real per-position validation. Per-view motion graphs and CSVs:
   `results/README.md`.
+- **Camera count and leg assignment** (`src/cai_gait/cameras.py`):
+  with a **single camera** the user selects only the position and
+  that camera tracks **both legs** — no right/left camera question is
+  ever asked. With **multiple cameras** the user assigns which camera
+  focuses on the right leg and which on the left leg, each position
+  selectable independently (defaults: rear-oblique on each leg's own
+  side). The resolved `camera_setup` (count, per-camera view + focus
+  leg, leg assignment) and `this_camera` are recorded in the run
+  stats/manifest. Multi-camera setups must cover both legs; a single
+  camera must focus on both.
 - 1080p at 60 fps is the starting point; main lens, fixed tripod.
 - Ingest preserves real per-frame timestamps and flags dropped frames;
   timestamps are never synthesized from nominal fps.

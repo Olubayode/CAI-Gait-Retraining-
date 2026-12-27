@@ -1,35 +1,47 @@
 # Pose-test results — graphs, videos and downloadable data
 
-Research only. No Vicon/Bertec ground truth was available, so **no accuracy
-claims** are made. Angles are the 2D projected frontal-plane proxy (whole
-shoe relative to shank, inversion positive, provisional convention). At
-lab-video distance the shoe spans only ~5–12 px, so angle values —
-especially the right foot's apparent +40–47° — are landmark-noise
-artefacts, not anatomy. A closer phone view (shoe ≳100 px) is required.
+> **Research only.** No Vicon/Bertec ground truth was available, so
+> **no accuracy claims** are made. Angles are the 2D projected
+> frontal-plane proxy (whole shoe relative to shank, inversion
+> positive, provisional convention).
 
-**[Download the PDF report](report.pdf)** — generated from the actual
-model-performance data below (not a fixed document).
+## TL;DR — the story in 30 seconds
 
-Regenerate everything on this page (graphs, CSVs and PDF — all computed
-from the run outputs) after each run:
+- 🎬 Both real videos are **rear view**; both models detect the
+  person in **100% of frames** and follow the stepping rhythm.
+- 👟 But at lab-video distance the shoe spans only **~5–13 px**
+  (target ≥100 px), so real-video angle values — especially the
+  right foot's apparent +32–40° — are landmark-noise artefacts,
+  not anatomy.
+- 🧪 Synthetic ground truth shows the maths is exact and error
+  falls to **~0.59° MAE at 120 px** shoe width; rear/front are the
+  measurement camera positions, side must never report inversion.
+- ⏭️ Next evidence step: a real closer recording (shoe ≥100 px)
+  validated against Vicon/Bertec on the same strides.
 
-```bash
-python scripts/run_pose_test.py --adapter rtmpose_wholebody --video <video> \
-    --label video1 --start 88 --end 108 --crop 170,0,500,460 \
-    --person-box 50,10,260,430 --stride 2 --out outputs/video1_rtmpose
-python scripts/make_report.py --outputs outputs --results results
-python scripts/make_side_by_side.py   # side-by-side videos + README GIFs
-```
+| Run | Frames detected | Quality coverage L/R | Median shoe width L/R (px) | Angle at IC median L/R (°) |
+|---|---|---|---|---|
+| Video 2 (2.5 s rear) · RTMPose | 74 | 100% / 100% | 12.7 / 6.3 | 10.93 / 31.83 |
+| Video 2 (2.5 s rear) · MediaPipe | 74 | 0% / 0% | 2.6 / 2.2 | 29.93 / 71.51 |
+| Video 1 (20 s rear) · RTMPose WholeBody | 300 | 100% / 100% | 12.3 / 7.2 | 9.4 / 39.81 |
+| Video 1 (20 s rear) · MediaPipe | 300 | 0% / 0% | 2.3 / 3.0 | -17.14 / 63.68 |
 
-## Real examples — Video 1 & Video 2 (both rear view)
+MediaPipe has no big/small-toe separation (small toe derived, flagged
+not-visible), so its quality coverage is 0% by design — it is a
+detection/timing baseline, not an angle source.
+**[Download the PDF report](report.pdf)** · tap a layer below to open it.
 
-Side-by-side: walking | model overlay | live angle graph. **Both
-real videos are rear-view footage.** Video 2 (short ~2.5 s clip from
-behind the treadmill, 74 frames, participant clearly walking) is the
-featured example; its short duration means only ~2-3 initial contacts
-per side, so treat its angle summary as illustrative, not a stride
-average. Video 1 is a 20 s rear-view lab bout filmed across the room.
-Animated GIFs (files in `examples/`):
+<details open>
+<summary><strong>🎬 Watch — real examples (Video 1 &amp; Video 2, both rear view)</strong></summary>
+
+<br>
+
+Side-by-side: walking | model overlay | live angle graph. Video 2
+(short ~2.5 s clip from behind the treadmill, 74 frames, participant
+clearly walking) is the featured example; its short duration means
+only ~2-3 initial contacts per side, so treat its angle summary as
+illustrative, not a stride average. Video 1 is a 20 s rear-view lab
+bout filmed across the room.
 
 **Video 2 — rear view, ~2.5 s:**
 
@@ -43,11 +55,6 @@ Animated GIFs (files in `examples/`):
 
 ![Video 1 MediaPipe side-by-side](../examples/video1_mediapipe_side_by_side.gif)
 
-The old long Video 2 segment (308-328 s, mostly standing/slow, looks
-static) is **retired**: it is no longer called Video 2, is not featured
-and is not in the tables below. Its data/clips are archived locally as
-`retired_video2_long_*` for provenance only.
-
 ### Real video library (both rear view)
 
 | Video | Original clip | RTMPose side-by-side | MediaPipe side-by-side |
@@ -55,24 +62,14 @@ and is not in the tables below. Its data/clips are archived locally as
 | **Video 1** — rear view, 20 s lab bout (across the room) | [![Video 1 original clip preview](../examples/lab_video1_walking_88-108s.gif)](../examples/lab_video1_walking_88-108s.mp4)<br>[▶ MP4](../examples/lab_video1_walking_88-108s.mp4) | [▶ MP4](../examples/video1_rtmpose_side_by_side.mp4) · [GIF](../examples/video1_rtmpose_side_by_side.gif) | [▶ MP4](../examples/video1_mediapipe_side_by_side.mp4) · [GIF](../examples/video1_mediapipe_side_by_side.gif) |
 | **Video 2** — rear view, short ~2.5 s clip (behind the treadmill) | [![Video 2 original clip preview](../examples/video2_rear_short_clip.gif)](../examples/video2_rear_short_clip.mp4)<br>[▶ MP4](../examples/video2_rear_short_clip.mp4) | [▶ MP4](../examples/video2_rtmpose_side_by_side.mp4) · [GIF](../examples/video2_rtmpose_side_by_side.gif) | [▶ MP4](../examples/video2_mediapipe_side_by_side.mp4) · [GIF](../examples/video2_mediapipe_side_by_side.gif) |
 
-All MP4s are H.264/yuv420p and play on phones (earlier overlay clips
-used MPEG-4 Part 2 `mp4v`, which iOS shows as a static poster frame).
+All MP4s are H.264/yuv420p and play on phones.
 
-## Summary
+</details>
 
-| Run | Frames detected | Quality coverage L/R | Median shoe width L/R (px) | Angle at IC median L/R (°) |
-|---|---|---|---|---|
-| Video 2 (2.5 s rear) · RTMPose | 74 | 100% / 100% | 12.7 / 6.3 | 10.93 / 31.83 |
-| Video 2 (2.5 s rear) · MediaPipe | 74 | 0% / 0% | 2.6 / 2.2 | 29.93 / 71.51 |
-| Video 1 (20 s rear) · RTMPose WholeBody | 300 | 100% / 100% | 12.3 / 7.2 | 9.4 / 39.81 |
-| Video 1 (20 s rear) · MediaPipe | 300 | 0% / 0% | 2.3 / 3.0 | -17.14 / 63.68 |
+<details>
+<summary><strong>🧭 What each result means (plain language)</strong></summary>
 
-MediaPipe has no big/small-toe separation (small toe derived, flagged
-not-visible), so its quality coverage is 0% by design — it is a
-detection/timing baseline, not an angle source.
-
-
-## What each result means (plain language)
+<br>
 
 First, the names. **Video 1** and **Video 2** are the two real lab
 videos — **both are rear view** (participant walking away from the
@@ -254,8 +251,12 @@ use of any kind. All real-video angles remain **research only**.
    Vicon/Bertec on the same strides before any accuracy or
    clinical claim.
 
+</details>
 
-## Graphs
+<details>
+<summary><strong>📈 Graphs</strong></summary>
+
+<br>
 
 ### Angle proxy over time, with initial-contact markers
 ![Angle time series](figures/angle_timeseries.svg)
@@ -274,7 +275,66 @@ use of any kind. All real-video angles remain **research only**.
 
 PNG versions of every graph are alongside the SVGs in `figures/`.
 
-## Downloadable CSV data
+</details>
+
+<details>
+<summary><strong>🧪 Synthetic closer-view model test — shoe &gt;100 px, known truth</strong></summary>
+
+<br>
+
+Question: with a closer camera (shoe spanning &gt;100 px instead of
+~5–13 px), do RTMPose and MediaPipe detect/track accurately? A
+synthetic rear-view walker was rendered in portrait phone format
+(1080×1920, hips-to-shoes/full body, ground-truth shoe width median
+**102.5 px**, known inversion −4° to +12° per frame/side, 180 frames)
+and both models were run on the rendered video
+([synthetic_closer_rear.mp4](../examples/synthetic_closer_rear.mp4),
+[CSV](data/synthetic_closer_models.csv), regenerate with
+`python scripts/make_synthetic_closer_models.py`).
+
+| Model | Side | Frames detected | Quality coverage | Model shoe width median (px) | Angle MAE vs truth (°) | Bias (°) | Correlation with truth |
+|---|---|---|---|---|---|---|---|
+| rtmpose_wholebody | left | 180/180 (100.0%) | 100.0% | 49.2 | 28.74 | -28.6 | -0.571 |
+| rtmpose_wholebody | right | 180/180 (100.0%) | 87.8% | 37.5 | 36.76 | -34.34 | 0.087 |
+| mediapipe_pose | left | 0/180 (0.0%) | 0.0% | — | — | — | — |
+| mediapipe_pose | right | 0/180 (0.0%) | 0.0% | — | — | — | — |
+
+**Plain meaning — read this before quoting the numbers:**
+
+- **RTMPose detects and tracks the rendered person in 100% of
+  frames** with 88–100% quality coverage, even on a cartoon
+  mannequin. But its big/small-toe landmarks land well inside the
+  rendered shoe (model shoe width ~38–49 px vs 102.5 px ground truth)
+  and the recovered angle is **not** the rendered truth: MAE
+  ~29–37°, large negative bias, and correlation with the known
+  truth around zero/negative. In other words, on this synthetic
+  mannequin RTMPose *finds* the person but does **not** recover the
+  shoe-roll angle — big pixels alone did not make it accurate here.
+- **MediaPipe detected the rendered mannequin in 0% of frames**
+  (also 0/30 sampled frames at lowered confidence/upscale), so it
+  reports nothing at all on this synthetic video. That is a
+  mannequin-realism failure, not evidence about real people — on
+  the real lab videos MediaPipe detects 100%. And regardless of
+  shoe size, MediaPipe has no big/small-toe separation, so its
+  angle would stay gate-rejected (0% coverage by design): it is a
+  detection/timing baseline, never an angle source.
+- **Honest conclusion:** a rendered mannequin is not a valid
+  stand-in for a real person for pose-model accuracy. This test
+  shows detection plumbing works at closer range for RTMPose, but
+  it does **not** prove either model measures inversion accurately
+  at &gt;100 px. That question can only be answered with a real
+  closer phone recording (shoe ≥100 px) validated against
+  Vicon/Bertec on the same strides. The synthetic *geometry*
+  result still stands: if landmarks were placed with ~1 px error,
+  angle error at 120 px shoe width would be ~0.59° MAE — the open
+  question is landmark placement on real shoes, not the maths.
+
+</details>
+
+<details>
+<summary><strong>⬇️ Downloadable CSV data</strong></summary>
+
+<br>
 
 - [summary_stats.csv](data/summary_stats.csv) — one row per run/side
 - [video2_rtmpose_landmarks.csv](data/video2_rtmpose_landmarks.csv) · [video2_rtmpose_angles.csv](data/video2_rtmpose_angles.csv)
@@ -283,21 +343,48 @@ PNG versions of every graph are alongside the SVGs in `figures/`.
 - [video1_mediapipe_landmarks.csv](data/video1_mediapipe_landmarks.csv) · [video1_mediapipe_angles.csv](data/video1_mediapipe_angles.csv)
 - [synthetic_recovery.csv](data/synthetic_recovery.csv) — synthetic
   ground-truth recovery experiment
+- [synthetic_closer_models.csv](data/synthetic_closer_models.csv) —
+  both models on the rendered closer-view synthetic video
 
 Landmark CSVs contain every landmark (knee, ankle, heel, big toe, small
 toe, both sides) for every processed frame: `frame_index, timestamp_s,
 landmark, x_px, y_px, confidence, visible`. Angle CSVs contain the
 per-frame angle proxy, shoe width and quality flag per side.
 
+</details>
+
+<details>
+<summary><strong>🔁 Regenerate this page</strong></summary>
+
+<br>
+
+```bash
+python scripts/run_pose_test.py --adapter rtmpose_wholebody --video <video> \
+    --label video1 --start 88 --end 108 --crop 170,0,500,460 \
+    --person-box 50,10,260,430 --stride 2 --out outputs/video1_rtmpose
+python scripts/make_report.py --outputs outputs --results results
+python scripts/make_synthetic_views.py --skip-videos
+python scripts/make_side_by_side.py   # side-by-side videos + README GIFs
+```
+
+</details>
+
 <!-- synthetic-views:start -->
 ## Synthetic multi-position validation (known ground truth)
+
+> **Practical takeaway: rear and front are the measurement positions;
+> rear-oblique is usable with correction; front-oblique needs care;
+> side is for timing/dorsiflexion only — never inversion.**
 
 Synthetic walking videos were rendered from five phone positions with
 known inversion (-4..+12° at initial contact); synthetic 3D landmarks
 were projected into each view, landmark noise (1.5 px) added, and the
 production geometry/quality pipeline run per view.
 
-### Synthetic video library
+<details>
+<summary><strong>🎬 Synthetic video library (all five positions)</strong></summary>
+
+<br>
 
 | Camera position | Preview (GIF — click for MP4) | Synthetic result |
 |---|---|---|
@@ -309,6 +396,13 @@ production geometry/quality pipeline run per view.
 
 Each synthetic side-by-side shows original synthetic walking | landmark/segment overlay | live graph of recovered angle vs known ground truth. Plain synthetic view clips are also available for [front](../examples/synthetic_front_view.mp4) and [side](../examples/synthetic_side-right_view.mp4). *GIF previews above play inline; click any preview for the full MP4. (Previews display once the GIF files are uploaded to the repo.)* The side view shows gate-rejected
 throughout.
+
+</details>
+
+<details>
+<summary><strong>📊 Synthetic results table &amp; downloads</strong></summary>
+
+<br>
 
 ![Synthetic view validation](figures/synthetic_views.svg)
 
@@ -324,18 +418,17 @@ Download: [synthetic_views.csv](data/synthetic_views.csv) ·
 [synthetic_views_timeseries.csv](data/synthetic_views_timeseries.csv)
 (per-frame truth, recovered angle and heel/ankle motion per view)
 
-### Practical takeaway for the lab (from this synthetic testing)
-
-> **Rear and front are the measurement positions; rear-oblique is
-> usable with correction; front-oblique needs care; side is for
-> timing/dorsiflexion only — never inversion.**
-
 Rear (MAE 2.11°) and front (1.68°) recover the known angle best;
 rear-oblique improves from 5.50° to 3.89° with azimuth correction;
 front-oblique stays poor even corrected (13.06° → 9.45°); side
 reports nothing (0% coverage — the gate rejects every stride).
 
-### Synthetic motion graphs (like the real-data report)
+</details>
+
+<details>
+<summary><strong>📈 Synthetic motion graphs (like the real-data report)</strong></summary>
+
+<br>
 
 Angle over time vs known ground truth, per view:
 
@@ -356,4 +449,6 @@ the laboratory reference with real data — this table is the synthetic
 baseline to replace/improve view by view as real data arrives.
 
 Regenerate: `python scripts/make_synthetic_views.py`
+
+</details>
 <!-- synthetic-views:end -->

@@ -510,12 +510,19 @@ def update_results_readme(rows: list[dict], results: Path) -> None:
     section = f"""<!-- synthetic-views:start -->
 ## Synthetic multi-position validation (known ground truth)
 
+> **Practical takeaway: rear and front are the measurement positions;
+> rear-oblique is usable with correction; front-oblique needs care;
+> side is for timing/dorsiflexion only — never inversion.**
+
 Synthetic walking videos were rendered from five phone positions with
 known inversion (-4..+12° at initial contact); synthetic 3D landmarks
 were projected into each view, landmark noise (1.5 px) added, and the
 production geometry/quality pipeline run per view.
 
-### Synthetic video library
+<details>
+<summary><strong>🎬 Synthetic video library (all five positions)</strong></summary>
+
+<br>
 
 | Camera position | Preview (GIF — click for MP4) | Synthetic result |
 |---|---|---|
@@ -528,6 +535,13 @@ production geometry/quality pipeline run per view.
 Each synthetic side-by-side shows original synthetic walking | landmark/segment overlay | live graph of recovered angle vs known ground truth. Plain synthetic view clips are also available for [front](../examples/synthetic_front_view.mp4) and [side](../examples/synthetic_side-right_view.mp4). *GIF previews above play inline; click any preview for the full MP4. (Previews display once the GIF files are uploaded to the repo.)* The side view shows gate-rejected
 throughout.
 
+</details>
+
+<details>
+<summary><strong>📊 Synthetic results table &amp; downloads</strong></summary>
+
+<br>
+
 ![Synthetic view validation](figures/synthetic_views.svg)
 
 | Camera view | Azimuth from rear | Coverage | Median shoe width (px) | Bias (°) | MAE (°) | MAE with azimuth correction (°) |
@@ -538,18 +552,17 @@ Download: [synthetic_views.csv](data/synthetic_views.csv) ·
 [synthetic_views_timeseries.csv](data/synthetic_views_timeseries.csv)
 (per-frame truth, recovered angle and heel/ankle motion per view)
 
-### Practical takeaway for the lab (from this synthetic testing)
-
-> **Rear and front are the measurement positions; rear-oblique is
-> usable with correction; front-oblique needs care; side is for
-> timing/dorsiflexion only — never inversion.**
-
 Rear (MAE 2.11°) and front (1.68°) recover the known angle best;
 rear-oblique improves from 5.50° to 3.89° with azimuth correction;
 front-oblique stays poor even corrected (13.06° → 9.45°); side
 reports nothing (0% coverage — the gate rejects every stride).
 
-### Synthetic motion graphs (like the real-data report)
+</details>
+
+<details>
+<summary><strong>📈 Synthetic motion graphs (like the real-data report)</strong></summary>
+
+<br>
 
 Angle over time vs known ground truth, per view:
 
@@ -570,6 +583,8 @@ the laboratory reference with real data — this table is the synthetic
 baseline to replace/improve view by view as real data arrives.
 
 Regenerate: `python scripts/make_synthetic_views.py`
+
+</details>
 <!-- synthetic-views:end -->
 """
     text = path.read_text()

@@ -73,7 +73,7 @@ Each synthetic side-by-side shows original synthetic walking | landmark/segment 
 | MediaPipe angle coverage | **0%** by design — no big/small-toe separation, so the quality gate correctly refuses an angle |
 | Limiting factor | Shoe spans only ~5–13 px at lab distance → angle is noise-dominated; closer phone view required (target ≥100 px shoe width) |
 | Synthetic recovery | 1 px landmark noise ≈ 4.1° MAE at 16 px shoe width, but only **0.59° at 120 px** |
-| Tests | 45 automated tests passing (geometry sign/mirroring, events, MDC, quality, views) |
+| Tests | 54 automated tests passing (geometry sign/mirroring, events, MDC, quality, views) |
 
 Honest status: the plumbing works end-to-end — detection, overlay,
 live graph, auto-saved video/GIF/CSVs — but **angle accuracy against
@@ -184,6 +184,37 @@ from a numbered menu (Enter = rear). The chosen view, its guidance and
 any warnings (e.g. side view is weak for inversion roll; front view
 captures the face) are printed and recorded in `stats.json` and
 `manifest.json` for every run.
+
+### One camera or several? Leg assignment made simple
+
+- **Single camera (default):** you select only the camera *position*
+  (`--view rear`, `front`, …). That one camera tracks **both legs**.
+  You are **never** asked which camera is for the right leg and which
+  is for the left leg — there is only one camera, so the question
+  does not exist.
+- **Multiple cameras (`--cameras 2`):** now leg assignment matters,
+  so you choose which camera focuses on the **right leg** and which
+  focuses on the **left leg**, and each camera's position is
+  selectable independently:
+
+  ```bash
+  # Right-leg camera rear-oblique-right, left-leg camera rear-oblique-left
+  python scripts/run_pose_test.py --cameras 2 \
+      --right-camera-view rear-oblique-right \
+      --left-camera-view rear-oblique-left \
+      --camera-id camera-right ...   # this video came from the right-leg camera
+  # or explicit assignments:
+  python scripts/run_pose_test.py \
+      --camera camR=rear-oblique-right:right \
+      --camera camL=rear-oblique-left:left --camera-id camR ...
+  ```
+
+  Defaults are rear-oblique on each leg's own side (less occlusion of
+  the far foot); in an interactive terminal you are prompted per leg.
+  The full setup — camera count, each camera's position and focus
+  leg, and which camera recorded the video — is recorded in
+  `stats.json` and `manifest.json` (`camera_setup` / `this_camera`).
+  Implementation: `src/cai_gait/cameras.py`.
 
 **Synthetic validation per position (known ground truth).** Synthetic
 walking videos with known inversion (-4..+12°) were rendered from rear,
