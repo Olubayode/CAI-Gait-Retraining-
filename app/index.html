@@ -1,0 +1,922 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<title>CAI Gait — iPhone Web Demo (Research Only)</title>
+<style>
+  :root{
+    --bg:#0b1220; --panel:#162033; --panel2:#1d2a44; --text:#f3f6fc;
+    --muted:#aebbd2; --blue:#2f7bff; --purple:#9b5cff; --green:#2fbf71;
+    --amber:#ffb020; --red:#ff5470; --line:#2b3a59; --radius:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  body{padding:env(safe-area-inset-top) 12px calc(20px + env(safe-area-inset-bottom))}
+  .wrap{max-width:760px;margin:0 auto}
+  header{padding:14px 2px 10px}
+  h1{font-size:26px;line-height:1.15;margin:0 0 6px}
+  .sub{color:var(--muted);font-size:15px;line-height:1.45;margin:0}
+  .banner{margin:12px 0;padding:13px 15px;border:1px solid #7a5a12;border-radius:var(--radius);
+    background:#2a2110;color:#ffe2a1;font-size:15px;line-height:1.45}
+  .banner strong{color:#fff}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px;margin:12px 0}
+  .card h2{font-size:18px;margin:0 0 10px}
+  .stage{position:relative;width:100%;aspect-ratio:3/4;max-height:72vh;overflow:hidden;
+    border-radius:var(--radius);background:#05080f;border:1px solid var(--line)}
+  @media (min-width:700px){.stage{aspect-ratio:16/10}}
+  video#cam,canvas#overlay{position:absolute;inset:0;width:100%;height:100%}
+  video#cam{object-fit:cover;background:#05080f}
+  canvas#overlay{pointer-events:none}
+  .tag{position:absolute;top:10px;padding:7px 11px;border-radius:999px;font-weight:800;
+    font-size:14px;color:#fff;box-shadow:0 2px 12px rgba(0,0,0,.45);z-index:3}
+  .tag.original{left:10px;background:var(--blue)}
+  .tag.model{right:10px;background:var(--purple)}
+  .rec{position:absolute;left:10px;bottom:10px;z-index:3;display:none;align-items:center;gap:8px;
+    background:rgba(0,0,0,.62);padding:8px 11px;border-radius:999px;font-weight:800}
+  .rec.on{display:flex}.dot{width:11px;height:11px;border-radius:50%;background:var(--red);
+    animation:pulse 1s infinite alternate}@keyframes pulse{to{opacity:.35}}
+  .placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    text-align:center;color:var(--muted);padding:28px;line-height:1.5;z-index:2}
+  canvas#graph{width:100%;height:190px;display:block;background:#0d1628;border-radius:14px;
+    border:1px solid var(--line)}
+  .readouts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .readout{background:var(--panel2);border-radius:14px;padding:11px}
+  .readout .lab{color:var(--muted);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+  .readout .val{font-size:27px;font-weight:850;margin-top:2px}
+  .readout .note{color:var(--muted);font-size:13px;line-height:1.35}
+  label{display:block;font-weight:750;margin:13px 0 7px;font-size:15px}
+  select,input[type=text]{width:100%;min-height:54px;border-radius:13px;border:1px solid var(--line);
+    background:#0d1628;color:var(--text);font-size:17px;padding:0 13px}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#0d1628;padding:6px;
+    border-radius:15px;border:1px solid var(--line)}
+  .seg button{min-height:52px;border:0;border-radius:11px;background:transparent;color:var(--muted);
+    font-size:16px;font-weight:800}
+  .seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:520px){.grid2{grid-template-columns:1fr}}
+  .hint{color:var(--muted);font-size:14px;line-height:1.5}
+  .warn{color:#ffd27a}.bad{color:#ff93a7}.good{color:#7ce6ae}
+  button.action{width:100%;min-height:60px;border:0;border-radius:16px;font-size:18px;
+    font-weight:850;color:#fff;background:var(--blue);margin-top:10px;padding:12px}
+  button.action.secondary{background:var(--panel2);border:1px solid var(--line)}
+  button.action.record{background:#c92a42}
+  button.action.stop{background:#e8590c}
+  button.action:disabled{opacity:.45}
+  .meter{height:16px;background:#0d1628;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+  .meter>div{height:100%;width:0;background:var(--red);transition:width .2s,background .2s}
+  .status{font-size:15px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
+  .downloads a{display:flex;align-items:center;min-height:54px;margin-top:9px;padding:10px 13px;
+    border-radius:13px;background:#0d2b1d;color:#a9f2c7;text-decoration:none;font-weight:800;
+    border:1px solid #256b45;overflow-wrap:anywhere}
+  details{margin-top:10px}summary{min-height:48px;display:flex;align-items:center;
+    font-weight:850;cursor:pointer;font-size:16px}
+  li{margin:7px 0;line-height:1.5;color:#dbe5f5}
+  .small{font-size:13px;color:var(--muted);line-height:1.5}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🦶 CAI Gait — Phone Demo</h1>
+    <p class="sub">Live camera, pose overlay, angle graph, bout recording and automatic saving — right in Safari.</p>
+  </header>
+
+  <div class="banner" role="note">
+    ⚠️ <strong>Research only.</strong> This live demo uses MediaPipe for preview/timing.
+    MediaPipe does not separate big toe from small toe, so the frontal-plane value is an
+    <strong>unvalidated proxy</strong>, not a clinical inversion measurement. Do not use it for
+    diagnosis, treatment decisions, or unsupervised training.
+  </div>
+
+  <section class="card" aria-label="Camera preview">
+    <div class="stage" id="stage">
+      <video id="cam" playsinline muted autoplay></video>
+      <canvas id="overlay"></canvas>
+      <div class="tag original">🔵 Original</div>
+      <div class="tag model">🟣 MediaPipe model</div>
+      <div class="placeholder" id="placeholder">
+        Tap <strong>&nbsp;Start camera&nbsp;</strong> below.<br>
+        Camera access requires HTTPS (GitHub Pages works) or localhost.
+      </div>
+      <div class="rec" id="recBadge"><span class="dot"></span><span id="recTime">REC 0:00</span></div>
+    </div>
+    <p class="status" id="status">Ready. Choose the camera position, then start the camera.</p>
+    <button class="action" id="startCameraBtn" type="button">📷 Start camera</button>
+    <button class="action secondary" id="demoBtn" type="button">▶️ Try demo mode (no camera)</button>
+    <button class="action secondary hidden" id="switchCameraBtn" type="button">🔄 Switch front / back phone camera</button>
+  </section>
+
+  <section class="card" aria-label="Live graph">
+    <h2 id="graphTitle">📈 Live frontal-plane proxy angle</h2>
+    <canvas id="graph" width="900" height="380"></canvas>
+    <div class="readouts">
+      <div class="readout">
+        <div class="lab">Left leg</div>
+        <div class="val" id="leftAngle">—</div>
+        <div class="note" id="leftNote">Waiting for pose…</div>
+      </div>
+      <div class="readout">
+        <div class="lab">Right leg</div>
+        <div class="val" id="rightAngle">—</div>
+        <div class="note" id="rightNote">Waiting for pose…</div>
+      </div>
+    </div>
+    <label for="qualityMeter">Shoe size on screen — target ≥100 px</label>
+    <div class="meter" id="qualityMeter"><div id="qualityFill"></div></div>
+    <p class="hint" id="qualityText">Move the phone closer until the shoe fills more of the frame. Distance is the dominant error term.</p>
+  </section>
+
+  <section class="card" aria-label="Setup">
+    <h2>🎥 Camera setup</h2>
+
+    <label>How many cameras?</label>
+    <div class="seg" role="group" aria-label="Camera count">
+      <button id="singleModeBtn" type="button" aria-pressed="true">Single camera</button>
+      <button id="multiModeBtn" type="button" aria-pressed="false">Multiple cameras</button>
+    </div>
+    <p class="hint" id="modeHint">Single camera tracks <strong>both legs</strong>. You only choose its position — no right/left assignment is asked.</p>
+
+    <div id="singleSetup">
+      <label for="viewSelect">Camera position</label>
+      <select id="viewSelect"></select>
+      <p class="hint" id="viewHint"></p>
+    </div>
+
+    <div id="multiSetup" class="hidden">
+      <div class="grid2">
+        <div>
+          <label for="rightViewSelect">Camera focusing on RIGHT leg</label>
+          <select id="rightViewSelect"></select>
+        </div>
+        <div>
+          <label for="leftViewSelect">Camera focusing on LEFT leg</label>
+          <select id="leftViewSelect"></select>
+        </div>
+      </div>
+      <label for="thisPhoneRole">This phone is which camera?</label>
+      <select id="thisPhoneRole">
+        <option value="right">Right-leg camera</option>
+        <option value="left">Left-leg camera</option>
+      </select>
+      <p class="hint" id="multiHint"></p>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <label for="boutType">Bout type</label>
+        <select id="boutType">
+          <option value="baseline">Baseline</option>
+          <option value="cued">Cued</option>
+          <option value="practice">Practice</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div>
+        <label for="sessionCode">Session code (optional)</label>
+        <input id="sessionCode" type="text" autocomplete="off" placeholder="e.g. P01-visit1">
+      </div>
+    </div>
+    <p class="small">Use a code, not a name or other identifying information.</p>
+  </section>
+
+  <section class="card" aria-label="Recording">
+    <h2>⏺️ Record a bout</h2>
+    <p class="hint">Start the camera first. When you stop the bout, this page automatically prepares downloads of the video, landmarks/angles CSV, summary JSON, and a plain-language report. If Safari blocks multiple automatic downloads, tap each saved-file link below.</p>
+    <button class="action record" id="recordBtn" type="button" disabled>⏺️ Start bout</button>
+    <div class="downloads" id="downloads" aria-live="polite"></div>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>📱 How to use it on iPhone</summary>
+      <ol>
+        <li>Open this page over <strong>HTTPS</strong> in Safari and allow camera access.</li>
+        <li>Put the phone on a tripod. <strong>Rear or front</strong> are the measurement positions; rear-oblique is usable with correction; front-oblique needs care.</li>
+        <li><strong>Side view must never report inversion.</strong> In side mode this app switches to timing + dorsiflexion/plantarflexion instead.</li>
+        <li>Move closer until the shoe-width indicator reaches <strong>≥100 px</strong>, while keeping both legs and the treadmill belt in frame.</li>
+        <li>Record a baseline bout, then a cued bout. Save the downloads from each bout.</li>
+        <li>For measurement-grade analysis, run the saved video through the offline RTMPose pipeline and validate against Vicon/Bertec on the same strides.</li>
+      </ol>
+    </details>
+    <details>
+      <summary>🔬 What is — and is not — being measured?</summary>
+      <ul>
+        <li><strong>Live model:</strong> MediaPipe Pose Landmarker in the browser.</li>
+        <li><strong>Limitation:</strong> no big/small-toe separation, so frontal-plane output is a heel-to-foot-index proxy only.</li>
+        <li><strong>Quality gate:</strong> low visibility or a shoe under 100 px is flagged; do not trust those angles.</li>
+        <li><strong>Side view:</strong> inversion is suppressed completely; timing and dorsiflexion proxy are shown instead.</li>
+        <li><strong>Privacy:</strong> processing happens on this device. Files are created only when you stop a bout and save them.</li>
+      </ul>
+    </details>
+  </section>
+</div>
+
+<script type="module">
+"use strict";
+/* CAI Gait iPhone web demo — single file, no build step.
+   Live preview uses MediaPipe Tasks Vision PoseLandmarker from CDN.
+   IMPORTANT: MediaPipe has heel + one foot-index point per foot, but no
+   big/small-toe separation. The frontal value below is therefore an
+   unvalidated heel-to-foot-index PROXY for preview/research only.
+   The offline RTMPose WholeBody pipeline remains the measurement path,
+   and no output is clinically valid until paired Vicon/Bertec validation. */
+
+if(!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){
+    r=Math.min(r,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);
+    this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);
+    this.closePath();return this;
+  };
+}
+const $ = (id) => document.getElementById(id);
+const els = {
+  video:$("cam"), overlay:$("overlay"), graph:$("graph"), stage:$("stage"),
+  placeholder:$("placeholder"), status:$("status"), startCamera:$("startCameraBtn"),
+  demo:$("demoBtn"), switchCamera:$("switchCameraBtn"), record:$("recordBtn"),
+  downloads:$("downloads"), view:$("viewSelect"), rightView:$("rightViewSelect"),
+  leftView:$("leftViewSelect"), role:$("thisPhoneRole"), viewHint:$("viewHint"),
+  multiHint:$("multiHint"), modeHint:$("modeHint"), singleSetup:$("singleSetup"),
+  multiSetup:$("multiSetup"), singleBtn:$("singleModeBtn"), multiBtn:$("multiModeBtn"),
+  graphTitle:$("graphTitle"), leftAngle:$("leftAngle"), rightAngle:$("rightAngle"),
+  leftNote:$("leftNote"), rightNote:$("rightNote"), qualityFill:$("qualityFill"),
+  qualityText:$("qualityText"), recBadge:$("recBadge"), recTime:$("recTime"),
+  boutType:$("boutType"), sessionCode:$("sessionCode")
+};
+
+const VIEWS = [
+  ["rear","Rear — primary measurement position"],
+  ["front","Front — measurement position (captures face)"],
+  ["rear-oblique-left","Rear-oblique (left) — usable with correction"],
+  ["rear-oblique-right","Rear-oblique (right) — usable with correction"],
+  ["front-oblique-left","Front-oblique (left) — needs care"],
+  ["front-oblique-right","Front-oblique (right) — needs care"],
+  ["side-left","Side (left) — timing/dorsiflexion, NEVER inversion"],
+  ["side-right","Side (right) — timing/dorsiflexion, NEVER inversion"]
+];
+const VIEW_HINTS = {
+  rear:"Rear: frontal plane of shank/shoe, no face. Primary view for lab validation.",
+  front:"Front: frontal plane, but captures the face and may be blocked by the lab projection screen.",
+  "rear-oblique-left":"Rear-oblique: less far-foot occlusion; projected angle needs view-specific correction/validation.",
+  "rear-oblique-right":"Rear-oblique: less far-foot occlusion; projected angle needs view-specific correction/validation.",
+  "front-oblique-left":"Front-oblique: perspective error can be large; needs care and its own validation.",
+  "front-oblique-right":"Front-oblique: perspective error can be large; needs care and its own validation.",
+  "side-left":"Side: NEVER reports inversion. Shows gait timing + dorsiflexion/plantarflexion proxy instead.",
+  "side-right":"Side: NEVER reports inversion. Shows gait timing + dorsiflexion/plantarflexion proxy instead."
+};
+// MediaPipe Pose landmark indices.
+const LM = {
+  left:{shoulder:11,hip:23,knee:25,ankle:27,heel:29,foot:31},
+  right:{shoulder:12,hip:24,knee:26,ankle:28,heel:30,foot:32}
+};
+const CONNECTIONS = [[11,12],[11,23],[12,24],[23,24],[23,25],[24,26],
+  [25,27],[26,28],[27,29],[28,30],[29,31],[30,32],[27,31],[28,32]];
+
+const state = {
+  mode:"single", stream:null, facing:"environment", landmarker:null,
+  modelReady:false, modelFailed:false, demo:false, running:false,
+  lastVideoTime:-1, lastFrameAt:0, frames:[], graph:[],
+  recording:false, recorder:null, chunks:[], recordStartedAt:0,
+  recordCanvas:document.createElement("canvas"), boutStartedAt:null,
+  events:[], heelHistory:{left:[],right:[]}, lastEventAt:{left:0,right:0},
+  downloadUrls:[]
+};
+
+function fillViewSelect(select, value){
+  select.innerHTML = VIEWS.map(([v,label]) =>
+    `<option value="${v}"${v===value?" selected":""}>${label}</option>`).join("");
+}
+fillViewSelect(els.view,"rear");
+fillViewSelect(els.rightView,"rear-oblique-right");
+fillViewSelect(els.leftView,"rear-oblique-left");
+
+function currentView(){
+  if(state.mode==="single") return els.view.value;
+  return els.role.value==="right" ? els.rightView.value : els.leftView.value;
+}
+function focusLeg(){
+  return state.mode==="single" ? "both" : els.role.value;
+}
+function isSide(view){ return view.startsWith("side"); }
+function setStatus(msg){ els.status.textContent = msg; }
+
+function refreshSetup(){
+  const multi = state.mode==="multi";
+  els.singleBtn.setAttribute("aria-pressed", String(!multi));
+  els.multiBtn.setAttribute("aria-pressed", String(multi));
+  els.singleSetup.classList.toggle("hidden", multi);
+  els.multiSetup.classList.toggle("hidden", !multi);
+  els.modeHint.innerHTML = multi
+    ? "Multiple cameras: assign which camera focuses on the <strong>right</strong> leg and which on the <strong>left</strong> leg. This phone records its assigned leg as the focus leg."
+    : "Single camera tracks <strong>both legs</strong>. You only choose its position — no right/left assignment is asked.";
+  els.viewHint.textContent = VIEW_HINTS[els.view.value] || "";
+  els.multiHint.textContent =
+    `Right-leg camera: ${els.rightView.value}. Left-leg camera: ${els.leftView.value}. ` +
+    `This phone: ${els.role.value}-leg camera at ${currentView()}.`;
+  const side = isSide(currentView());
+  els.graphTitle.textContent = side
+    ? "📈 Live timing + dorsiflexion proxy (side — never inversion)"
+    : "📈 Live frontal-plane proxy angle";
+  saveSettings();
+}
+function saveSettings(){
+  try{ localStorage.setItem("cai-gait-demo", JSON.stringify({
+    mode:state.mode, view:els.view.value, rightView:els.rightView.value,
+    leftView:els.leftView.value, role:els.role.value, boutType:els.boutType.value
+  })); }catch(e){/* private mode */}
+}
+function loadSettings(){
+  try{
+    const s = JSON.parse(localStorage.getItem("cai-gait-demo") || "{}");
+    if(s.view) els.view.value=s.view;
+    if(s.rightView) els.rightView.value=s.rightView;
+    if(s.leftView) els.leftView.value=s.leftView;
+    if(s.role) els.role.value=s.role;
+    if(s.boutType) els.boutType.value=s.boutType;
+    if(s.mode==="multi"||s.mode==="single") state.mode=s.mode;
+  }catch(e){/* ignore */}
+}
+loadSettings(); refreshSetup();
+
+els.singleBtn.addEventListener("click",()=>{state.mode="single";refreshSetup();});
+els.multiBtn.addEventListener("click",()=>{state.mode="multi";refreshSetup();});
+[els.view,els.rightView,els.leftView,els.role,els.boutType].forEach(el =>
+  el.addEventListener("change",refreshSetup));
+
+/* ---------- geometry (mirrors src/cai_gait/geometry.py convention) ---------- */
+function frontalProxyDeg(knee, ankle, heel, foot, widthPx, heightPx){
+  // Convert normalized image coords to pixels, y-up.
+  const P = (p)=>({x:p.x*widthPx, y:(1-p.y)*heightPx});
+  const k=P(knee), a=P(ankle), lat=P(heel), med=P(foot);
+  const dx=med.x-lat.x, dy=med.y-lat.y;
+  if(Math.abs(dx)<1e-6) return null;
+  const medialDir = dx>0 ? 1 : -1;
+  const footTilt = Math.atan2(dy, Math.abs(dx))*180/Math.PI;
+  const shankDx=(k.x-a.x)*medialDir, shankDy=k.y-a.y;
+  if(Math.abs(shankDy)<1e-6) return null;
+  const shankTilt = Math.atan2(shankDx, shankDy)*180/Math.PI;
+  return footTilt - shankTilt; // positive = inversion-like proxy
+}
+function dorsiflexionProxyDeg(knee, ankle, foot, widthPx, heightPx){
+  // Sagittal proxy: shank inclination from vertical toward the toes.
+  // Neutral standing ~= 0 deg; knee travelling forward over the foot
+  // (dorsiflexion direction) is positive.
+  const P=(p)=>({x:p.x*widthPx,y:p.y*heightPx});
+  const k=P(knee), a=P(ankle), f=P(foot);
+  const footDir=(f.x-a.x)>=0?1:-1;
+  const forward=(k.x-a.x)*footDir, vertical=a.y-k.y;
+  if(Math.abs(vertical)<1e-6) return null;
+  return Math.atan2(forward,vertical)*180/Math.PI;
+}
+function shoeWidthPx(heel, foot, widthPx, heightPx){
+  return Math.hypot((foot.x-heel.x)*widthPx,(foot.y-heel.y)*heightPx);
+}
+function analyseSide(landmarks, side, widthPx, heightPx, view){
+  const idx=LM[side];
+  const knee=landmarks[idx.knee], ankle=landmarks[idx.ankle];
+  const heel=landmarks[idx.heel], foot=landmarks[idx.foot];
+  if(!knee||!ankle||!heel||!foot) return null;
+  const visibility=Math.min(...[knee,ankle,heel,foot].map(p =>
+    typeof p.visibility==="number" ? p.visibility : 1));
+  const width=shoeWidthPx(heel,foot,widthPx,heightPx);
+  const sideView=isSide(view);
+  const angle=sideView
+    ? dorsiflexionProxyDeg(knee,ankle,foot,widthPx,heightPx)
+    : frontalProxyDeg(knee,ankle,heel,foot,widthPx,heightPx);
+  const quality = visibility>=0.5 && width>=100 ? "good"
+    : visibility>=0.5 && width>=60 ? "caution" : "poor";
+  return {side,angle,shoeWidthPx:width,visibility,quality,
+    metric:sideView?"dorsiflexion_proxy_deg":"frontal_proxy_deg",
+    knee,ankle,heel,foot};
+}
+
+/* ---------- MediaPipe model (CDN, graceful failure) ---------- */
+async function loadModel(){
+  if(state.landmarker) return true;
+  try{
+    setStatus("Loading MediaPipe Pose Landmarker…");
+    const vision = await import(
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
+    const fileset = await vision.FilesetResolver.forVisionTasks(
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+    const options = (delegate)=>({
+      baseOptions:{
+        modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+        delegate
+      },
+      runningMode:"VIDEO", numPoses:1,
+      minPoseDetectionConfidence:0.5, minPosePresenceConfidence:0.5,
+      minTrackingConfidence:0.5
+    });
+    try{
+      state.landmarker = await vision.PoseLandmarker.createFromOptions(fileset, options("GPU"));
+    }catch(gpuError){
+      state.landmarker = await vision.PoseLandmarker.createFromOptions(fileset, options("CPU"));
+    }
+    state.modelReady=true; state.modelFailed=false;
+    setStatus("✅ Camera + MediaPipe running. Blue = original, purple = model overlay.");
+    return true;
+  }catch(err){
+    console.error(err);
+    state.modelFailed=true;
+    setStatus("⚠️ Pose model could not load (network/CDN). Camera recording still works; use Demo mode to preview overlay/graph, or check connection and reload.");
+    return false;
+  }
+}
+
+/* ---------- camera ---------- */
+async function startCamera(){
+  if(!window.isSecureContext || !navigator.mediaDevices?.getUserMedia){
+    setStatus("⚠️ Camera needs HTTPS (GitHub Pages) or localhost in Safari. Demo mode is available below.");
+    return;
+  }
+  stopStream();
+  try{
+    setStatus("Requesting camera… allow access in Safari.");
+    state.stream = await navigator.mediaDevices.getUserMedia({
+      audio:false,
+      video:{facingMode:{ideal:state.facing},
+        width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60,max:60}}
+    });
+    els.video.srcObject=state.stream;
+    await els.video.play();
+    state.demo=false;
+    els.placeholder.classList.add("hidden");
+    els.switchCamera.classList.remove("hidden");
+    els.record.disabled=false;
+    els.startCamera.textContent="📷 Restart camera";
+    startLoop();
+    loadModel();
+  }catch(err){
+    console.error(err);
+    setStatus("⚠️ Camera was not started. Check Safari camera permission and HTTPS, or use Demo mode.");
+  }
+}
+function stopStream(){
+  if(state.stream){ state.stream.getTracks().forEach(t=>t.stop()); state.stream=null; }
+}
+els.startCamera.addEventListener("click",startCamera);
+els.switchCamera.addEventListener("click",()=>{
+  state.facing = state.facing==="environment" ? "user" : "environment";
+  startCamera();
+});
+
+/* ---------- demo mode: synthetic walker, no camera/model needed ---------- */
+function demoLandmarks(now){
+  const t=now/1000, side=isSide(currentView());
+  const lm=Array.from({length:33},()=>({x:.5,y:.5,z:0,visibility:1}));
+  const set=(i,x,y)=>{lm[i]={x,y,z:0,visibility:.98};};
+  if(side){
+    const ph=t*2*Math.PI*0.9;
+    set(11,.52,.22); set(12,.54,.22); set(23,.50,.46); set(24,.52,.46);
+    for(const [leg,off] of [["left",0],["right",Math.PI]]){
+      const s=Math.sin(ph+off), c=Math.cos(ph+off), idx=LM[leg];
+      const ankleX=.50+.17*s, ankleY=.88-.07*Math.max(0,c);
+      set(idx.knee,.50+.09*s,.68-.03*Math.max(0,c));
+      set(idx.ankle,ankleX,ankleY);
+      set(idx.heel,ankleX-.035,Math.min(.94,ankleY+.035));
+      set(idx.foot,ankleX+.075,Math.min(.95,ankleY+.045-.025*s));
+    }
+  }else{
+    const ph=t*2*Math.PI*0.9;
+    set(11,.40,.20); set(12,.60,.20); set(23,.43,.44); set(24,.57,.44);
+    for(const [leg,off,baseX] of [["left",0,.43],["right",Math.PI,.57]]){
+      const s=Math.sin(ph+off), lift=Math.max(0,Math.cos(ph+off)), idx=LM[leg];
+      const roll=(leg==="left"?7:4)+3*s; // degrees, illustrative only
+      const ankleY=.84-.06*lift;
+      set(idx.knee,baseX+.012*s,.65-.025*lift);
+      set(idx.ankle,baseX,ankleY);
+      const half=.055, dy=Math.tan(roll*Math.PI/180)*half*2;
+      const medialSign=leg==="left"?1:-1;
+      set(idx.heel,baseX-medialSign*half,.925-.06*lift+dy/2);
+      set(idx.foot,baseX+medialSign*half,.925-.06*lift-dy/2);
+    }
+  }
+  return lm;
+}
+els.demo.addEventListener("click",()=>{
+  stopStream(); els.video.srcObject=null;
+  state.demo=true; els.placeholder.classList.add("hidden");
+  els.record.disabled=false;
+  setStatus("▶️ Demo mode: synthetic walker (not a person, not a measurement). Recording and downloads still work.");
+  startLoop();
+});
+
+/* ---------- drawing ---------- */
+function fitOverlay(){
+  const r=els.stage.getBoundingClientRect(), dpr=Math.min(2,window.devicePixelRatio||1);
+  els.overlay.width=Math.round(r.width*dpr);
+  els.overlay.height=Math.round(r.height*dpr);
+  return {w:els.overlay.width,h:els.overlay.height};
+}
+function coverMap(lm, canvasW, canvasH, videoW, videoH){
+  const scale=Math.max(canvasW/videoW,canvasH/videoH);
+  const ox=(canvasW-videoW*scale)/2, oy=(canvasH-videoH*scale)/2;
+  return {x:lm.x*videoW*scale+ox, y:lm.y*videoH*scale+oy};
+}
+function drawOverlay(ctx, landmarks, canvasW, canvasH, videoW, videoH, analyses){
+  ctx.clearRect(0,0,canvasW,canvasH);
+  if(!landmarks) return;
+  const pt=(i)=>coverMap(landmarks[i],canvasW,canvasH,videoW,videoH);
+  ctx.lineWidth=Math.max(3,canvasW/220); ctx.strokeStyle="#9b5cff";
+  ctx.lineCap="round";
+  for(const [a,b] of CONNECTIONS){
+    if(!landmarks[a]||!landmarks[b]) continue;
+    const p=pt(a),q=pt(b); ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();
+  }
+  // Shank/shoe emphasis.
+  for(const side of ["left","right"]){
+    const idx=LM[side];
+    ctx.strokeStyle=side==="left"?"#2fbf71":"#ffb020";
+    ctx.lineWidth=Math.max(5,canvasW/150);
+    for(const [a,b] of [[idx.knee,idx.ankle],[idx.heel,idx.foot]]){
+      const p=pt(a),q=pt(b);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();
+    }
+  }
+  for(const i of [11,12,23,24,25,26,27,28,29,30,31,32]){
+    if(!landmarks[i]) continue;
+    const p=pt(i);ctx.beginPath();ctx.arc(p.x,p.y,Math.max(4,canvasW/160),0,Math.PI*2);
+    ctx.fillStyle="#fff";ctx.fill();ctx.strokeStyle="#9b5cff";ctx.lineWidth=2;ctx.stroke();
+  }
+  if(analyses){
+    ctx.font=`800 ${Math.max(15,canvasW/34)}px -apple-system,sans-serif`;
+    for(const side of ["left","right"]){
+      const a=analyses[side]; if(!a||a.angle===null) continue;
+      const p=pt(LM[side].ankle);
+      const label=`${side==="left"?"L":"R"} ${a.angle.toFixed(1)}°`;
+      const w=ctx.measureText(label).width+16;
+      ctx.fillStyle="rgba(0,0,0,.65)";
+      ctx.beginPath();ctx.roundRect(p.x-w/2,p.y-42,w,30,9);ctx.fill();
+      ctx.fillStyle="#fff";ctx.textAlign="center";ctx.fillText(label,p.x,p.y-20);
+    }
+  }
+}
+function drawGraph(now){
+  const c=els.graph,ctx=c.getContext("2d"),W=c.width,H=c.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle="#0d1628";ctx.fillRect(0,0,W,H);
+  const pad={l:58,r:18,t:28,b:38},gw=W-pad.l-pad.r,gh=H-pad.t-pad.b;
+  const side=isSide(currentView()), yMin=side?-30:-25, yMax=side?40:25;
+  const X=(t)=>pad.l+((t-(now-10000))/10000)*gw;
+  const Y=(v)=>pad.t+(yMax-v)/(yMax-yMin)*gh;
+  ctx.font="700 21px -apple-system,sans-serif";ctx.textAlign="right";
+  for(const v of [yMin,0,yMax]){
+    ctx.strokeStyle=v===0?"#5b6f96":"#243453";ctx.lineWidth=v===0?2:1;
+    ctx.beginPath();ctx.moveTo(pad.l,Y(v));ctx.lineTo(W-pad.r,Y(v));ctx.stroke();
+    ctx.fillStyle="#aebbd2";ctx.fillText(`${v}°`,pad.l-8,Y(v)+7);
+  }
+  ctx.textAlign="left";ctx.fillStyle="#dbe5f5";
+  ctx.fillText(side?"Dorsiflexion proxy — side view, inversion suppressed"
+                   :"Frontal-plane proxy (inversion + / eversion −)",pad.l,22);
+  // Event markers.
+  for(const ev of state.events){
+    if(ev.t<now-10000) continue;
+    ctx.strokeStyle="rgba(255,255,255,.45)";ctx.setLineDash([5,6]);
+    ctx.beginPath();ctx.moveTo(X(ev.t),pad.t);ctx.lineTo(X(ev.t),H-pad.b);ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  for(const [sideName,color] of [["left","#2fbf71"],["right","#ffb020"]]){
+    ctx.strokeStyle=color;ctx.lineWidth=4;ctx.lineJoin="round";ctx.beginPath();
+    let started=false;
+    for(const row of state.graph){
+      const v=row[sideName]; if(v===null||row.t<now-10000){started=false;continue;}
+      const x=X(row.t),y=Y(Math.max(yMin,Math.min(yMax,v)));
+      if(!started){ctx.moveTo(x,y);started=true;}else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    ctx.fillStyle=color;ctx.fillText(sideName==="left"?"— Left":"— Right",
+      pad.l+(sideName==="left"?0:110),H-10);
+  }
+  ctx.fillStyle="#aebbd2";ctx.textAlign="right";ctx.fillText("last 10 s",W-pad.r,H-10);
+}
+function updateReadouts(analyses){
+  const side=isSide(currentView());
+  let bestWidth=0;
+  for(const sideName of ["left","right"]){
+    const a=analyses?.[sideName];
+    const valEl=sideName==="left"?els.leftAngle:els.rightAngle;
+    const noteEl=sideName==="left"?els.leftNote:els.rightNote;
+    if(!a||a.angle===null){valEl.textContent="—";noteEl.textContent="No pose detected.";continue;}
+    bestWidth=Math.max(bestWidth,a.shoeWidthPx);
+    valEl.textContent=`${a.angle.toFixed(1)}°`;
+    noteEl.innerHTML=
+      `${side?"Dorsiflexion proxy":"Frontal proxy"} · shoe ${a.shoeWidthPx.toFixed(0)} px · ` +
+      `visibility ${a.visibility.toFixed(2)} · <strong class="${
+        a.quality==="good"?"good":a.quality==="caution"?"warn":"bad"}">${a.quality}</strong>` +
+      (state.mode==="multi"&&focusLeg()===sideName?" · focus leg":"");
+  }
+  const pct=Math.min(100,bestWidth/100*100);
+  els.qualityFill.style.width=`${pct}%`;
+  els.qualityFill.style.background=bestWidth>=100?"var(--green)":bestWidth>=60?"var(--amber)":"var(--red)";
+  els.qualityText.innerHTML=bestWidth>=100
+    ? `<span class="good"><strong>Good size:</strong> shoe ≈${bestWidth.toFixed(0)} px (target ≥100 px).</span> Still research-only until validated.`
+    : bestWidth>=60
+      ? `<span class="warn"><strong>Move closer:</strong> shoe ≈${bestWidth.toFixed(0)} px; target ≥100 px.</span>`
+      : `<span class="bad"><strong>Too far:</strong> shoe ≈${bestWidth.toFixed(0)} px; target ≥100 px. Angles will be noise-dominated.</span>`;
+}
+function detectEvents(analyses, now){
+  // Simple heel-height minima = initial-contact timing estimate.
+  for(const side of ["left","right"]){
+    const a=analyses?.[side]; if(!a) continue;
+    const h=state.heelHistory[side];
+    h.push({t:now,y:a.heel.y}); if(h.length>12)h.shift();
+    if(h.length>=5){
+      const mid=h[h.length-3];
+      const isMin=mid.y<=Math.min(...h.map(p=>p.y))+0.002;
+      if(isMin && now-state.lastEventAt[side]>350){
+        state.lastEventAt[side]=now;
+        state.events.push({t:mid.t,side,type:"initial_contact_estimate"});
+      }
+    }
+  }
+  state.events=state.events.filter(e=>now-e.t<120000);
+}
+
+/* ---------- main loop ---------- */
+function startLoop(){
+  if(state.running) return;
+  state.running=true;
+  requestAnimationFrame(loop);
+}
+function loop(now){
+  requestAnimationFrame(loop);
+  const {w,h}=fitOverlay();
+  const videoW=state.demo?720:(els.video.videoWidth||1280);
+  const videoH=state.demo?960:(els.video.videoHeight||720);
+  let landmarks=null;
+  if(state.demo){
+    landmarks=demoLandmarks(now);
+    // Draw a simple synthetic stage behind the overlay.
+    const ctx=els.overlay.getContext("2d");
+    ctx.fillStyle="#101b30";ctx.fillRect(0,0,w,h);
+    ctx.fillStyle="#1d2a44";ctx.fillRect(0,h*.86,w,h*.14);
+    ctx.fillStyle="#aebbd2";ctx.font=`700 ${Math.max(16,w/28)}px -apple-system,sans-serif`;
+    ctx.textAlign="center";ctx.fillText("DEMO synthetic walker",w/2,34);
+    const analyses={
+      left:analyseSide(landmarks,"left",videoW,videoH,currentView()),
+      right:analyseSide(landmarks,"right",videoW,videoH,currentView())
+    };
+    // Preserve demo background: draw overlay without clearing.
+    const clear=ctx.clearRect.bind(ctx); ctx.clearRect=()=>{};
+    drawOverlay(ctx,landmarks,w,h,videoW,videoH,analyses);
+    ctx.clearRect=clear;
+    processFrame(landmarks,analyses,now,videoW,videoH);
+    return;
+  }
+  if(state.landmarker && els.video.readyState>=2 &&
+     els.video.currentTime!==state.lastVideoTime){
+    state.lastVideoTime=els.video.currentTime;
+    try{
+      const result=state.landmarker.detectForVideo(els.video,now);
+      landmarks=result?.landmarks?.[0]||null;
+    }catch(err){ console.warn("detectForVideo",err); }
+  }
+  const analyses=landmarks?{
+    left:analyseSide(landmarks,"left",videoW,videoH,currentView()),
+    right:analyseSide(landmarks,"right",videoW,videoH,currentView())
+  }:null;
+  drawOverlay(els.overlay.getContext("2d"),landmarks,w,h,videoW,videoH,analyses);
+  processFrame(landmarks,analyses,now,videoW,videoH);
+}
+function processFrame(landmarks,analyses,now,videoW,videoH){
+  if(analyses){
+    detectEvents(analyses,now);
+    state.graph.push({t:now,
+      left:analyses.left?.angle??null,right:analyses.right?.angle??null});
+  }else{
+    state.graph.push({t:now,left:null,right:null});
+  }
+  state.graph=state.graph.filter(r=>now-r.t<=11000);
+  drawGraph(now);
+  updateReadouts(analyses);
+  if(state.recording){
+    const elapsed=(now-state.recordStartedAt)/1000;
+    els.recTime.textContent=`REC ${Math.floor(elapsed/60)}:${String(Math.floor(elapsed%60)).padStart(2,"0")}`;
+    drawRecordFrame(landmarks,analyses,videoW,videoH);
+    if(landmarks&&analyses) recordRow(landmarks,analyses,now,videoW,videoH);
+  }
+}
+window.addEventListener("resize",()=>fitOverlay());
+
+/* ---------- recording + automatic saving ---------- */
+function setupRecordCanvas(){
+  const c=state.recordCanvas;
+  c.width=720; c.height=960;
+  return c;
+}
+function drawRecordFrame(landmarks,analyses,videoW,videoH){
+  const c=state.recordCanvas,ctx=c.getContext("2d"),W=c.width,H=c.height;
+  ctx.fillStyle="#05080f";ctx.fillRect(0,0,W,H);
+  if(!state.demo && els.video.readyState>=2){
+    const scale=Math.max(W/videoW,H/videoH);
+    const dw=videoW*scale,dh=videoH*scale;
+    ctx.drawImage(els.video,(W-dw)/2,(H-dh)/2,dw,dh);
+  }else if(state.demo){
+    ctx.fillStyle="#101b30";ctx.fillRect(0,0,W,H);
+    ctx.fillStyle="#1d2a44";ctx.fillRect(0,H*.86,W,H*.14);
+  }
+  if(landmarks){
+    const clear=ctx.clearRect.bind(ctx);ctx.clearRect=()=>{};
+    drawOverlay(ctx,landmarks,W,H,videoW,videoH,analyses);
+    ctx.clearRect=clear;
+  }
+  // Blue original / purple model labels burned into the saved video.
+  ctx.font="800 30px -apple-system,sans-serif";ctx.textAlign="left";
+  ctx.fillStyle="#2f7bff";ctx.beginPath();ctx.roundRect(18,18,190,48,24);ctx.fill();
+  ctx.fillStyle="#fff";ctx.fillText("🔵 Original",34,51);
+  ctx.fillStyle="#9b5cff";ctx.beginPath();ctx.roundRect(W-300,18,282,48,24);ctx.fill();
+  ctx.fillStyle="#fff";ctx.fillText("🟣 MediaPipe model",W-284,51);
+  ctx.font="700 24px -apple-system,sans-serif";
+  ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillRect(0,H-44,W,44);
+  ctx.fillStyle="#fff";
+  ctx.fillText(`${currentView()} · ${els.boutType.value} · research only`,18,H-15);
+}
+function recordRow(landmarks,analyses,now,videoW,videoH){
+  const t=(now-state.recordStartedAt)/1000;
+  for(const side of ["left","right"]){
+    const a=analyses[side],idx=LM[side];
+    const row={t_s:+t.toFixed(4),side,view:currentView(),mode:state.mode,
+      focus_leg:focusLeg(),metric:a.metric,
+      angle_deg:a.angle===null?"":+a.angle.toFixed(3),
+      shoe_width_px:+a.shoeWidthPx.toFixed(1),
+      visibility:+a.visibility.toFixed(3),quality:a.quality,
+      video_width:videoW,video_height:videoH};
+    for(const name of ["knee","ankle","heel","foot"]){
+      const p=landmarks[idx[name]];
+      row[`${name}_x`]=+p.x.toFixed(6);row[`${name}_y`]=+p.y.toFixed(6);
+      row[`${name}_z`]=+(p.z||0).toFixed(6);
+    }
+    state.frames.push(row);
+  }
+}
+function pickMime(){
+  const candidates=[
+    "video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4",
+    "video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"
+  ];
+  if(!window.MediaRecorder) return "";
+  return candidates.find(m=>MediaRecorder.isTypeSupported(m))||"";
+}
+async function startRecording(){
+  if(state.recording) return stopRecording();
+  state.frames=[];state.events=[];state.chunks=[];
+  state.boutStartedAt=new Date();
+  setupRecordCanvas();
+  let stream=null,source="composite canvas";
+  try{
+    if(state.recordCanvas.captureStream) stream=state.recordCanvas.captureStream(30);
+  }catch(e){/* fallback below */}
+  if(!stream && state.stream){stream=state.stream;source="camera stream";}
+  if(!stream){
+    setStatus("⚠️ Video recording is not supported in this browser, but CSV/report saving will still run. Tap Stop bout to save data.");
+    source="data only";
+  }
+  state.recording=true;state.recordStartedAt=performance.now();
+  els.recBadge.classList.add("on");
+  els.record.textContent="⏹️ Stop bout & save automatically";
+  els.record.classList.remove("record");els.record.classList.add("stop");
+  if(stream && window.MediaRecorder){
+    const mime=pickMime();
+    try{
+      state.recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
+      state.recorder.ondataavailable=(e)=>{if(e.data?.size)state.chunks.push(e.data);};
+      state.recorder.start(500);
+    }catch(err){console.error(err);state.recorder=null;}
+  }
+  setStatus(`⏺️ Recording ${els.boutType.value} bout (${source}). Walk now; tap Stop when finished.`);
+}
+function stats(values){
+  const v=values.filter(Number.isFinite).sort((a,b)=>a-b);
+  if(!v.length) return {count:0};
+  const mean=v.reduce((s,x)=>s+x,0)/v.length;
+  const sd=Math.sqrt(v.reduce((s,x)=>s+(x-mean)**2,0)/v.length);
+  const median=v.length%2?v[(v.length-1)/2]:(v[v.length/2-1]+v[v.length/2])/2;
+  return {count:v.length,mean:+mean.toFixed(2),sd:+sd.toFixed(2),
+    median:+median.toFixed(2),min:+v[0].toFixed(2),max:+v[v.length-1].toFixed(2)};
+}
+function buildSummary(durationS){
+  const view=currentView(),side=isSide(view);
+  const bySide={};
+  for(const sideName of ["left","right"]){
+    const rows=state.frames.filter(r=>r.side===sideName);
+    bySide[sideName]={
+      frames:rows.length,
+      angle:stats(rows.map(r=>Number(r.angle_deg))),
+      shoe_width_px:stats(rows.map(r=>r.shoe_width_px)),
+      good_quality_fraction:rows.length
+        ? +(rows.filter(r=>r.quality==="good").length/rows.length).toFixed(3):0,
+      initial_contact_estimates:state.events.filter(e=>e.side===sideName).length
+    };
+  }
+  return {
+    research_only:true,
+    warning:"MediaPipe live proxy only; no big/small-toe separation. Not a clinical inversion measurement. Validate offline with RTMPose against Vicon/Bertec on the same strides.",
+    started_at:state.boutStartedAt?.toISOString()||null,
+    duration_s:+durationS.toFixed(2),bout_type:els.boutType.value,
+    session_code:els.sessionCode.value.trim()||null,
+    demo_mode:state.demo,model:"MediaPipe Pose Landmarker Lite (browser)",
+    metric:side?"dorsiflexion_proxy_deg":"frontal_proxy_deg",
+    inversion_reported:!side,
+    side_view_rule:side?"Side view must never report inversion; timing/dorsiflexion only.":null,
+    camera_setup:state.mode==="single"
+      ? {mode:"single",camera_count:1,view,focus_leg:"both",
+         leg_assignment:{left:"this-phone",right:"this-phone"}}
+      : {mode:"multi",camera_count:2,this_phone_role:els.role.value,view,
+         right_leg_camera_view:els.rightView.value,
+         left_leg_camera_view:els.leftView.value,
+         leg_assignment:{right:"right-leg camera",left:"left-leg camera"}},
+    by_side:bySide,
+    events:state.events.map(e=>({t_s:+((e.t-state.recordStartedAt)/1000).toFixed(3),
+      side:e.side,type:e.type}))
+  };
+}
+function toCsv(rows){
+  if(!rows.length) return "t_s,side,view,metric,angle_deg,shoe_width_px,visibility,quality\n";
+  const cols=Object.keys(rows[0]);
+  const esc=(v)=>{const s=String(v??"");return /[",\n]/.test(s)?`"${s.replaceAll('"','""')}"`:s;};
+  return [cols.join(","),...rows.map(r=>cols.map(c=>esc(r[c])).join(","))].join("\n")+"\n";
+}
+function reportText(summary){
+  const side=isSide(currentView());
+  const lines=[
+    "CAI Gait — phone bout report","RESEARCH ONLY — not a clinical measurement","",
+    `Started: ${summary.started_at}`,`Duration: ${summary.duration_s} s`,
+    `Bout: ${summary.bout_type}`,`Camera: ${JSON.stringify(summary.camera_setup)}`,
+    `Metric: ${summary.metric}`,
+    side?"Side view: inversion was NOT reported. Timing/dorsiflexion proxy only."
+        :"Frontal value is a MediaPipe heel-to-foot-index proxy (no big/small-toe separation).",
+    ""
+  ];
+  for(const sideName of ["left","right"]){
+    const s=summary.by_side[sideName];
+    lines.push(`${sideName.toUpperCase()} leg`,
+      `  Frames: ${s.frames}`,
+      `  Angle mean/SD/median: ${s.angle.mean??"—"} / ${s.angle.sd??"—"} / ${s.angle.median??"—"} deg`,
+      `  Shoe width median: ${s.shoe_width_px.median??"—"} px (target >=100 px)`,
+      `  Good-quality fraction: ${s.good_quality_fraction}`,
+      `  Initial-contact estimates: ${s.initial_contact_estimates}`,"");
+  }
+  lines.push("Next step: run the saved video through the offline RTMPose pipeline",
+    "and validate against Vicon/Bertec on the same strides before trusting angles.");
+  return lines.join("\n")+"\n";
+}
+function addDownload(blob,filename,label,auto=true){
+  const url=URL.createObjectURL(blob);state.downloadUrls.push(url);
+  const a=document.createElement("a");
+  a.href=url;a.download=filename;a.textContent=`⬇️ ${label} — ${filename}`;
+  els.downloads.appendChild(a);
+  if(auto) setTimeout(()=>a.click(),350*els.downloads.children.length);
+  return a;
+}
+async function stopRecording(){
+  if(!state.recording) return;
+  state.recording=false;
+  const durationS=(performance.now()-state.recordStartedAt)/1000;
+  els.recBadge.classList.remove("on");
+  els.record.textContent="⏺️ Start bout";
+  els.record.classList.add("record");els.record.classList.remove("stop");
+  const stamp=(state.boutStartedAt||new Date()).toISOString().replace(/[:.]/g,"-").slice(0,19);
+  const base=`cai-gait_${els.boutType.value}_${currentView()}_${stamp}`;
+  els.downloads.innerHTML="<p class='hint'><strong>Saved files</strong> — tap any file if automatic download was blocked:</p>";
+
+  const finish=()=>{
+    const summary=buildSummary(durationS);
+    addDownload(new Blob([toCsv(state.frames)],{type:"text/csv"}),
+      `${base}_landmarks-angles.csv`,"Landmarks + angles CSV");
+    addDownload(new Blob([JSON.stringify(summary,null,2)],{type:"application/json"}),
+      `${base}_summary.json`,"Summary JSON");
+    addDownload(new Blob([reportText(summary)],{type:"text/plain"}),
+      `${base}_report.txt`,"Plain-language report");
+    setStatus(`✅ Bout saved: ${durationS.toFixed(1)} s, ${state.frames.length} landmark rows. ` +
+      `Downloads are listed below. Research only — validate offline before trusting angles.`);
+  };
+  if(state.recorder && state.recorder.state!=="inactive"){
+    state.recorder.onstop=()=>{
+      const type=state.recorder.mimeType||"video/mp4";
+      const ext=type.includes("webm")?"webm":"mp4";
+      if(state.chunks.length){
+        addDownload(new Blob(state.chunks,{type}),`${base}_video.${ext}`,"Recorded video");
+      }
+      state.recorder=null;finish();
+    };
+    state.recorder.stop();
+  }else{
+    finish();
+  }
+}
+els.record.addEventListener("click",()=>{
+  if(state.recording) stopRecording(); else startRecording();
+});
+
+/* Initial paint */
+fitOverlay(); drawGraph(performance.now()); updateReadouts(null);
+if(!window.isSecureContext){
+  setStatus("⚠️ This page is not in a secure context. Camera requires HTTPS (GitHub Pages) or localhost; Demo mode still works.");
+}
+</script>
+</body>
+</html>

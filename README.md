@@ -614,18 +614,59 @@ python -m unittest discover -s tests -v  # run tests
 
 ---
 
+## 📱 Try it on your iPhone now — web demo
+
+**Open:** [`app/index.html`](app/index.html) over **HTTPS** in Safari
+(GitHub Pages link below, once Pages is enabled).
+
+- **What you get immediately:**
+  - Live phone camera with 🔵 original / 🟣 MediaPipe model labels
+  - Live pose overlay and angle graph while the person walks
+  - Camera-position selector: rear / front / oblique / side
+  - **Single camera:** position only, tracks both legs, no right/left question
+  - **Multiple cameras:** assign the right-leg camera and left-leg camera,
+    and say which one this phone is
+  - Shoe-width quality indicator with **≥100 px** guidance
+  - Start/stop bout recording; on stop it automatically prepares the
+    recorded video, landmarks/angles CSV, summary JSON and report
+  - Demo mode with a synthetic walker if camera/model are unavailable
+- **Side view rule:** side must **never report inversion**; the app
+  switches to timing + dorsiflexion/plantarflexion proxy instead.
+- **Honest limitation:** live MediaPipe has no big/small-toe separation,
+  so the frontal value is an **unvalidated proxy for preview/timing only**.
+  Measurement-grade analysis still uses the offline RTMPose pipeline and
+  paired Vicon/Bertec validation.
+- **Full instructions:** [app/README.md](app/README.md)
+
+### GitHub Pages (one-time setup by the repo owner)
+
+1. On GitHub, open **Settings → Pages**.
+2. Under **Build and deployment**, choose **Deploy from a branch**.
+3. Select branch **`main`** and folder **`/ (root)`**, then **Save**.
+4. Wait for deployment, then open:
+   `https://olubayode.github.io/CAI-Gait-Retraining-/app/`
+5. In Safari, tap **Share → Add to Home Screen** for an app-like icon.
+
+> Camera access in Safari requires HTTPS, so the GitHub Pages link
+> (or another HTTPS host / localhost) is required — opening the raw
+> HTML file from Downloads will not grant camera access.
+
+---
+
 ## Live display + automatic saving
 
-- **Current status, stated plainly:** this is still an offline
-  recorded-video prototype. You record with the phone in the selected
-  position, then run the model on a computer; `--display` shows the
-  live side-by-side window while the computer processes the video,
-  and the outputs are saved automatically when processing ends.
-- **Final-product goal:** a phone application would show the live
-  preview, overlay and angle graph on the phone while the person
-  walks, then save the video/GIF/graphs/CSVs/report automatically at
-  the end of the bout; that live-feedback stage comes only after
-  paired laboratory validation and a separate release decision.
+- **Two live routes now exist:**
+  1. **iPhone web demo** (`app/index.html`, above): live preview,
+     overlay and graph on the phone while the person walks, with
+     automatic saving at the end of the bout. MediaPipe proxy only.
+  2. **Offline computer pipeline:** record with the phone in the
+     selected position, then run RTMPose on a computer; `--display`
+     shows the live side-by-side window while the computer processes
+     the video, and outputs save automatically when processing ends.
+- **Final-product goal:** a validated phone application with
+  measurement-grade live feedback; that stage comes only after paired
+  laboratory validation and a separate release decision. The web demo
+  does not change that gate.
 
 ### Watch it work live
 
