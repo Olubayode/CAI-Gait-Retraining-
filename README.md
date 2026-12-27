@@ -2,8 +2,10 @@
 
 ### Markerless smartphone gait assessment for chronic ankle instability
 
-**One phone. No reflective markers. Frontal-plane ankle angle at initial
-contact — measured, graphed, and compared baseline vs. cued.**
+**One phone. No reflective markers.**
+
+- **What is measured:** frontal-plane ankle angle at initial contact
+- **How it is shown:** measured, graphed, and compared baseline vs. cued
 
 [📊 Results & graphs](results/README.md) ·
 [⬇️ Downloadable CSVs](results/data/summary_stats.csv) ·
@@ -11,37 +13,64 @@ contact — measured, graphed, and compared baseline vs. cued.**
 [✅ Validation plan](docs/VALIDATION_PLAN.md) ·
 [🗺️ Roadmap](docs/ROADMAP.md)
 
-> ⚠️ **Research only.** This software is an offline research prototype. Its
-> outputs are not clinical measurements and must not be used for diagnosis,
-> treatment decisions, or unsupervised training until validated against a
-> laboratory reference standard (Vicon / Bertec / MotionMonitor) on the same
-> strides and released through an appropriate clinical governance process.
+> ⚠️ **Research only.**
+>
+> - **What this is:** an offline research prototype
+> - **What this is not:** a clinical measurement tool
+> - **Do not use it for:** diagnosis, treatment decisions, or unsupervised training
+> - **Until:** validated against a laboratory reference standard
+>   (Vicon / Bertec / MotionMonitor) on the same strides, and released
+>   through an appropriate clinical governance process
+
+---
 
 ## 🎬 See it move — real lab footage, two models
 
-Every panel is a live three-way view: **🔵 original walking** |
-**🟣 model overlay** (landmarks + shank/shoe segments) | **live
-frontal-plane angle graph** with a moving cursor. Blue = original,
-purple = model.
+**Summary first:** both models find and follow the person in the real
+rear-view lab videos below. The angle itself is not yet validated —
+see Key results below.
+
+### How to read every panel
+
+Every panel is a live three-way view:
+
+1. **🔵 Original walking** — blue label
+2. **🟣 Model overlay** — purple label
+   - Landmarks
+   - Shank / shoe segments
+3. **Live frontal-plane angle graph**
+   - With a moving cursor
 
 |  | **RTMPose WholeBody** | **MediaPipe Pose** |
 |---|---|---|
 | **Video 1**<br>rear view · 20 s lab bout | ![Video 1 RTMPose side by side](examples/video1_rtmpose_side_by_side.gif) | ![Video 1 MediaPipe side by side](examples/video1_mediapipe_side_by_side.gif) |
 | **Video 2**<br>rear view · ~2.5 s clip | ![Video 2 RTMPose side by side](examples/video2_rtmpose_side_by_side.gif) | ![Video 2 MediaPipe side by side](examples/video2_mediapipe_side_by_side.gif) |
 
-*Both videos are **rear-view** footage: Video 1 is a 20 s lab bout
-filmed across the room; Video 2 is a short ~2.5 s clip from behind the
-treadmill. Full graphs, motion plots, per-frame CSVs and the PDF
-report: **[results page →](results/README.md)***
+### The two videos, in brief
 
-> 📷 **Camera-position takeaway (synthetic multi-position testing):**
-> **Rear and front are the measurement positions; rear-oblique is usable
-> with correction; front-oblique needs care; side is for
+- **Both videos are rear-view footage**
+  - **Video 1:** a 20 s lab bout filmed across the room
+  - **Video 2:** a short ~2.5 s clip from behind the treadmill
+- **More detail:** full graphs, motion plots, per-frame CSVs and the
+  PDF report — **[results page →](results/README.md)**
+
+### 📷 Camera-position takeaway
+
+> **Rear and front are the measurement positions; rear-oblique is
+> usable with correction; front-oblique needs care; side is for
 > timing/dorsiflexion only — never inversion.**
-> Rear MAE 2.11°, front 1.68°, rear-oblique 5.50° → 3.89° corrected,
-> front-oblique 13.06° → 9.45° corrected, side 0% coverage (quality
-> gate correctly rejects every stride). Per-view motion graphs and
-> synthetic side-by-side videos: [results page](results/README.md).
+
+- **Source:** synthetic multi-position testing
+- **Rear:** MAE 2.11°
+- **Front:** MAE 1.68°
+- **Rear-oblique:** MAE 5.50° → 3.89° corrected
+- **Front-oblique:** MAE 13.06° → 9.45° corrected
+- **Side:** 0% coverage
+  - The quality gate correctly rejects every stride
+- **More detail:** per-view motion graphs and synthetic side-by-side
+  videos — [results page](results/README.md)
+
+---
 
 ## 🎥 Video library
 
@@ -62,7 +91,20 @@ report: **[results page →](results/README.md)***
 | **Front-oblique (right)** | [![Front-oblique (right) synthetic preview](examples/synthetic_front-oblique-right_side_by_side.gif)](examples/synthetic_front-oblique-right_side_by_side.mp4)<br>[▶ Watch MP4](examples/synthetic_front-oblique-right_side_by_side.mp4) | MAE 13.06° → 9.45° corrected — needs care |
 | **Side (right)** | [![Side (right) synthetic preview](examples/synthetic_side-right_side_by_side.gif)](examples/synthetic_side-right_side_by_side.mp4)<br>[▶ Watch MP4](examples/synthetic_side-right_side_by_side.mp4) | 0% coverage, gate-rejected — timing/dorsiflexion only, never inversion |
 
-Each synthetic side-by-side shows original synthetic walking | landmark/segment overlay | live graph of recovered angle vs known ground truth. Plain synthetic view clips are also available for [front](examples/synthetic_front_view.mp4) and [side](examples/synthetic_side-right_view.mp4). *GIF previews above play inline; click any preview for the full MP4. (Previews display once the GIF files are uploaded to the repo.)*
+### How to read the synthetic videos
+
+- **Each synthetic side-by-side shows, left to right:**
+  1. Original synthetic walking
+  2. Landmark / segment overlay
+  3. Live graph of recovered angle vs. known ground truth
+- **Plain synthetic view clips are also available:**
+  - [front](examples/synthetic_front_view.mp4)
+  - [side](examples/synthetic_side-right_view.mp4)
+- **Previews:** *GIF previews above play inline; click any preview
+  for the full MP4. (Previews display once the GIF files are uploaded
+  to the repo.)*
+
+---
 
 ## 📈 Key results snapshot
 
@@ -75,41 +117,93 @@ Each synthetic side-by-side shows original synthetic walking | landmark/segment 
 | Synthetic recovery | 1 px landmark noise ≈ 4.1° MAE at 16 px shoe width, but only **0.59° at 120 px** |
 | Tests | 54 automated tests passing (geometry sign/mirroring, events, MDC, quality, views) |
 
-Honest status: the plumbing works end-to-end — detection, overlay,
-live graph, auto-saved video/GIF/CSVs — but **angle accuracy against
-Vicon is not yet validated**, and distance is the dominant error term.
-That is exactly what the paired lab validation stage is for.
+### Honest status
+
+- **What works:** the plumbing works end-to-end
+  - Detection
+  - Overlay
+  - Live graph
+  - Auto-saved video / GIF / CSVs
+- **What is not yet done:** **angle accuracy against Vicon is not yet
+  validated**
+- **Dominant error term:** distance
+- **Next step:** that is exactly what the paired lab validation stage
+  is for
 
 ### What these results mean (brief)
 
-**Video 1** (20 s) and **Video 2** (~2.5 s) are both rear-view lab
-videos; each was run through RTMPose and MediaPipe. In plain terms:
-both models **find and follow the person in 100% of frames** and the
-step rhythm/timing is clearly tracked, but the shoe is only
-~6–13 px wide at this distance (target ≥100 px), so the foot-roll
-angle is noise-dominated — the right foot's apparent +32–40° is a
-few pixels of landmark error, not anatomy. RTMPose passes the
-quality gate 100% because it separates big/small toe; MediaPipe
-scores 0% by design because it cannot, so it is a detection/timing
-baseline only. Synthetic tests with known ground truth show the
-maths is exact and error falls from ~4.1° MAE at lab distance to
-0.59° with a closer phone, and that rear/front are the measurement
-positions (side view correctly reports no inversion angle). Full
-metric-by-metric explanation:
-[What each result means](results/README.md#what-each-result-means-plain-language).
+**The setup**
+
+- **Video 1:** 20 s, rear-view lab video
+- **Video 2:** ~2.5 s, rear-view lab video
+- **Each was run through:** RTMPose and MediaPipe
+
+**What worked**
+
+- **Finding the person:** both models **find and follow the person in
+  100% of frames**
+- **Timing:** the step rhythm / timing is clearly tracked
+
+**What limits the angle**
+
+- **Shoe size on screen:** only ~6–13 px wide at this distance
+  - **Target:** ≥100 px
+- **Result:** the foot-roll angle is noise-dominated
+  - **Example:** the right foot's apparent +32–40° is a few pixels of
+    landmark error, not anatomy
+
+**Why the two models score differently**
+
+- **RTMPose — 100% quality-gate pass**
+  - Because it separates big / small toe
+- **MediaPipe — 0% by design**
+  - Because it cannot separate big / small toe
+  - So it is a detection / timing baseline only
+
+**What the synthetic tests show**
+
+- **The maths:** exact, in tests with known ground truth
+- **Error vs. distance:** falls from ~4.1° MAE at lab distance to
+  0.59° with a closer phone
+- **Camera position:** rear / front are the measurement positions
+  - Side view correctly reports no inversion angle
+
+**Full explanation:**
+[What each result means](results/README.md#what-each-result-means-plain-language)
+
+---
 
 ## What it measures
 
-The target quantity is the **frontal-plane angle of the whole shoe relative
-to the shank at initial contact** during treadmill walking, compared between
-a baseline bout and a cued bout for the same individual. Change is judged
-against the individual's own baseline and a measurement-noise (MDC) band —
-there is no universal inversion cutoff.
+### The target quantity
 
-The core research challenge is estimating shoe and shank orientation
-accurately enough **without reflective markers**. The AI estimates body/foot
-landmarks (knee, ankle, heel, big toe, small toe), not the laboratory
-markers; depending on markers would fail in ordinary clinic use.
+- **Angle:** the **frontal-plane angle of the whole shoe relative to
+  the shank**
+- **Moment:** at initial contact
+- **Activity:** during treadmill walking
+- **Comparison:** between a baseline bout and a cued bout
+  - For the same individual
+
+### How change is judged
+
+- **Against:** the individual's own baseline
+- **And against:** a measurement-noise (MDC) band
+- **Not against:** a universal inversion cutoff — there is none
+
+### The core research challenge
+
+- **Challenge:** estimating shoe and shank orientation accurately
+  enough **without reflective markers**
+- **What the AI estimates:** body / foot landmarks
+  - Knee
+  - Ankle
+  - Heel
+  - Big toe
+  - Small toe
+- **What the AI does not estimate:** the laboratory markers
+  - Depending on markers would fail in ordinary clinic use
+
+---
 
 ## Approaches under evaluation
 
@@ -121,8 +215,13 @@ markers; depending on markers would fail in ordinary clinic use.
 | Baseline | 1 camera | MediaPipe Pose | Baseline / mobile candidate |
 | Reference | 11-camera Vicon + Bertec treadmill + MotionMonitor | Marker-based | Validation ground truth |
 
-Objective: find the **minimum hardware configuration** that produces
-clinically trustworthy measurements, not force one camera at all costs.
+### Objective
+
+- **Goal:** find the **minimum hardware configuration** that produces
+  clinically trustworthy measurements
+- **Not the goal:** force one camera at all costs
+
+---
 
 ## Architecture
 
@@ -144,24 +243,44 @@ flowchart TD
 
 </details>
 
-Regenerate the diagram images with `python scripts/make_diagrams.py`.
+- **Regenerate the diagram images:**
+  `python scripts/make_diagrams.py`
+
+---
 
 ## Camera positions — front, back, oblique or side
 
-The design is **not posterior-only**. Supported phone positions are
-rear (posterior), rear-oblique, front, front-oblique, and side
-(sagittal), on either side of the treadmill:
+**Summary first:** the design is **not posterior-only**, but rear /
+front are the measurement positions and no view is assumed equally
+accurate.
+
+### Supported positions
+
+Supported phone positions, on either side of the treadmill:
+
+- **Rear** (posterior)
+- **Rear-oblique**
+- **Front**
+- **Front-oblique**
+- **Side** (sagittal)
 
 ![Supported camera positions](docs/figures/camera_positions.svg)
 
-Why posterior is still the **primary view for lab validation**: the
-participant faces a projection screen, so a phone behind the treadmill
-sees the frontal plane of the shank/shoe — the plane inversion lives
-in — without capturing the face, and without the screen occluding the
-legs. Rear-oblique is the pilot comparison and may reduce
-self-occlusion of the far foot.
+### Why posterior is still the primary view for lab validation
 
-The other positions remain available by design, with honest trade-offs:
+1. **Lab layout:** the participant faces a projection screen
+2. **Phone placement:** behind the treadmill
+3. **What it sees:** the frontal plane of the shank / shoe
+   - The plane inversion lives in
+4. **Privacy:** without capturing the face
+5. **Occlusion:** without the screen occluding the legs
+
+- **Rear-oblique:** the pilot comparison
+  - May reduce self-occlusion of the far foot
+
+### Honest trade-offs by position
+
+The other positions remain available by design:
 
 | Position | Strength | Limitation |
 |---|---|---|
@@ -170,102 +289,187 @@ The other positions remain available by design, with honest trade-offs:
 | Front / front-oblique | Frontal plane | Face/privacy; projection screen occludes in the lab |
 | Side (sagittal) | Gait timing, dorsiflexion/plantarflexion | Weak for inversion roll — roll is nearly invisible from the side |
 
-**No view is assumed equally accurate.** "Supported by design" means
-the pipeline *accepts and records* that phone position — it does not
-mean the angles from that position are already validated. Posterior
-(rear) is the primary view for lab validation; each other position
-requires its own validation against the laboratory reference before
-its angles are trusted.
+### What "supported" does — and does not — mean
 
-**You select the position when you run the model.** Pass
-`--view rear|rear-oblique-left|rear-oblique-right|front|front-oblique-left|front-oblique-right|side-left|side-right`,
-or omit it in an interactive terminal and the runner asks you to pick
-from a numbered menu (Enter = rear). The chosen view, its guidance and
-any warnings (e.g. side view is weak for inversion roll; front view
-captures the face) are printed and recorded in `stats.json` and
-`manifest.json` for every run.
+- **No view is assumed equally accurate**
+- **"Supported by design" means:**
+  - The pipeline *accepts and records* that phone position
+- **It does not mean:**
+  - The angles from that position are already validated
+- **Primary view for lab validation:** posterior (rear)
+- **Every other position:** requires its own validation against the
+  laboratory reference before its angles are trusted
+
+### You select the position when you run the model
+
+**Two ways to choose:**
+
+1. **Pass the flag:**
+   `--view rear|rear-oblique-left|rear-oblique-right|front|front-oblique-left|front-oblique-right|side-left|side-right`
+2. **Or omit it** in an interactive terminal
+   - The runner asks you to pick from a numbered menu
+   - Enter = rear
+
+**What gets recorded, every run:**
+
+- The chosen view
+- Its guidance
+- Any warnings, for example:
+  - Side view is weak for inversion roll
+  - Front view captures the face
+- **Where:** printed, and recorded in `stats.json` and `manifest.json`
 
 ### One camera or several? Leg assignment made simple
 
-- **Single camera (default):** you select only the camera *position*
-  (`--view rear`, `front`, …). That one camera tracks **both legs**.
-  You are **never** asked which camera is for the right leg and which
-  is for the left leg — there is only one camera, so the question
-  does not exist.
-- **Multiple cameras (`--cameras 2`):** now leg assignment matters,
-  so you choose which camera focuses on the **right leg** and which
-  focuses on the **left leg**, and each camera's position is
-  selectable independently:
+#### Single camera (default)
 
-  ```bash
-  # Right-leg camera rear-oblique-right, left-leg camera rear-oblique-left
-  python scripts/run_pose_test.py --cameras 2 \
-      --right-camera-view rear-oblique-right \
-      --left-camera-view rear-oblique-left \
-      --camera-id camera-right ...   # this video came from the right-leg camera
-  # or explicit assignments:
-  python scripts/run_pose_test.py \
-      --camera camR=rear-oblique-right:right \
-      --camera camL=rear-oblique-left:left --camera-id camR ...
-  ```
+- **You select only:** the camera *position*
+  - For example `--view rear`, `front`, …
+- **That one camera tracks:** **both legs**
+- **You are never asked:** which camera is for the right leg and which
+  is for the left leg
+  - There is only one camera, so the question does not exist
 
-  Defaults are rear-oblique on each leg's own side (less occlusion of
-  the far foot); in an interactive terminal you are prompted per leg.
-  The full setup — camera count, each camera's position and focus
-  leg, and which camera recorded the video — is recorded in
-  `stats.json` and `manifest.json` (`camera_setup` / `this_camera`).
-  Implementation: `src/cai_gait/cameras.py`.
+#### Multiple cameras (`--cameras 2`)
 
-**Synthetic validation per position (known ground truth).** Synthetic
-walking videos with known inversion (-4..+12°) were rendered from rear,
-front, rear-oblique, front-oblique and side positions, and the
-production pipeline run per view (1.5 px landmark noise, at initial
-contact): rear MAE 2.11°, front 1.68°, rear-oblique 5.50° (3.89° with
-azimuth correction), front-oblique 13.06° (9.45° corrected), side 0%
-usable strides (shoe-width gate rejects — roll is nearly invisible
-sagittally). Full table, graph, CSV and per-view sample videos:
-[results/README.md](results/README.md). This is synthetic validation of
-geometry/view sensitivity only, **not** anatomical or pose-model
-validation; it is the baseline to replace view by view as real
-per-position data is validated against the laboratory reference.
-Regenerate with `python scripts/make_synthetic_views.py`.
+- **Now leg assignment matters**, so you choose:
+  - Which camera focuses on the **right leg**
+  - Which camera focuses on the **left leg**
+- **Each camera's position:** selectable independently
 
-**Practical takeaway for the lab (based on the synthetic
-multi-position testing above): rear and front are the measurement
-positions; rear-oblique is usable with correction; front-oblique
-needs care; side is for timing/dorsiflexion only — never inversion.**
-Rear MAE 2.11° and front 1.68° at initial contact; rear-oblique
-5.50° improving to 3.89° with azimuth correction; front-oblique
-13.06° (9.45° corrected) — perspective error stays large; side 0%
-coverage because the shoe-width/quality gate rejects every stride
-(roll is nearly invisible sagittally), so no inversion angle is
-reported from a side position. Motion graphs per view (angle vs
-known ground truth and heel/ankle gross motion) are on the
-[results page](results/README.md).
+```bash
+# Right-leg camera rear-oblique-right, left-leg camera rear-oblique-left
+python scripts/run_pose_test.py --cameras 2 \
+    --right-camera-view rear-oblique-right \
+    --left-camera-view rear-oblique-left \
+    --camera-id camera-right ...   # this video came from the right-leg camera
+# or explicit assignments:
+python scripts/run_pose_test.py \
+    --camera camR=rear-oblique-right:right \
+    --camera camL=rear-oblique-left:left --camera-id camR ...
+```
+
+- **Defaults:** rear-oblique on each leg's own side
+  - Less occlusion of the far foot
+- **Interactive terminal:** you are prompted per leg
+- **Recorded in** `stats.json` and `manifest.json`
+  (`camera_setup` / `this_camera`):
+  - Camera count
+  - Each camera's position
+  - Each camera's focus leg
+  - Which camera recorded the video
+- **Implementation:** `src/cai_gait/cameras.py`
+
+### Synthetic validation per position (known ground truth)
+
+**Summary first:** rear and front recover the known angle best;
+oblique views need correction; side reports no usable strides.
+
+| Position | MAE at initial contact | Reading |
+|---|---|---|
+| Rear | 2.11° | Measurement position |
+| Front | 1.68° | Measurement position |
+| Rear-oblique | 5.50° (3.89° with azimuth correction) | Usable with correction |
+| Front-oblique | 13.06° (9.45° corrected) | Needs care |
+| Side | 0% usable strides | Shoe-width gate rejects — roll is nearly invisible sagittally |
+
+<details>
+<summary>How the synthetic validation was run, and what it does not prove</summary>
+
+- **Videos:** synthetic walking videos with known inversion (-4..+12°)
+- **Rendered from:** rear, front, rear-oblique, front-oblique and
+  side positions
+- **Pipeline:** the production pipeline, run per view
+- **Landmark noise:** 1.5 px
+- **Measured at:** initial contact
+- **Results:**
+  - Rear MAE 2.11°
+  - Front MAE 1.68°
+  - Rear-oblique MAE 5.50° (3.89° with azimuth correction)
+  - Front-oblique MAE 13.06° (9.45° corrected)
+  - Side 0% usable strides
+    - Shoe-width gate rejects
+    - Roll is nearly invisible sagittally
+- **Full detail:** table, graph, CSV and per-view sample videos —
+  [results/README.md](results/README.md)
+- **What this is:** synthetic validation of geometry / view
+  sensitivity only
+- **What this is not:** anatomical or pose-model validation
+- **Its role:** the baseline to replace view by view, as real
+  per-position data is validated against the laboratory reference
+- **Regenerate:** `python scripts/make_synthetic_views.py`
+
+</details>
+
+### Practical takeaway for the lab
+
+**Based on the synthetic multi-position testing above:**
+
+> **Rear and front are the measurement positions; rear-oblique is
+> usable with correction; front-oblique needs care; side is for
+> timing/dorsiflexion only — never inversion.**
+
+- **Rear:** MAE 2.11° at initial contact
+- **Front:** MAE 1.68° at initial contact
+- **Rear-oblique:** 5.50°, improving to 3.89° with azimuth correction
+- **Front-oblique:** 13.06° (9.45° corrected)
+  - Perspective error stays large
+- **Side:** 0% coverage
+  - The shoe-width / quality gate rejects every stride
+  - Roll is nearly invisible sagittally
+  - So no inversion angle is reported from a side position
+- **Motion graphs per view** — angle vs. known ground truth, and
+  heel/ankle gross motion — are on the [results page](results/README.md)
+
+---
 
 ## Laboratory reference setup
 
-Validation sessions use an 11-camera Vicon motion-capture system around a
-split-belt Bertec instrumented treadmill, with MotionMonitor software and
-tripod high-speed cameras. Participants wear a standardized lab shoe with a
-pressure insole (a separate data stream) and reflective marker clusters:
-lateral shank, back of thigh, center-back pelvis/sacrum, and a **single
-anterior shoe-mounted cluster** close to the ankle — the shoe is tracked as
-one rigid segment, with no separate rearfoot/forefoot clusters. The
-participant faces a projection screen, so a phone behind the treadmill sees
-the posterior view (frontal plane of shank/shoe, no face). Posterior is the
-primary phone view for lab validation; front, oblique and side positions
-are also supported by design (see Camera positions above), each requiring
-view-specific validation.
+### Equipment
 
-Lab photos and setup descriptions may be shared publicly; **participant
-MotionMonitor data/exports are never committed to this repository** (see
-`.gitignore` — research data and video formats are excluded).
+- **Motion capture:** 11-camera Vicon system
+- **Treadmill:** split-belt Bertec instrumented treadmill
+- **Software:** MotionMonitor
+- **Cameras:** tripod high-speed cameras
+
+### What the participant wears
+
+- **Shoe:** a standardized lab shoe
+- **Pressure insole:** inside the shoe
+  - A separate data stream
+- **Reflective marker clusters:**
+  - Lateral shank
+  - Back of thigh
+  - Center-back pelvis / sacrum
+  - **Single anterior shoe-mounted cluster**, close to the ankle
+    - The shoe is tracked as one rigid segment
+    - No separate rearfoot / forefoot clusters
+
+### Phone placement in the lab
+
+- **Participant faces:** a projection screen
+- **Phone behind the treadmill sees:** the posterior view
+  - Frontal plane of shank / shoe
+  - No face
+- **Primary phone view for lab validation:** posterior
+- **Also supported by design:** front, oblique and side positions
+  - See Camera positions above
+  - Each requiring view-specific validation
+
+### What may — and may not — be shared
+
+- **May be shared publicly:** lab photos and setup descriptions
+- **Never committed to this repository:** **participant
+  MotionMonitor data/exports**
+  - See `.gitignore` — research data and video formats are excluded
+
+---
 
 ## Provisional measurement convention
 
-Implemented as configuration (`configs/default_convention.json`), not
-hard-coded, so it can be aligned with the laboratory configuration:
+- **Implemented as configuration:** `configs/default_convention.json`
+- **Not hard-coded**, so it can be aligned with the laboratory
+  configuration
 
 | Parameter | Provisional value |
 |---|---|
@@ -277,9 +481,21 @@ hard-coded, so it can be aligned with the laboratory configuration:
 | Initial contact | 20 N vertical-force threshold (configurable) |
 | Unit | Degrees |
 
+---
+
 ## Quickstart
 
-Requires Python ≥ 3.10. The core package is standard-library only.
+### Requirements
+
+- **Python:** ≥ 3.10
+- **Core package:** standard-library only
+
+### Steps
+
+1. **Install**
+2. **Run the synthetic demo**
+3. **Print the active convention**
+4. **Run the tests**
 
 ```bash
 pip install -e .
@@ -288,24 +504,57 @@ cai-gait convention                      # print active convention
 python -m unittest discover -s tests -v  # run tests
 ```
 
-The demo uses **synthetic data only** and writes `report.json`,
-`strides.csv`, and `manifest.json`. It demonstrates the geometry, force-event,
-quality and MDC-comparison pipeline; it is not a validation result.
+### What the demo does
+
+- **Data:** **synthetic data only**
+- **Writes:**
+  - `report.json`
+  - `strides.csv`
+  - `manifest.json`
+- **Demonstrates the pipeline:**
+  - Geometry
+  - Force-event
+  - Quality
+  - MDC-comparison
+- **It is not:** a validation result
+
+---
 
 ## Live display + automatic saving
 
-Add `--display` to watch the model work in real time — a live window
-shows **original walking | model overlay | live angle graph** updating
-as frames are processed (press `q` to stop the display; the run
-continues). If no display is available (headless), it warns and
-continues saving outputs.
+### Watch it work live
 
-After every run the runner **automatically saves** `side_by_side.mp4`,
-`side_by_side.gif` and `overlay_h264.mp4` in the output folder
-(smooth, full source frame rate with interpolated landmarks), plus
-`landmarks.csv`, `angles.csv`, `stats.json` and `manifest.json`.
-Use `--no-save-media` to skip the videos. Then regenerate the
-graphs/CSVs/PDF/results page with `make_report.py` (see below).
+- **Add:** `--display`
+- **A live window shows, updating as frames are processed:**
+  1. Original walking
+  2. Model overlay
+  3. Live angle graph
+- **Press `q`:** stops the display
+  - The run continues
+- **No display available (headless):**
+  - It warns
+  - And continues saving outputs
+
+### What is saved automatically after every run
+
+**Media** — in the output folder:
+
+- `side_by_side.mp4`
+- `side_by_side.gif`
+- `overlay_h264.mp4`
+  - Smooth, full source frame rate
+  - With interpolated landmarks
+
+**Data:**
+
+- `landmarks.csv`
+- `angles.csv`
+- `stats.json`
+- `manifest.json`
+
+- **Skip the videos:** `--no-save-media`
+- **Then regenerate** the graphs / CSVs / PDF / results page with
+  `make_report.py` (see below)
 
 ```bash
 python scripts/run_pose_test.py --adapter rtmpose_wholebody \
@@ -315,21 +564,32 @@ python scripts/run_pose_test.py --adapter rtmpose_wholebody \
 python scripts/make_report.py --outputs outputs --results results
 ```
 
+---
+
 ## Results & downloads
 
-- **[📊 Results page](results/README.md)** — motion graphs, synthetic
-  per-position validation, summary table, side-by-side visuals
-- **[⬇️ Summary CSV](results/data/summary_stats.csv)** ·
-  [Video 1 landmarks](results/data/video1_rtmpose_landmarks.csv) ·
-  [Video 1 angles](results/data/video1_rtmpose_angles.csv) ·
-  [Video 2 landmarks](results/data/video2_rtmpose_landmarks.csv) ·
-  [Video 2 angles](results/data/video2_rtmpose_angles.csv) ·
-  [Synthetic views](results/data/synthetic_views.csv)
-- **[🏗️ Architecture](docs/ARCHITECTURE.md)** ·
-  [✅ Validation plan](docs/VALIDATION_PLAN.md) ·
-  [🗺️ Roadmap](docs/ROADMAP.md)**
+- **[📊 Results page](results/README.md)**
+  - Motion graphs
+  - Synthetic per-position validation
+  - Summary table
+  - Side-by-side visuals
+- **[⬇️ Summary CSV](results/data/summary_stats.csv)**
+  - [Video 1 landmarks](results/data/video1_rtmpose_landmarks.csv)
+  - [Video 1 angles](results/data/video1_rtmpose_angles.csv)
+  - [Video 2 landmarks](results/data/video2_rtmpose_landmarks.csv)
+  - [Video 2 angles](results/data/video2_rtmpose_angles.csv)
+  - [Synthetic views](results/data/synthetic_views.csv)
+- **Docs:**
+  - [🏗️ Architecture](docs/ARCHITECTURE.md)
+  - [✅ Validation plan](docs/VALIDATION_PLAN.md)
+  - [🗺️ Roadmap](docs/ROADMAP.md)
+
+---
 
 ## Repository layout
+
+<details>
+<summary>Full repository layout</summary>
 
 ```
 configs/    measurement-convention configuration
@@ -356,11 +616,22 @@ examples/   public lab sample clips, side-by-side GIFs/clips, H.264 overlays
 tests/      unit tests (geometry sign/mirroring, events, MDC, quality, manifest)
 ```
 
+</details>
+
+---
+
 ## Pose models (optional extras)
 
-Approach A (RTMPose/RTMW WholeBody via rtmlib + ONNX Runtime) and the
-MediaPipe Pose Landmarker baseline are wired in as real adapters; the core
-package remains standard-library only.
+### What is wired in
+
+- **Approach A:** RTMPose / RTMW WholeBody
+  - Via rtmlib + ONNX Runtime
+  - Real adapter
+- **Baseline:** MediaPipe Pose Landmarker
+  - Real adapter
+- **Core package:** remains standard-library only
+
+### Install and run
 
 ```bash
 pip install -e ".[pose]"       # RTMPose WholeBody
@@ -373,20 +644,30 @@ python scripts/make_report.py --outputs outputs --results results  # graphs+CSVs
 python scripts/make_side_by_side.py  # side-by-side videos + README GIFs (H.264)
 ```
 
-First test on across-the-room lab footage (2026-12-27): both models track
-the participant in 100% of sampled frames after cropping, but the shoe
-spans only ~5-12 px, so the frontal-plane angle proxy is dominated by
-landmark noise (SD 8-18° for RTMPose; MediaPipe has no big/small-toe
-separation at all). A closer phone view is required — synthetic recovery
-tests show 1 px landmark noise costs ~4° MAE at 16 px shoe width but only
-~0.6° at 120 px. See `docs/ARCHITECTURE.md`.
+### First test on across-the-room lab footage (2026-12-27)
+
+- **Detection:** both models track the participant in 100% of sampled
+  frames after cropping
+- **Limiting factor:** the shoe spans only ~5-12 px
+  - So the frontal-plane angle proxy is dominated by landmark noise
+    - SD 8-18° for RTMPose
+    - MediaPipe has no big/small-toe separation at all
+- **Needed:** a closer phone view
+  - Synthetic recovery tests: 1 px landmark noise costs ~4° MAE at
+    16 px shoe width, but only ~0.6° at 120 px
+- **See:** `docs/ARCHITECTURE.md`
+
+---
 
 ## Status
 
-Offline prototype with real pose adapters. Validation against the
-laboratory reference has not yet been performed. Proposed error gates in `docs/VALIDATION_PLAN.md` are prospective
-engineering targets, not published clinical standards, and any illustrative
-numbers are labelled hypothetical.
+- **Stage:** offline prototype with real pose adapters
+- **Validation:** against the laboratory reference has **not yet been
+  performed**
+- **Proposed error gates** in `docs/VALIDATION_PLAN.md`:
+  - Prospective engineering targets
+  - Not published clinical standards
+- **Illustrative numbers:** labelled hypothetical
 
 ## License
 

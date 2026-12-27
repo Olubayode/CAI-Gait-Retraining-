@@ -1,29 +1,39 @@
 # Technology Architecture
 
-## Design principles
+> **Summary:** One downstream pipeline serves every capture approach.
+>
+> - **Input:** phone video, from a flexible camera position.
+> - **Middle:** a pose adapter emits one shared landmark schema.
+> - **Output:** biomechanics, personalized assessment, and a research-only report.
+> - **Order:** offline recorded-video analysis and laboratory validation come first.
+>   - Live feedback comes later.
 
-1. **One downstream pipeline.** Every capture approach emits the same
-   landmark schema, so biomechanics, assessment and retraining logic never
-   change when the camera configuration does.
-2. **Convention as configuration.** Sign, calibration offset, rotation
-   sequence and force threshold are versioned settings. Raw/unconverted
-   angles are preserved so outputs can be re-derived after alignment with
-   the laboratory configuration without re-running tracking.
-3. **Honest uncertainty.** Quality gating excludes unusable strides with
-   recorded reasons; comparisons inside the noise band are reported as
-   within-noise/indeterminate, never as success or failure.
-4. **Offline first.** Recorded-video analysis and laboratory validation
-   precede any live feedback.
-5. **Markerless by design.** The model estimates anatomical landmarks, not
-   laboratory reflective markers, and must be tested in marker-free,
-   clinic-like attire before any clinic claim.
+---
 
-## System flow
+## At a glance
+
+| Item | Design |
+|---|---|
+| **Capture starting point** | 1080p / 60 fps, main lens, fixed tripod |
+| **Camera position** | Flexible — rear, rear-oblique, front, front-oblique, or side, on either side |
+| **Landmarks** | Knee, ankle, heel, big toe, small toe |
+| **Measurement** | Shoe-relative-to-shank angle at initial contact |
+| **Assessment** | Baseline vs cue, judged against an MDC band |
+| **Output status** | Report + run manifest, research-only |
+
+---
+
+## Visual overview
+
+**System architecture flowchart**
 
 ![System architecture flowchart](figures/architecture_flowchart.svg)
 
+**Supported camera positions**
+
 ![Supported camera positions](figures/camera_positions.svg)
 
+### System flow
 
 ```mermaid
 flowchart LR
@@ -36,139 +46,409 @@ flowchart LR
     ASSESS --> REPORT["Report + run manifest<br/>research-only"]
 ```
 
+**How to read the flow:**
+
+1. **Capture** the phone video.
+2. **Ingest** it without losing real frame timing.
+3. **Estimate pose** through one interchangeable adapter.
+4. **Check quality** before measuring anything.
+5. **Measure** initial contact, strides, and the shoe-relative-to-shank angle.
+6. **Assess** baseline vs cue.
+7. **Report** the result, with a run manifest.
+
+---
+
+## Design principles
+
+1. **One downstream pipeline.**
+   - Every capture approach emits the same landmark schema.
+   - Biomechanics, assessment, and retraining logic never change
+     when the camera configuration does.
+
+2. **Convention as configuration.**
+   - **Versioned settings:** sign, calibration offset, rotation sequence,
+     and force threshold.
+   - **Preserved:** raw / unconverted angles.
+   - **Why:** outputs can be re-derived after alignment with the
+     laboratory configuration, without re-running tracking.
+
+3. **Honest uncertainty.**
+   - Quality gating excludes unusable strides, with recorded reasons.
+   - Comparisons inside the noise band are reported as
+     **within-noise / indeterminate**.
+   - They are never reported as success or failure.
+
+4. **Offline first.**
+   - Recorded-video analysis comes first.
+   - Laboratory validation comes next.
+   - Any live feedback comes after both.
+
+5. **Markerless by design.**
+   - The model estimates anatomical landmarks.
+   - It does not estimate laboratory reflective markers.
+   - It must be tested in marker-free, clinic-like attire
+     before any clinic claim.
+
+---
+
 ## Components
 
-### Capture and ingest
-- Camera position is flexible by design: rear (posterior), rear-oblique,
-  front, front-oblique and side (sagittal) positions on either side are
-  supported. Posterior is primary **for lab validation** because the
-  participant faces the projection screen — a phone behind the treadmill
-  sees the shank/shoe frontal plane with no face captured and no screen
-  occlusion; rear-oblique is the pilot comparison (less far-foot
-  occlusion). Front/front-oblique also see the frontal plane but capture
-  the face (privacy) and are occluded by the screen in the lab. Side
-  (sagittal) views suit gait timing and dorsiflexion/plantarflexion but
-  are weak for inversion roll, which is nearly invisible from the side.
-  No view is assumed equally accurate: each position requires its own
-  validation against the laboratory reference, and the active view is
-  recorded in the run manifest. Exact height/distance are pilot-selected
-  per view.
+### 1. Capture and ingest
 
-  **Practical takeaway for the lab (synthetic multi-position testing,
-  known truth -4..+12° at initial contact, 1.5 px landmark noise):
-  rear and front are the measurement positions (MAE 2.11° / 1.68°);
-  rear-oblique is usable with azimuth correction (5.50° -> 3.89°);
-  front-oblique needs care (13.06° -> 9.45° corrected, perspective
-  error remains large); side is for timing/dorsiflexion only — never
-  inversion (0% coverage, gate rejects all strides).** Synthetic
-  geometry/view-sensitivity baseline only; replace view by view with
-  real per-position validation. Per-view motion graphs and CSVs:
-  `results/README.md`.
-- **Camera count and leg assignment** (`src/cai_gait/cameras.py`):
-  with a **single camera** the user selects only the position and
-  that camera tracks **both legs** — no right/left camera question is
-  ever asked. With **multiple cameras** the user assigns which camera
-  focuses on the right leg and which on the left leg, each position
-  selectable independently (defaults: rear-oblique on each leg's own
-  side). The resolved `camera_setup` (count, per-camera view + focus
-  leg, leg assignment) and `this_camera` are recorded in the run
-  stats/manifest. Multi-camera setups must cover both legs; a single
-  camera must focus on both.
-- 1080p at 60 fps is the starting point; main lens, fixed tripod.
-- Ingest preserves real per-frame timestamps and flags dropped frames;
-  timestamps are never synthesized from nominal fps.
-- Synchronization with the laboratory system: start phone recording when
-  laboratory recording starts, include a brief visible sync event before
-  walking, then measure/correct the exact offset and cross-check foot
-  strikes against force data.
+#### Camera position
 
-### Pose adapters (`adapters.py`)
-- **A — RTMPose WholeBody (2D comparator), implemented:** rtmlib +
-  ONNX Runtime (balanced mode: RTMW-dw-x-l WholeBody, 256x192; YOLOX
-  detector skipped when a fixed person box is supplied). WholeBody
-  keypoints include heel/big toe/small toe, unlike standard 17-keypoint
-  models. Optional extra `.[pose]`; weights auto-download to the rtmlib
-  cache and are never committed.
-- **B — Monocular 3D (RTMW3D candidate):** main development candidate.
-  Checked 2026-12-27: RTMW3D exists in OpenMMLab MMPose
-  (`projects/rtmpose3d`, Apache-2.0), L/X weights trained on Cocktail14,
-  133 keypoints including the six foot points, root-relative 3D output
-  (z in metres). The official route needs the mmpose/mmcv stack;
-  community ONNX exports exist but are unofficial. Foot-landmark accuracy
-  for shoe orientation is unvalidated. Depth is inferred, not measured.
-  Integration remains a stub.
-- **C — Calibrated triangulation:** two synchronized cameras; wider
-  separation generally improves depth sensitivity (illustrative geometry:
-  30 cm separation at 2.0 m subtends only ~8.6° between viewing rays).
-  Adjustable separation is preferred over a narrow fixed stereo bar.
-- **MediaPipe Pose, implemented:** Pose Landmarker (Tasks API, heavy
-  model bundle). MediaPipe has heel + one foot-index landmark but no
-  big/small-toe separation, so `small_toe` is derived, flagged
-  not-visible, and quality gating rejects MediaPipe transverse foot
-  lines for angle measurement. It remains a detection/timing baseline,
-  not an angle source.
-- **First lab-video test (2026-12-27):** 20 s walking segments from two
-  public test-run lab videos, cropped to the participant, every 2nd
-  frame (300 frames each). Both models detected the participant in 100%
-  of sampled frames. RTMPose foot confidence averaged 0.73-0.81 and
-  quality coverage was 97-100%, but median shoe width was only 5-12 px
-  (across-the-room camera), so the angle proxy SD was 8-18° and
-  right-foot initial-contact medians were implausibly large (+40-47°):
-  a few pixels of vertical toe offset over a ~7 px transverse line.
-  Conclusion: these videos verify detection/overlay plumbing, not angle
-  accuracy; a closer phone view (shoe ≳100 px wide) is required.
-  Synthetic recovery (`synthetic.py`) quantifies this: 1 px landmark
-  noise => ~4.1° MAE at 16 px shoe width, ~2.2° at 30 px, ~0.6° at
-  120 px; exact recovery at zero noise.
-- Product configurations: A single smartphone; B phone plus external
-  stereo attachment; C distributed multi-camera. Standard vision is one
-  smartphone for accessible assessment; enhanced vision adds cameras for
-  precision. Existing depth-camera hardware (e.g. OAK-D, RealSense, ZED
-  class devices) is a reference example only, not plug-and-play.
+**Supported positions:**
 
-### Geometry (`geometry.py`)
-- 2D projected frontal-plane angle: foot transverse line (lateral→medial)
-  tilt minus shank tilt from vertical; inversion positive internally.
-  Anatomical medial/lateral labelling makes left/right mirroring correct.
-  This is a projected proxy: heel/toe points do not define a complete
-  anatomical foot frame, and knee/ankle do not define full 3D shank
-  orientation. A 5° inversion difference is visually small, so perspective,
-  footwear, blur and landmark error are first-order threats.
-- 3D relative rotation: orthonormal segment frames,
-  `R_shank^T @ R_shoe`, decomposed with a configurable Euler sequence.
-  Axis definitions must match the laboratory model; mismatched axes leak
-  rotation between dorsiflexion, inversion and internal rotation, which
-  cannot be fixed by a sign flip or constant offset.
+- Rear (posterior)
+- Rear-oblique
+- Front
+- Front-oblique
+- Side (sagittal), on either side
 
-### Gait events (`events.py`)
-- Reference: vertical-force threshold crossing (provisionally 20 N,
-  configurable) with interpolation and refractory period.
-- Phone-only: kinematic proxy (heel-height minima baseline), to be
-  validated against force events with timing error reported.
+| Position | Role | Notes / limits |
+|---|---|---|
+| **Rear (posterior)** | Primary **for lab validation** | — |
+| **Rear-oblique** | The pilot comparison | Less far-foot occlusion |
+| **Front / front-oblique** | Also see the frontal plane | Capture the face (privacy); occluded by the screen in the lab |
+| **Side (sagittal)** | Gait timing; dorsiflexion / plantarflexion | Weak for inversion roll, which is nearly invisible from the side |
 
-### Quality and assessment (`quality.py`, `comparison.py`)
-- Per-frame gating on landmark visibility/confidence and frame gaps;
-  coverage (fraction of usable strides) is a required metric.
-- Baseline vs cue: mean angle at initial contact, difference judged
-  against an MDC95 noise band from repeatability data (stride-variability
-  estimate is a placeholder until test–retest data exist).
-- Secondary metric candidate: mean frontal-plane angle over the first 10%
-  of stance, potentially more robust to small event-timing errors.
+**Why posterior is primary for lab validation:**
 
-### Data and reproducibility
-- Run manifest records convention (with hash), adapter, inputs, outputs,
-  package/Python versions, and research-only status.
-- Laboratory export package needed for alignment: marker trajectories,
-  static calibration trial, calculated angle waveform, force data and event
-  labels, timestamps/sampling rates, and model/segment configuration.
-  A final-angle-only export cannot support axis realignment.
-- **Participant MotionMonitor data/exports are never committed to this
-  public repository.** Lab setup descriptions/photos may be public;
-  participant data may not. `.gitignore` excludes data directories and
-  video/motion-capture formats.
+- The participant faces the projection screen.
+- A phone behind the treadmill sees the shank/shoe frontal plane.
+- No face is captured.
+- There is no screen occlusion.
+
+**Rules that apply to every position:**
+
+- **No view is assumed equally accurate.**
+  - Each position requires its own validation
+    against the laboratory reference.
+- **The active view is recorded** in the run manifest.
+- **Exact height / distance** are pilot-selected per view.
+
+#### Practical takeaway for the lab
+
+> **Source:** synthetic multi-position testing.
+>
+> - **Known truth:** -4..+12° at initial contact.
+> - **Landmark noise:** 1.5 px.
+
+| Position | Result | Use |
+|---|---|---|
+| **Rear** | MAE 2.11° | Measurement position |
+| **Front** | MAE 1.68° | Measurement position |
+| **Rear-oblique** | 5.50° -> 3.89° with azimuth correction | Usable, with azimuth correction |
+| **Front-oblique** | 13.06° -> 9.45° corrected | Needs care — perspective error remains large |
+| **Side** | 0% coverage; the gate rejects all strides | Timing / dorsiflexion only — **never inversion** |
+
+**How far to take this:**
+
+- This is a synthetic geometry / view-sensitivity baseline only.
+- Replace it view by view with real per-position validation.
+- **Per-view motion graphs and CSVs:** [`results/README.md`](../results/README.md)
+
+#### Camera count and leg assignment
+
+**Code:** `src/cai_gait/cameras.py`
+
+| Setup | What the user selects | What each camera tracks |
+|---|---|---|
+| **Single camera** | Only the position | **Both legs** |
+| **Multiple cameras** | Which camera focuses on the right leg, and which on the left leg | Its assigned leg |
+
+**Single camera:**
+
+- The user selects only the position.
+- That camera tracks **both legs**.
+- No right/left camera question is ever asked.
+- A single camera must focus on both legs.
+
+**Multiple cameras:**
+
+- The user assigns which camera focuses on the right leg
+  and which on the left leg.
+- Each position is selectable independently.
+- **Defaults:** rear-oblique on each leg's own side.
+- Multi-camera setups must cover both legs.
+
+**Recorded in the run stats / manifest:**
+
+- The resolved `camera_setup`:
+  - count
+  - per-camera view + focus leg
+  - leg assignment
+- `this_camera`
+
+#### Capture settings and ingest
+
+- **Starting point:** 1080p at 60 fps.
+- **Lens:** main lens.
+- **Mount:** fixed tripod.
+- **Timestamps:** ingest preserves real per-frame timestamps.
+- **Dropped frames:** flagged.
+- **Never synthesized:** timestamps are never synthesized from nominal fps.
+
+#### Synchronization with the laboratory system
+
+1. Start phone recording when laboratory recording starts.
+2. Include a brief visible sync event before walking.
+3. Measure and correct the exact offset.
+4. Cross-check foot strikes against force data.
+
+---
+
+### 2. Pose adapters
+
+**Code:** `adapters.py`
+
+| Approach | Model | Status | Role |
+|---|---|---|---|
+| **A** | RTMPose WholeBody (2D) | Implemented | 2D comparator |
+| **B** | Monocular 3D (RTMW3D candidate) | Integration remains a stub | Main development candidate |
+| **C** | Calibrated triangulation | — | Two synchronized cameras |
+| **Baseline** | MediaPipe Pose | Implemented | Detection / timing baseline, not an angle source |
+
+#### A — RTMPose WholeBody (2D comparator), implemented
+
+- **Stack:** rtmlib + ONNX Runtime.
+- **Mode:** balanced mode.
+  - RTMW-dw-x-l WholeBody, 256x192.
+  - YOLOX detector skipped when a fixed person box is supplied.
+- **Foot keypoints:** WholeBody keypoints include heel / big toe / small toe.
+  - Standard 17-keypoint models do not.
+- **Install:** optional extra `.[pose]`.
+- **Weights:**
+  - Auto-download to the rtmlib cache.
+  - Never committed.
+
+#### B — Monocular 3D (RTMW3D candidate)
+
+- **Role:** main development candidate.
+- **Depth:** inferred, not measured.
+- **Integration:** remains a stub.
+
+<details>
+<summary><strong>What was checked on 2026-12-27</strong></summary>
+
+- **Exists:** RTMW3D exists in OpenMMLab MMPose
+  (`projects/rtmpose3d`, Apache-2.0).
+- **Weights:** L/X weights trained on Cocktail14.
+- **Keypoints:** 133 keypoints, including the six foot points.
+- **Output:** root-relative 3D output (z in metres).
+- **Official route:** needs the mmpose/mmcv stack.
+- **Community ONNX exports:** exist, but are unofficial.
+- **Unvalidated:** foot-landmark accuracy for shoe orientation
+  is unvalidated.
+
+</details>
+
+#### C — Calibrated triangulation
+
+- **Capture:** two synchronized cameras.
+- **Separation:** wider separation generally improves depth sensitivity.
+  - **Illustrative geometry:** 30 cm separation at 2.0 m subtends
+    only ~8.6° between viewing rays.
+- **Preferred:** adjustable separation, over a narrow fixed stereo bar.
+
+#### MediaPipe Pose, implemented
+
+- **Model:** Pose Landmarker (Tasks API, heavy model bundle).
+- **Foot landmarks:** heel + one foot-index landmark.
+  - No big/small-toe separation.
+- **Consequence:**
+  - `small_toe` is derived.
+  - It is flagged not-visible.
+  - Quality gating rejects MediaPipe transverse foot lines
+    for angle measurement.
+- **Role:** a detection/timing baseline, not an angle source.
+
+#### First lab-video test (2026-12-27)
+
+<details>
+<summary><strong>Setup, numbers, and conclusion</strong></summary>
+
+**Setup:**
+
+- 20 s walking segments from two public test-run lab videos.
+- Cropped to the participant.
+- Every 2nd frame — 300 frames each.
+
+**What worked:**
+
+- Both models detected the participant in 100% of sampled frames.
+- RTMPose foot confidence averaged 0.73-0.81.
+- Quality coverage was 97-100%.
+
+**What did not work:**
+
+- Median shoe width was only 5-12 px (across-the-room camera).
+- The angle proxy SD was 8-18°.
+- Right-foot initial-contact medians were implausibly large (+40-47°).
+  - **Why:** a few pixels of vertical toe offset
+    over a ~7 px transverse line.
+
+**Conclusion:**
+
+- These videos verify detection/overlay plumbing, not angle accuracy.
+- A closer phone view is required: shoe ≳100 px wide.
+
+</details>
+
+**Synthetic recovery** (`synthetic.py`) **quantifies this:**
+
+> **Landmark noise:** 1 px, unless stated otherwise.
+
+| Shoe width | Angle error |
+|---|---|
+| 16 px | ~4.1° MAE |
+| 30 px | ~2.2° MAE |
+| 120 px | ~0.6° MAE |
+| — (zero noise) | Exact recovery |
+
+#### Product configurations
+
+| Configuration | Hardware |
+|---|---|
+| **A** | Single smartphone |
+| **B** | Phone plus external stereo attachment |
+| **C** | Distributed multi-camera |
+
+- **Standard vision:** one smartphone, for accessible assessment.
+- **Enhanced vision:** adds cameras, for precision.
+- **Existing depth-camera hardware**
+  (e.g. OAK-D, RealSense, ZED class devices):
+  - A reference example only.
+  - Not plug-and-play.
+
+---
+
+### 3. Geometry
+
+**Code:** `geometry.py`
+
+#### 2D projected frontal-plane angle
+
+- **Definition:** foot transverse line (lateral→medial) tilt
+  minus shank tilt from vertical.
+- **Sign:** inversion positive internally.
+- **Mirroring:** anatomical medial/lateral labelling makes
+  left/right mirroring correct.
+
+**Limits — this is a projected proxy:**
+
+- Heel/toe points do not define a complete anatomical foot frame.
+- Knee/ankle do not define full 3D shank orientation.
+- A 5° inversion difference is visually small, so these are
+  first-order threats:
+  - perspective
+  - footwear
+  - blur
+  - landmark error
+
+#### 3D relative rotation
+
+- **Frames:** orthonormal segment frames.
+- **Rotation:** `R_shank^T @ R_shoe`
+- **Decomposition:** a configurable Euler sequence.
+
+**Axis alignment is not optional:**
+
+- Axis definitions must match the laboratory model.
+- Mismatched axes leak rotation between:
+  - dorsiflexion
+  - inversion
+  - internal rotation
+- That leakage cannot be fixed by a sign flip or a constant offset.
+
+---
+
+### 4. Gait events
+
+**Code:** `events.py`
+
+| Source | Method | Status |
+|---|---|---|
+| **Reference** | Vertical-force threshold crossing | Provisionally 20 N, configurable |
+| **Phone-only** | Kinematic proxy (heel-height minima baseline) | To be validated against force events |
+
+- **Reference detail:** interpolation and a refractory period.
+- **Phone-only detail:** timing error is reported
+  when it is validated against force events.
+
+---
+
+### 5. Quality and assessment
+
+**Code:** `quality.py`, `comparison.py`
+
+#### Quality gating
+
+- **Per-frame gating** on:
+  - landmark visibility / confidence
+  - frame gaps
+- **Coverage** — the fraction of usable strides —
+  is a required metric.
+
+#### Baseline vs cue
+
+- **Compared:** mean angle at initial contact.
+- **Judged against:** an MDC95 noise band from repeatability data.
+  - The stride-variability estimate is a placeholder
+    until test–retest data exist.
+
+#### Secondary metric candidate
+
+- **Metric:** mean frontal-plane angle over the first 10% of stance.
+- **Why:** potentially more robust to small event-timing errors.
+
+---
+
+### 6. Data and reproducibility
+
+#### Run manifest
+
+**The run manifest records:**
+
+- Convention (with hash)
+- Adapter
+- Inputs
+- Outputs
+- Package / Python versions
+- Research-only status
+
+#### Laboratory export package
+
+**Needed for alignment:**
+
+- Marker trajectories
+- Static calibration trial
+- Calculated angle waveform
+- Force data and event labels
+- Timestamps / sampling rates
+- Model / segment configuration
+
+> **Not enough:** a final-angle-only export cannot support
+> axis realignment.
+
+#### Privacy boundary
+
+> **Participant MotionMonitor data/exports are never committed
+> to this public repository.**
+
+- **May be public:** lab setup descriptions / photos.
+- **May not be public:** participant data.
+- **Enforced by:** `.gitignore` excludes data directories
+  and video/motion-capture formats.
+
+---
 
 ## Software stack
 
-Python (standard-library core), NumPy/SciPy for analysis as needed,
-optional pose extras behind adapters, GitHub Actions CI running the test
-suite and synthetic demo on Python 3.10–3.12.
+| Layer | Choice |
+|---|---|
+| **Core** | Python (standard-library core) |
+| **Analysis** | NumPy/SciPy, as needed |
+| **Pose models** | Optional pose extras, behind adapters |
+| **CI** | GitHub Actions, running the test suite and synthetic demo |
+| **Python versions in CI** | 3.10–3.12 |

@@ -508,21 +508,30 @@ def update_results_readme(rows: list[dict], results: Path) -> None:
         f"{r['mae_azimuth_corrected_deg'] if r['mae_azimuth_corrected_deg'] == r['mae_azimuth_corrected_deg'] else '—'} |"
         for r in rows)
     section = f"""<!-- synthetic-views:start -->
-## Synthetic multi-position validation (known ground truth)
+---
 
-> **Practical takeaway: rear and front are the measurement positions;
-> rear-oblique is usable with correction; front-oblique needs care;
-> side is for timing/dorsiflexion only — never inversion.**
+## 8. Synthetic multi-position validation (known ground truth)
 
-Synthetic walking videos were rendered from five phone positions with
-known inversion (-4..+12° at initial contact); synthetic 3D landmarks
-were projected into each view, landmark noise (1.5 px) added, and the
-production geometry/quality pipeline run per view.
+> **Practical takeaway:**
+>
+> - **Rear and front:** the measurement positions.
+> - **Rear-oblique:** usable with correction.
+> - **Front-oblique:** needs care.
+> - **Side:** for timing/dorsiflexion only — never inversion.
 
-<details>
-<summary><strong>🎬 Synthetic video library (all five positions)</strong></summary>
+### 8.1 How the experiment was run
 
-<br>
+1. **Render:**
+   - Synthetic walking videos were rendered from five phone positions.
+   - Known inversion (-4..+12° at initial contact).
+2. **Project:**
+   - Synthetic 3D landmarks were projected into each view.
+3. **Add noise:**
+   - Landmark noise (1.5 px) added.
+4. **Measure:**
+   - The production geometry/quality pipeline was run per view.
+
+### 8.2 🎬 Synthetic video library (all five positions)
 
 | Camera position | Preview (GIF — click for MP4) | Synthetic result |
 |---|---|---|
@@ -532,15 +541,20 @@ production geometry/quality pipeline run per view.
 | **Front-oblique (right)** | [![Front-oblique (right) synthetic preview](../examples/synthetic_front-oblique-right_side_by_side.gif)](../examples/synthetic_front-oblique-right_side_by_side.mp4)<br>[▶ Watch MP4](../examples/synthetic_front-oblique-right_side_by_side.mp4) | MAE 13.06° → 9.45° corrected — needs care |
 | **Side (right)** | [![Side (right) synthetic preview](../examples/synthetic_side-right_side_by_side.gif)](../examples/synthetic_side-right_side_by_side.mp4)<br>[▶ Watch MP4](../examples/synthetic_side-right_side_by_side.mp4) | 0% coverage, gate-rejected — timing/dorsiflexion only, never inversion |
 
-Each synthetic side-by-side shows original synthetic walking | landmark/segment overlay | live graph of recovered angle vs known ground truth. Plain synthetic view clips are also available for [front](../examples/synthetic_front_view.mp4) and [side](../examples/synthetic_side-right_view.mp4). *GIF previews above play inline; click any preview for the full MP4. (Previews display once the GIF files are uploaded to the repo.)* The side view shows gate-rejected
-throughout.
+- **Each synthetic side-by-side shows:**
+  1. Original synthetic walking.
+  2. Landmark/segment overlay.
+  3. Live graph of recovered angle vs known ground truth.
+- **Plain synthetic view clips:**
+  - [front](../examples/synthetic_front_view.mp4)
+  - [side](../examples/synthetic_side-right_view.mp4)
+- **Preview behaviour:**
+  - *GIF previews above play inline; click any preview for the full MP4.*
+  - *(Previews display once the GIF files are uploaded to the repo.)*
+- **Side view:**
+  - The side view shows gate-rejected throughout.
 
-</details>
-
-<details>
-<summary><strong>📊 Synthetic results table &amp; downloads</strong></summary>
-
-<br>
+### 8.3 📊 Synthetic results table &amp; downloads
 
 ![Synthetic view validation](figures/synthetic_views.svg)
 
@@ -548,41 +562,61 @@ throughout.
 |---|---|---|---|---|---|---|
 {table}
 
-Download: [synthetic_views.csv](data/synthetic_views.csv) ·
-[synthetic_views_timeseries.csv](data/synthetic_views_timeseries.csv)
-(per-frame truth, recovered angle and heel/ankle motion per view)
+- **Download:**
+  - [synthetic_views.csv](data/synthetic_views.csv)
+  - [synthetic_views_timeseries.csv](data/synthetic_views_timeseries.csv)
+    - Per-frame truth, recovered angle and heel/ankle motion per view.
 
-Rear (MAE 2.11°) and front (1.68°) recover the known angle best;
-rear-oblique improves from 5.50° to 3.89° with azimuth correction;
-front-oblique stays poor even corrected (13.06° → 9.45°); side
-reports nothing (0% coverage — the gate rejects every stride).
+#### Reading the results
 
-</details>
+- **Rear:**
+  - MAE 2.11° — recovers the known angle best (with front).
+- **Front:**
+  - MAE 1.68° — recovers the known angle best (with rear).
+- **Rear-oblique:**
+  - Improves from 5.50° to 3.89° with azimuth correction.
+- **Front-oblique:**
+  - Stays poor even corrected (13.06° → 9.45°).
+- **Side:**
+  - Reports nothing.
+  - 0% coverage — the gate rejects every stride.
 
-<details>
-<summary><strong>📈 Synthetic motion graphs (like the real-data report)</strong></summary>
+### 8.4 📈 Synthetic motion graphs (like the real-data report)
 
-<br>
-
-Angle over time vs known ground truth, per view:
+#### Angle over time vs known ground truth, per view
 
 ![Synthetic angle time series](figures/synthetic_views_angle_timeseries.svg)
 
-Gross gait motion — heel/ankle trajectories, per view:
+#### Gross gait motion — heel/ankle trajectories, per view
 
 ![Synthetic gross motion](figures/synthetic_views_gross_motion.svg)
 
-**Honest scope:** this is synthetic validation of geometry and view
-sensitivity only — it does **not** validate pose models against real
-anatomy. Rear and front (frontal-plane) views recover the known angle
-best; oblique views carry perspective/foreshortening error that a
-simple azimuth correction only partly removes; the side view fails the
-shoe-width gate (roll is nearly invisible sagittally), so no inversion
-angle is reported from it. Each view still needs validation against
-the laboratory reference with real data — this table is the synthetic
-baseline to replace/improve view by view as real data arrives.
+#### Honest scope
 
-Regenerate: `python scripts/make_synthetic_views.py`
+- **What this validates:**
+  - Synthetic validation of geometry and view sensitivity only.
+- **What this does not validate:**
+  - It does **not** validate pose models against real anatomy.
+- **By view:**
+  - **Rear and front (frontal-plane) views:**
+    - Recover the known angle best.
+  - **Oblique views:**
+    - Carry perspective/foreshortening error.
+    - A simple azimuth correction only partly removes that error.
+  - **Side view:**
+    - Fails the shoe-width gate.
+    - Roll is nearly invisible sagittally.
+    - So no inversion angle is reported from it.
+- **What is still needed:**
+  - Each view still needs validation against the laboratory reference with real data.
+  - This table is the synthetic baseline to replace/improve view by view as real data arrives.
+
+<details>
+<summary><strong>Regenerate the synthetic section (long detail)</strong></summary>
+
+<br>
+
+`python scripts/make_synthetic_views.py`
 
 </details>
 <!-- synthetic-views:end -->
