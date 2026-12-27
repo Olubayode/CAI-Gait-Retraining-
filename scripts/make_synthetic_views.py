@@ -26,6 +26,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from cai_gait.composite import ffmpeg_writer, label_panel
 from cai_gait.quality import assess_frame
 from cai_gait.synthetic import (
     SYNTHETIC_VIEWS,
@@ -129,6 +130,203 @@ def render_view_video(view: str, out_mp4: Path, cfg: SyntheticViewConfig,
     subprocess.run(
         ["ffmpeg", "-y", "-v", "error", "-i", str(out_mp4),
          "-vf", "fps=10,scale=640:-1:flags=lanczos", str(gif)], check=True)
+
+
+def synthetic_side_by_side_series(view: str, cfg: SyntheticViewConfig,
+                                  seconds: float = 6.0,
+                                  seed: int = 7) -> list[dict]:
+    """Per-frame truth/recovered/usable series for the live graph.
+
+    Recovered angles come from the production geometry on noisy
+    projected landmarks (same noise model as the validation table);
+    ``usable`` applies the production quality + shoe-width gates, so
+    the side view is gate-rejected throughout.
+    """
+    import random as _random
+    rng = _random.Random(seed)
+    rows: list[dict] = []
+    for i in range(int(seconds * cfg.fps)):
+        phase = 2 * math.pi * (i / cfg.fps) / 1.05
+        frame = synthetic_view_frame(i, phase, view, cfg, rng=rng)
+        row: dict = {"frame_index": i, "timestamp_s": i / cfg.fps,
+                     "phase": phase, "frame": frame}
+        for side in ("left", "right"):
+            pts = frame.side_points(side)
+            width = abs(pts["big_toe"].x - pts["small_toe"].x)
+            row[f"{side}_truth_deg"] = synthetic_truth_deg(phase, side)
+            row[f"{side}_recovered_deg"] = recover_inversion_deg(
+                frame, side, cfg.image_height)
+            row[f"{side}_usable"] = bool(
+                assess_frame(frame, side).usable
+                and width >= cfg.min_shoe_width_px)
+            row[f"{side}_shoe_width_px"] = width
+        rows.append(row)
+    return rows
+
+
+def _synthetic_graph_panel(cv2, np, width, height, series, idx, view):
+    """Live graph: recovered angle vs known ground truth, moving cursor."""
+    panel = np.full((height, width, 3), 255, np.uint8)
+    t_now = series[idx]["timestamp_s"]
+    t_max = series[-1]["timestamp_s"]
+    cv2.putText(panel, f"synthetic {view} - live angle graph",
+                (12, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.62, DARK, 2,
+                cv2.LINE_AA)
+    cv2.putText(panel, "recovered (solid) vs known truth (dashed), deg",
+                (12, 54), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (90, 90, 90), 1,
+                cv2.LINE_AA)
+    left, right, top, bottom = 52, width - 18, 72, height - 86
+    lo, hi = -25.0, 40.0
+
+    def xy(t, a):
+        a = max(lo, min(hi, a))
+        return (int(left + (right - left) * t / t_max),
+                int(bottom - (bottom - top) * (a - lo) / (hi - lo)))
+
+    cv2.rectangle(panel, (left, top), (right, bottom), (200, 200, 200), 1)
+    for tick in (-20, 0, 20, 40):
+        _, y = xy(0, tick)
+        cv2.line(panel, (left, y), (right, y), (225, 225, 225), 1)
+        cv2.putText(panel, str(tick), (left - 34, y + 5),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.45, (90, 90, 90), 1,
+                    cv2.LINE_AA)
+    colours = {"left": (0, 140, 255), "right": (0, 170, 0)}  # BGR
+    any_usable = False
+    for side in ("left", "right"):
+        colour = colours[side]
+        # Known ground truth: dashed dark line, drawn up to cursor.
+        prev = None
+        for j in range(idx + 1):
+            p = xy(series[j]["timestamp_s"],
+                   series[j][f"{side}_truth_deg"])
+            if prev is not None and j % 4 < 2:
+                cv2.line(panel, prev, p, (60, 60, 60), 2)
+            prev = p
+        # Recovered: solid where usable, red dots where gate-rejected.
+        prev = None
+        for j in range(idx + 1):
+            p = xy(series[j]["timestamp_s"],
+                   series[j][f"{side}_recovered_deg"])
+            if series[j][f"{side}_usable"]:
+                any_usable = True
+                if prev is not None:
+                    cv2.line(panel, prev, p, colour, 2)
+                prev = p
+            else:
+                cv2.circle(panel, p, 3, (40, 40, 220), -1)
+                prev = None
+        cur = series[idx]
+        cv2.circle(panel, xy(t_now, cur[f"{side}_truth_deg"]), 5,
+                   (60, 60, 60), -1)
+        if cur[f"{side}_usable"]:
+            cv2.circle(panel, xy(t_now, cur[f"{side}_recovered_deg"]), 6,
+                       colour, -1)
+    cx, _ = xy(t_now, 0)
+    cv2.line(panel, (cx, top), (cx, bottom), (60, 60, 220), 2)
+    cur = series[idx]
+    lines = [
+        (f"t = {t_now:.1f} s   L truth {cur['left_truth_deg']:+.1f}  "
+         f"recovered {cur['left_recovered_deg']:+.1f}", colours["left"]),
+        (f"R truth {cur['right_truth_deg']:+.1f}  "
+         f"recovered {cur['right_recovered_deg']:+.1f}", colours["right"]),
+    ]
+    if not any_usable:
+        lines.append(("GATE-REJECTED: no usable angle from this view",
+                      (40, 40, 220)))
+    for k, (text, colour) in enumerate(lines):
+        cv2.putText(panel, text, (left, bottom + 28 + 24 * k),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.55, colour, 2, cv2.LINE_AA)
+    return panel
+
+
+def render_side_by_side(view: str, source_mp4: Path, out_mp4: Path,
+                        cfg: SyntheticViewConfig,
+                        seconds: float = 6.0) -> dict:
+    """Original synthetic walking | landmark overlay | live graph.
+
+    H.264/yuv420p at the full synthetic frame rate (30 fps), blue
+    'original' label, purple synthetic-view label, plus a 10 fps GIF.
+    """
+    import cv2
+    import numpy as np
+
+    series = synthetic_side_by_side_series(view, cfg, seconds)
+    # Crop to the walker (below the source banner), per view.
+    xs = [lm.x for r in series[::10] for lm in r["frame"].landmarks]
+    x0 = max(0, int(min(xs)) - 90)
+    x1 = min(cfg.image_width, int(max(xs)) + 90)
+    y0, y1 = 92, cfg.image_height
+    panel_h, graph_w = 520, 580
+    panel_w = int((x1 - x0) * panel_h / (y1 - y0))
+    total_w = panel_w * 2 + graph_w
+    total_w += total_w % 2
+    cap = cv2.VideoCapture(str(source_mp4))
+    if not cap.isOpened():
+        raise FileNotFoundError(f"synthetic source video missing: {source_mp4}")
+    writer = ffmpeg_writer(out_mp4, total_w, panel_h, cfg.fps)
+    gif_frames = []
+    colours = {"left": (0, 140, 255), "right": (0, 170, 0)}
+    written = 0
+    for idx, row in enumerate(series):
+        ok, frame = cap.read()
+        if not ok:
+            break
+        cropped = cv2.resize(frame[y0:y1, x0:x1], (panel_w, panel_h))
+        overlay = cropped.copy()
+        scale_x = panel_w / (x1 - x0)
+        scale_y = panel_h / (y1 - y0)
+        for side in ("left", "right"):
+            pts = row["frame"].side_points(side)
+
+            def p(name, pts=pts):
+                lm = pts[name]
+                return (int((lm.x - x0) * scale_x),
+                        int((lm.y - y0) * scale_y))
+
+            for a, b in (("knee", "ankle"), ("ankle", "heel"),
+                         ("heel", "big_toe"), ("small_toe", "big_toe")):
+                cv2.line(overlay, p(a), p(b), colours[side], 4)
+            for part in ("knee", "ankle", "heel", "big_toe", "small_toe"):
+                cv2.circle(overlay, p(part), 6, DARK, -1)
+                cv2.circle(overlay, p(part), 3, (255, 255, 255), -1)
+            if not row[f"{side}_usable"]:
+                cv2.putText(overlay, f"{side}: gate-rejected",
+                            (12, panel_h - 18 if side == "left"
+                             else panel_h - 46),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.6, (40, 40, 220),
+                            2, cv2.LINE_AA)
+        label_panel(cv2, cropped, "original", BLUE)
+        label_panel(cv2, overlay, f"synthetic {view} overlay", PURPLE)
+        graph = _synthetic_graph_panel(cv2, np, graph_w, panel_h,
+                                       series, idx, view)
+        composite = np.hstack([cropped, overlay, graph])
+        if composite.shape[1] < total_w:
+            composite = np.pad(
+                composite, ((0, 0), (0, total_w - composite.shape[1]), (0, 0)),
+                mode="edge")
+        writer.stdin.write(composite.tobytes())
+        if idx % 3 == 0:  # 10 fps GIF
+            gif_frames.append(cv2.resize(
+                composite, (1000, int(1000 * panel_h / total_w))))
+        written += 1
+    cap.release()
+    writer.stdin.close()
+    writer.wait()
+    gif = out_mp4.with_suffix(".gif")
+    if gif_frames:
+        h, w = gif_frames[0].shape[:2]
+        proc = subprocess.Popen(
+            ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo",
+             "-pix_fmt", "bgr24", "-s", f"{w}x{h}", "-r", "10", "-i", "-",
+             "-vf", "split[s0][s1];[s0]palettegen=max_colors=128[p];"
+             "[s1][p]paletteuse=dither=bayer", str(gif)],
+            stdin=subprocess.PIPE)
+        for fr in gif_frames:
+            proc.stdin.write(fr.tobytes())
+        proc.stdin.close()
+        proc.wait()
+    return {"view": view, "frames": written, "fps": cfg.fps,
+            "mp4": str(out_mp4), "gif": str(gif)}
 
 
 def make_graph(rows: list[dict], figures: Path) -> None:
@@ -316,7 +514,11 @@ Synthetic walking videos were rendered from five phone positions with
 known inversion (-4..+12° at initial contact); synthetic 3D landmarks
 were projected into each view, landmark noise (1.5 px) added, and the
 production geometry/quality pipeline run per view. Sample videos/GIFs
-per view are in `examples/` (`synthetic_<view>_view.mp4/.gif`).
+per view are in `examples/` (`synthetic_<view>_view.mp4/.gif`), plus
+side-by-side composites (`synthetic_<view>_side_by_side.mp4/.gif`):
+original synthetic walking | landmark/segment overlay | live angle
+graph of recovered angle vs known ground truth with a moving cursor
+(side view shows gate-rejected throughout).
 
 ![Synthetic view validation](figures/synthetic_views.svg)
 
@@ -380,6 +582,9 @@ def main() -> int:
                     default=str(Path.home() / "workspace/your_files"
                                 / "cai-gait-pose-test/synthetic-views"))
     ap.add_argument("--skip-videos", action="store_true")
+    ap.add_argument("--side-by-side-only", action="store_true",
+                    help="only (re)render side-by-side composites from "
+                         "existing synthetic_<view>_view.mp4 sources")
     args = ap.parse_args()
     repo = Path(args.repo)
     cfg = SyntheticViewConfig()
@@ -402,8 +607,13 @@ def main() -> int:
         for dest in (repo / "examples", Path(args.your_files)):
             dest.mkdir(parents=True, exist_ok=True)
             for view in SYNTHETIC_VIEWS:
-                render_view_video(view, dest / f"synthetic_{view}_view.mp4",
-                                  cfg)
+                source = dest / f"synthetic_{view}_view.mp4"
+                if not args.side_by_side_only:
+                    render_view_video(view, source, cfg)
+                info = render_side_by_side(
+                    view, source,
+                    dest / f"synthetic_{view}_side_by_side.mp4", cfg)
+                print(info)
     for r in rows:
         print(r)
     print("wrote synthetic view validation (CSV, graph, results section"

@@ -52,3 +52,26 @@ class TestSyntheticViews(unittest.TestCase):
         from cai_gait.synthetic import synthetic_view_frame
         with self.assertRaises(ValueError):
             synthetic_view_frame(0, 0.0, "ceiling")
+
+    def test_side_by_side_series_truth_and_gating(self):
+        # The live-graph series behind synthetic_<view>_side_by_side
+        # composites: truth spans -4..+12, rear usable, side rejected.
+        import importlib.util
+        from pathlib import Path
+        from cai_gait.synthetic import SyntheticViewConfig
+        script = (Path(__file__).resolve().parents[1] / "scripts"
+                  / "make_synthetic_views.py")
+        spec = importlib.util.spec_from_file_location(
+            "make_synthetic_views", script)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        cfg = SyntheticViewConfig()
+        rear = module.synthetic_side_by_side_series("rear", cfg, seconds=2.0)
+        side = module.synthetic_side_by_side_series(
+            "side-right", cfg, seconds=2.0)
+        truths = [r["left_truth_deg"] for r in rear]
+        self.assertGreaterEqual(min(truths), -4.01)
+        self.assertLessEqual(max(truths), 12.01)
+        self.assertTrue(any(r["left_usable"] for r in rear))
+        self.assertFalse(any(r["left_usable"] or r["right_usable"]
+                             for r in side))

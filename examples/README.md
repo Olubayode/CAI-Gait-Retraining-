@@ -45,6 +45,15 @@ position; see the synthetic multi-position validation table in
 `../results/README.md`. Clearly labelled synthetic — not participant
 footage.
 
+Each synthetic view also has a side-by-side composite
+(`synthetic_<view>_side_by_side.mp4/.gif`): original synthetic walking
+(blue label) | landmark/segment overlay (purple label) | live angle
+graph showing the recovered angle vs the known ground truth with a
+moving cursor. The side view shows gate-rejected throughout (no usable
+inversion angle from that position). Regenerate with
+`python scripts/make_synthetic_views.py` (or `--side-by-side-only` to
+rebuild just the composites from the existing view clips).
+
 ## Featured real example — new short rear-view clip (~2.5 s)
 
 `newvideo_rear_short_clip.mp4` is the featured real-data example: a

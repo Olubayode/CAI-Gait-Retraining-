@@ -107,7 +107,11 @@ Synthetic walking videos were rendered from five phone positions with
 known inversion (-4..+12° at initial contact); synthetic 3D landmarks
 were projected into each view, landmark noise (1.5 px) added, and the
 production geometry/quality pipeline run per view. Sample videos/GIFs
-per view are in `examples/` (`synthetic_<view>_view.mp4/.gif`).
+per view are in `examples/` (`synthetic_<view>_view.mp4/.gif`), plus
+side-by-side composites (`synthetic_<view>_side_by_side.mp4/.gif`):
+original synthetic walking | landmark/segment overlay | live angle
+graph of recovered angle vs known ground truth with a moving cursor
+(side view shows gate-rejected throughout).
 
 ![Synthetic view validation](figures/synthetic_views.svg)
 
