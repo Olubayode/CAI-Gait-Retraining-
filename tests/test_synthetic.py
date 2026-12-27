@@ -35,3 +35,20 @@ class TestSynthetic(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSyntheticViews(unittest.TestCase):
+    def test_frontal_views_recover_better_than_oblique_and_side(self):
+        from cai_gait.synthetic import synthetic_view_experiment
+        rows = {r["view"]: r for r in synthetic_view_experiment(n_frames=200)}
+        self.assertLess(rows["rear"]["mae_deg"], 3.0)
+        self.assertLess(rows["front"]["mae_deg"], 3.0)
+        self.assertGreater(rows["rear-oblique-right"]["mae_deg"],
+                           rows["rear"]["mae_deg"])
+        # Side view: roll nearly invisible -> shoe-width gate rejects all.
+        self.assertEqual(rows["side-right"]["coverage_pct"], 0.0)
+
+    def test_unknown_view_rejected(self):
+        from cai_gait.synthetic import synthetic_view_frame
+        with self.assertRaises(ValueError):
+            synthetic_view_frame(0, 0.0, "ceiling")

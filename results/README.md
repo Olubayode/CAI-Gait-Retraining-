@@ -81,3 +81,37 @@ Landmark CSVs contain every landmark (knee, ankle, heel, big toe, small
 toe, both sides) for every processed frame: `frame_index, timestamp_s,
 landmark, x_px, y_px, confidence, visible`. Angle CSVs contain the
 per-frame angle proxy, shoe width and quality flag per side.
+
+<!-- synthetic-views:start -->
+## Synthetic multi-position validation (known ground truth)
+
+Synthetic walking videos were rendered from five phone positions with
+known inversion (-4..+12° at initial contact); synthetic 3D landmarks
+were projected into each view, landmark noise (1.5 px) added, and the
+production geometry/quality pipeline run per view. Sample videos/GIFs
+per view are in `examples/` (`synthetic_<view>_view.mp4/.gif`).
+
+![Synthetic view validation](figures/synthetic_views.svg)
+
+| Camera view | Azimuth from rear | Coverage | Median shoe width (px) | Bias (°) | MAE (°) | MAE with azimuth correction (°) |
+|---|---|---|---|---|---|---|
+| rear | 0° | 100.0% | 58.3 | 0.24 | 2.11 | 2.11 |
+| rear-oblique-right | 45° | 100.0% | 49.7 | 1.12 | 5.5 | 3.89 |
+| side-right | 90° | 0.0% | 16.4 | — | — | — |
+| front-oblique-right | 135° | 100.0% | 48.9 | 2.56 | 13.06 | 9.45 |
+| front | 180° | 100.0% | 92.5 | -0.12 | 1.68 | 1.68 |
+
+Download: [synthetic_views.csv](data/synthetic_views.csv)
+
+**Honest scope:** this is synthetic validation of geometry and view
+sensitivity only — it does **not** validate pose models against real
+anatomy. Rear and front (frontal-plane) views recover the known angle
+best; oblique views carry perspective/foreshortening error that a
+simple azimuth correction only partly removes; the side view fails the
+shoe-width gate (roll is nearly invisible sagittally), so no inversion
+angle is reported from it. Each view still needs validation against
+the laboratory reference with real data — this table is the synthetic
+baseline to replace/improve view by view as real data arrives.
+
+Regenerate: `python scripts/make_synthetic_views.py`
+<!-- synthetic-views:end -->

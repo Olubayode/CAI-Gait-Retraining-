@@ -96,6 +96,20 @@ any warnings (e.g. side view is weak for inversion roll; front view
 captures the face) are printed and recorded in `stats.json` and
 `manifest.json` for every run.
 
+**Synthetic validation per position (known ground truth).** Synthetic
+walking videos with known inversion (-4..+12°) were rendered from rear,
+front, rear-oblique, front-oblique and side positions, and the
+production pipeline run per view (1.5 px landmark noise, at initial
+contact): rear MAE 2.11°, front 1.68°, rear-oblique 5.50° (3.89° with
+azimuth correction), front-oblique 13.06° (9.45° corrected), side 0%
+usable strides (shoe-width gate rejects — roll is nearly invisible
+sagittally). Full table, graph, CSV and per-view sample videos:
+[results/README.md](results/README.md). This is synthetic validation of
+geometry/view sensitivity only, **not** anatomical or pose-model
+validation; it is the baseline to replace view by view as real
+per-position data is validated against the laboratory reference.
+Regenerate with `python scripts/make_synthetic_views.py`.
+
 ## Laboratory reference setup
 
 Validation sessions use an 11-camera Vicon motion-capture system around a

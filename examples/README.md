@@ -37,3 +37,10 @@ overlay | live angle graph with moving cursor), `*_side_by_side.gif`
 play on phones — earlier overlay clips used MPEG-4 Part 2 (`mp4v`),
 which iOS displays as a static poster frame. Regenerate with
 `python scripts/make_side_by_side.py`.
+
+Synthetic per-position sample videos (`synthetic_<view>_view.mp4/.gif`
+for rear, front, rear-oblique-right, front-oblique-right, side-right)
+show a synthetic walker with known inversion (-4..+12°) from each phone
+position; see the synthetic multi-position validation table in
+`../results/README.md`. Clearly labelled synthetic — not participant
+footage.
