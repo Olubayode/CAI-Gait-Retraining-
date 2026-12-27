@@ -14,3 +14,7 @@ data/
 *.mkv
 *.c3d
 .env
+outputs/
+models/
+*.task
+*.onnx
