@@ -77,13 +77,23 @@
   li{margin:7px 0;line-height:1.5;color:#dbe5f5}
   .small{font-size:13px;color:var(--muted);line-height:1.5}
   .hidden{display:none!important}
+  input[type=file]{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+  .upload-controls{margin-top:10px;padding:12px;border:1px solid var(--line);
+    border-radius:14px;background:var(--panel2)}
+  .upload-controls .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .upload-controls button{min-height:54px;border:1px solid var(--line);border-radius:13px;
+    background:#0d1628;color:var(--text);font-size:16px;font-weight:850;padding:10px}
+  .upload-controls button:disabled{opacity:.45}
+  input[type=range]{width:100%;min-height:48px;accent-color:var(--blue)}
+  .time-row{display:flex;justify-content:space-between;color:var(--muted);
+    font-size:14px;font-weight:750}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <h1>🦶 CAI Gait — Phone Demo</h1>
-    <p class="sub">Live camera, pose overlay, angle graph, bout recording and automatic saving — right in Safari.</p>
+    <p class="sub">Live camera <strong>or a prerecorded video upload</strong>, pose overlay, angle graph, bout processing and automatic saving — right in Safari.</p>
   </header>
 
   <div class="banner" role="note" id="modelBanner">
@@ -105,8 +115,8 @@
     <div id="offlineFlow" class="hidden">
       <p class="hint"><strong>Export / process flow:</strong></p>
       <ol>
-        <li>Record the bout here and save the video + CSV downloads when you stop.</li>
-        <li>Copy the saved video to the computer with this repository.</li>
+        <li>Record a bout here <strong>or upload a prerecorded video</strong> below; save the downloads when processing stops.</li>
+        <li>Copy the original/saved video to the computer with this repository. For an upload, the command below uses its actual filename.</li>
         <li>Run the offline RTMPose command below (position and leg assignment are filled in).</li>
         <li>Compare the RTMPose output against Vicon/Bertec on the same strides before trusting angles.</li>
       </ol>
@@ -122,13 +132,29 @@
       <div class="tag original">🔵 Original</div>
       <div class="tag model" id="modelTag">🟣 MediaPipe model</div>
       <div class="placeholder" id="placeholder">
-        Tap <strong>&nbsp;Start camera&nbsp;</strong> below.<br>
+        Tap <strong>&nbsp;Start camera&nbsp;</strong> or
+        <strong>&nbsp;Upload prerecorded video&nbsp;</strong> below.<br>
         Camera access requires HTTPS (GitHub Pages works) or localhost.
+        Uploaded videos stay on this device.
       </div>
       <div class="rec" id="recBadge"><span class="dot"></span><span id="recTime">REC 0:00</span></div>
     </div>
-    <p class="status" id="status">Ready. Choose the camera position, then start the camera.</p>
+    <p class="status" id="status">Ready. Start the camera, upload a prerecorded video, or try demo mode.</p>
     <button class="action" id="startCameraBtn" type="button">📷 Start camera</button>
+    <button class="action secondary" id="uploadBtn" type="button">⬆️ Upload prerecorded video</button>
+    <input id="videoFile" type="file" accept="video/*,.mp4,.mov,.m4v,.webm">
+    <div class="upload-controls hidden" id="uploadControls">
+      <p class="hint" id="uploadInfo"></p>
+      <div class="row">
+        <button id="uploadPlayBtn" type="button">▶️ Play</button>
+        <button id="uploadRestartBtn" type="button">⏮️ Restart</button>
+      </div>
+      <label for="uploadScrub">Scrub uploaded video</label>
+      <input id="uploadScrub" type="range" min="0" max="1000" value="0" step="1">
+      <div class="time-row"><span id="uploadCurrent">0:00</span><span id="uploadDuration">0:00</span></div>
+      <button class="action record" id="processUploadBtn" type="button">⏺️ Process full uploaded video &amp; auto-save</button>
+      <p class="hint">Processing plays from the start with the selected model workflow, live graph and shoe-width meter, then automatically saves the composite side-by-side recording (where Safari supports it), CSV, JSON and report. You can also scrub/pause first, or use Start bout below for a chosen section.</p>
+    </div>
     <button class="action secondary" id="demoBtn" type="button">▶️ Try demo mode (no camera)</button>
     <button class="action secondary hidden" id="switchCameraBtn" type="button">🔄 Switch front / back phone camera</button>
   </section>
@@ -208,7 +234,7 @@
 
   <section class="card" aria-label="Recording">
     <h2>⏺️ Record a bout</h2>
-    <p class="hint">Start the camera first. When you stop the bout, this page automatically prepares downloads of the video, landmarks/angles CSV, summary JSON, and a plain-language report. If Safari blocks multiple automatic downloads, tap each saved-file link below.</p>
+    <p class="hint">Start the camera, upload a prerecorded video, or use demo mode first. When you stop the bout, this page automatically prepares downloads of the video, landmarks/angles CSV, summary JSON, and a plain-language report. If Safari blocks multiple automatic downloads, tap each saved-file link below.</p>
     <button class="action record" id="recordBtn" type="button" disabled>⏺️ Start bout</button>
     <div class="downloads" id="downloads" aria-live="polite"></div>
   </section>
@@ -217,7 +243,8 @@
     <details>
       <summary>📱 How to use it on iPhone</summary>
       <ol>
-        <li>Open this page over <strong>HTTPS</strong> in Safari and allow camera access.</li>
+        <li>Open this page over <strong>HTTPS</strong> in Safari. Either allow camera access <strong>or tap Upload prerecorded video</strong> and choose an MP4/MOV/WebM from Files/Photos; no camera is needed for an upload.</li>
+        <li>For an upload, scrub/pause to inspect it, then tap <strong>Process full uploaded video &amp; auto-save</strong>. MediaPipe processes it in the browser; RTMPose remains offline and RTMW3D remains not yet wired.</li>
         <li>Put the phone on a tripod. <strong>Rear or front</strong> are the measurement positions; rear-oblique is usable with correction; front-oblique needs care.</li>
         <li><strong>Side view must never report inversion.</strong> In side mode this app switches to timing + dorsiflexion/plantarflexion instead.</li>
         <li>Move closer until the shoe-width indicator reaches <strong>≥100 px</strong>, while keeping both legs and the treadmill belt in frame.</li>
@@ -271,7 +298,11 @@ const els = {
   qualityText:$("qualityText"), recBadge:$("recBadge"), recTime:$("recTime"),
   boutType:$("boutType"), sessionCode:$("sessionCode"), model:$("modelSelect"),
   modelStatus:$("modelStatus"), modelTag:$("modelTag"), modelBannerText:$("modelBannerText"),
-  offlineFlow:$("offlineFlow"), offlineCommand:$("offlineCommand"), copyCommand:$("copyCommandBtn")
+  offlineFlow:$("offlineFlow"), offlineCommand:$("offlineCommand"), copyCommand:$("copyCommandBtn"),
+  uploadBtn:$("uploadBtn"), videoFile:$("videoFile"), uploadControls:$("uploadControls"),
+  uploadInfo:$("uploadInfo"), uploadPlay:$("uploadPlayBtn"), uploadRestart:$("uploadRestartBtn"),
+  uploadScrub:$("uploadScrub"), uploadCurrent:$("uploadCurrent"), uploadDuration:$("uploadDuration"),
+  processUpload:$("processUploadBtn")
 };
 
 const VIEWS = [
@@ -309,7 +340,8 @@ const state = {
   recording:false, recorder:null, chunks:[], recordStartedAt:0,
   recordCanvas:document.createElement("canvas"), boutStartedAt:null,
   events:[], heelHistory:{left:[],right:[]}, lastEventAt:{left:0,right:0},
-  downloadUrls:[]
+  downloadUrls:[], source:"none", uploadedFile:null, uploadedUrl:null,
+  uploadedName:"", processingUpload:false
 };
 
 function fillViewSelect(select, value){
@@ -346,7 +378,8 @@ function offlineCommandText(){
   const cams = state.mode==="multi"
     ? ` --cameras 2 --right-camera-view ${els.rightView.value} --left-camera-view ${els.leftView.value} --camera-id ${els.role.value}`
     : "";
-  return `python scripts/run_pose_test.py --video YOUR_SAVED_VIDEO.mp4 --adapter rtmpose_wholebody --view ${view}${cams} --display`;
+  const videoName=(state.uploadedName||"YOUR_SAVED_VIDEO.mp4").replace(/"/g,"");
+  return `python scripts/run_pose_test.py --video "${videoName}" --adapter rtmpose_wholebody --view ${view}${cams} --display`;
 }
 function refreshModel(){
   const m=MODELS[state.model]||MODELS.mediapipe;
@@ -482,7 +515,7 @@ async function loadModel(){
       state.landmarker = await vision.PoseLandmarker.createFromOptions(fileset, options("CPU"));
     }
     state.modelReady=true; state.modelFailed=false;
-    setStatus(`✅ Camera running. Live preview model: MediaPipe. Selected workflow: ${MODELS[state.model].live}.`);
+    setStatus(`✅ ${state.source==="upload"?"Uploaded video ready":"Camera running"}. Live preview model: MediaPipe. Selected workflow: ${MODELS[state.model].live}.`);
     return true;
   }catch(err){
     console.error(err);
@@ -506,9 +539,11 @@ async function startCamera(){
       video:{facingMode:{ideal:state.facing},
         width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60,max:60}}
     });
-    els.video.srcObject=state.stream;
+    clearUpload(false);
+    els.video.removeAttribute("src"); els.video.srcObject=state.stream;
+    els.video.style.objectFit="cover";
     await els.video.play();
-    state.demo=false;
+    state.demo=false; state.source="camera";
     els.placeholder.classList.add("hidden");
     els.switchCamera.classList.remove("hidden");
     els.record.disabled=false;
@@ -523,6 +558,105 @@ async function startCamera(){
 function stopStream(){
   if(state.stream){ state.stream.getTracks().forEach(t=>t.stop()); state.stream=null; }
 }
+function fmtTime(sec){
+  if(!Number.isFinite(sec)) return "0:00";
+  sec=Math.max(0,sec);
+  return `${Math.floor(sec/60)}:${String(Math.floor(sec%60)).padStart(2,"0")}`;
+}
+function clearUpload(clearVideo=true){
+  if(state.uploadedUrl) URL.revokeObjectURL(state.uploadedUrl);
+  state.uploadedUrl=null; state.uploadedFile=null; state.uploadedName="";
+  state.processingUpload=false;
+  els.uploadControls.classList.add("hidden");
+  els.videoFile.value="";
+  if(clearVideo && state.source==="upload"){
+    els.video.pause(); els.video.removeAttribute("src"); els.video.load();
+    state.source="none"; els.record.disabled=true;
+    els.placeholder.classList.remove("hidden");
+  }
+  refreshModel();
+}
+function updateUploadTime(){
+  const d=els.video.duration, t=els.video.currentTime||0;
+  els.uploadCurrent.textContent=fmtTime(t);
+  els.uploadDuration.textContent=fmtTime(d);
+  if(Number.isFinite(d)&&d>0 && document.activeElement!==els.uploadScrub)
+    els.uploadScrub.value=Math.round(t/d*1000);
+  els.uploadPlay.textContent=els.video.paused?"▶️ Play":"⏸️ Pause";
+}
+async function handleUpload(file){
+  if(!file) return;
+  const okType=/^video\//.test(file.type)||/\.(mp4|mov|m4v|webm)$/i.test(file.name);
+  if(!okType){setStatus("⚠️ Please choose a video file (MP4, MOV, M4V or WebM).");return;}
+  if(state.recording){setStatus("⚠️ Stop the current bout before uploading another video.");return;}
+  stopStream(); clearUpload(false);
+  state.demo=false; state.source="upload";
+  state.uploadedFile=file; state.uploadedName=file.name;
+  state.uploadedUrl=URL.createObjectURL(file);
+  els.video.srcObject=null;
+  els.video.src=state.uploadedUrl;
+  els.video.style.objectFit="contain";
+  els.video.loop=false; els.video.muted=true; els.video.playsInline=true;
+  els.placeholder.classList.add("hidden");
+  els.switchCamera.classList.add("hidden");
+  els.uploadControls.classList.remove("hidden");
+  els.record.disabled=false;
+  state.lastVideoTime=-1; state.graph=[]; state.events=[];
+  els.uploadInfo.innerHTML=`<strong>Uploaded:</strong> ${file.name.replace(/[<>&"]/g,"")} · ${(file.size/1048576).toFixed(1)} MB${file.type?` · ${file.type}`:""}<br>It stays on this device; the page does not upload it to a server.`;
+  refreshModel(); startLoop(); loadModel();
+  try{
+    await els.video.play();
+    setStatus(`⬆️ Prerecorded video loaded: ${file.name}. Selected model workflow: ${MODELS[state.model].live}. Scrub/pause, or process the full video to auto-save outputs.`);
+  }catch(e){
+    setStatus(`⬆️ Prerecorded video loaded: ${file.name}. Tap Play if Safari paused it.`);
+  }
+  updateUploadTime();
+}
+els.uploadBtn.addEventListener("click",()=>els.videoFile.click());
+els.videoFile.addEventListener("change",()=>handleUpload(els.videoFile.files?.[0]));
+els.uploadPlay.addEventListener("click",async()=>{
+  if(els.video.paused){try{await els.video.play();}catch(e){setStatus("⚠️ Safari could not play this file. Try an MP4/MOV recorded on iPhone.");}}
+  else els.video.pause();
+  updateUploadTime();
+});
+els.uploadRestart.addEventListener("click",async()=>{
+  els.video.currentTime=0; state.lastVideoTime=-1;
+  try{await els.video.play();}catch(e){}
+  updateUploadTime();
+});
+els.uploadScrub.addEventListener("input",()=>{
+  const d=els.video.duration;
+  if(Number.isFinite(d)&&d>0){
+    els.video.currentTime=(Number(els.uploadScrub.value)/1000)*d;
+    state.lastVideoTime=-1; updateUploadTime();
+  }
+});
+els.video.addEventListener("timeupdate",()=>{if(state.source==="upload")updateUploadTime();});
+els.video.addEventListener("loadedmetadata",()=>{if(state.source==="upload")updateUploadTime();});
+els.video.addEventListener("play",()=>{if(state.source==="upload")updateUploadTime();});
+els.video.addEventListener("pause",()=>{if(state.source==="upload")updateUploadTime();});
+els.video.addEventListener("ended",async()=>{
+  if(state.source!=="upload") return;
+  updateUploadTime();
+  if(state.processingUpload && state.recording){
+    state.processingUpload=false;
+    await stopRecording();
+    setStatus("✅ Uploaded video processed to the end and auto-saved. Downloads are listed below.");
+  }else if(state.recording){
+    await stopRecording();
+  }else{
+    setStatus("⏹️ Uploaded video ended. Restart it, scrub back, or process the full video.");
+  }
+});
+els.processUpload.addEventListener("click",async()=>{
+  if(state.source!=="upload"){setStatus("Upload a prerecorded video first.");return;}
+  if(state.recording){setStatus("Already processing/recording — tap Stop bout to save now.");return;}
+  state.processingUpload=true;
+  els.video.pause(); els.video.currentTime=0; state.lastVideoTime=-1;
+  await startRecording();
+  try{await els.video.play();}
+  catch(e){state.processingUpload=false;setStatus("⚠️ Safari could not play this uploaded file, so processing did not start. Try MP4/MOV.");}
+});
 els.startCamera.addEventListener("click",startCamera);
 els.switchCamera.addEventListener("click",()=>{
   state.facing = state.facing==="environment" ? "user" : "environment";
@@ -563,8 +697,9 @@ function demoLandmarks(now){
   return lm;
 }
 els.demo.addEventListener("click",()=>{
-  stopStream(); els.video.srcObject=null;
-  state.demo=true; els.placeholder.classList.add("hidden");
+  stopStream(); clearUpload(false); els.video.srcObject=null;
+  els.video.removeAttribute("src"); els.video.style.objectFit="cover";
+  state.demo=true; state.source="demo"; els.placeholder.classList.add("hidden");
   els.record.disabled=false;
   setStatus("▶️ Demo mode: synthetic walker (not a person, not a measurement). Recording and downloads still work.");
   startLoop();
@@ -578,7 +713,7 @@ function fitOverlay(){
   return {w:els.overlay.width,h:els.overlay.height};
 }
 function coverMap(lm, canvasW, canvasH, videoW, videoH){
-  const scale=Math.max(canvasW/videoW,canvasH/videoH);
+  const scale=(state.source==="upload"?Math.min:Math.max)(canvasW/videoW,canvasH/videoH);
   const ox=(canvasW-videoW*scale)/2, oy=(canvasH-videoH*scale)/2;
   return {x:lm.x*videoW*scale+ox, y:lm.y*videoH*scale+oy};
 }
@@ -731,6 +866,9 @@ function loop(now){
     processFrame(landmarks,analyses,now,videoW,videoH);
     return;
   }
+  if(state.source==="upload" && els.video.paused && !state.recording){
+    drawGraph(now); return;
+  }
   if(state.landmarker && els.video.readyState>=2 &&
      els.video.currentTime!==state.lastVideoTime){
     state.lastVideoTime=els.video.currentTime;
@@ -769,35 +907,48 @@ window.addEventListener("resize",()=>fitOverlay());
 /* ---------- recording + automatic saving ---------- */
 function setupRecordCanvas(){
   const c=state.recordCanvas;
-  c.width=720; c.height=960;
+  c.width=1280; c.height=720; // original | model overlay | live graph
   return c;
+}
+function drawVideoPanel(ctx,x,y,w,h,videoW,videoH){
+  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+  ctx.fillStyle="#05080f";ctx.fillRect(x,y,w,h);
+  if(state.demo){
+    ctx.fillStyle="#101b30";ctx.fillRect(x,y,w,h);
+    ctx.fillStyle="#1d2a44";ctx.fillRect(x,y+h*.86,w,h*.14);
+  }else if(els.video.readyState>=2){
+    const scale=(state.source==="upload"?Math.min:Math.max)(w/videoW,h/videoH);
+    const dw=videoW*scale,dh=videoH*scale;
+    ctx.drawImage(els.video,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
+  }
+  ctx.restore();
 }
 function drawRecordFrame(landmarks,analyses,videoW,videoH){
   const c=state.recordCanvas,ctx=c.getContext("2d"),W=c.width,H=c.height;
+  const panelW=Math.floor(W/2),panelH=520;
   ctx.fillStyle="#05080f";ctx.fillRect(0,0,W,H);
-  if(!state.demo && els.video.readyState>=2){
-    const scale=Math.max(W/videoW,H/videoH);
-    const dw=videoW*scale,dh=videoH*scale;
-    ctx.drawImage(els.video,(W-dw)/2,(H-dh)/2,dw,dh);
-  }else if(state.demo){
-    ctx.fillStyle="#101b30";ctx.fillRect(0,0,W,H);
-    ctx.fillStyle="#1d2a44";ctx.fillRect(0,H*.86,W,H*.14);
-  }
+  // Left: original. Right: same video + purple model overlay.
+  drawVideoPanel(ctx,0,0,panelW,panelH,videoW,videoH);
+  drawVideoPanel(ctx,panelW,0,W-panelW,panelH,videoW,videoH);
   if(landmarks){
+    ctx.save();ctx.translate(panelW,0);
+    ctx.beginPath();ctx.rect(0,0,W-panelW,panelH);ctx.clip();
     const clear=ctx.clearRect.bind(ctx);ctx.clearRect=()=>{};
-    drawOverlay(ctx,landmarks,W,H,videoW,videoH,analyses);
-    ctx.clearRect=clear;
+    drawOverlay(ctx,landmarks,W-panelW,panelH,videoW,videoH,analyses);
+    ctx.clearRect=clear;ctx.restore();
   }
   // Blue original / purple model labels burned into the saved video.
-  ctx.font="800 30px -apple-system,sans-serif";ctx.textAlign="left";
-  ctx.fillStyle="#2f7bff";ctx.beginPath();ctx.roundRect(18,18,190,48,24);ctx.fill();
-  ctx.fillStyle="#fff";ctx.fillText("🔵 Original",34,51);
-  ctx.fillStyle="#9b5cff";ctx.beginPath();ctx.roundRect(W-300,18,282,48,24);ctx.fill();
-  ctx.fillStyle="#fff";ctx.fillText(MODELS[state.model].tag,W-284,51);
-  ctx.font="700 24px -apple-system,sans-serif";
-  ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillRect(0,H-44,W,44);
+  ctx.font="800 27px -apple-system,sans-serif";ctx.textAlign="left";
+  ctx.fillStyle="#2f7bff";ctx.beginPath();ctx.roundRect(16,16,190,46,23);ctx.fill();
+  ctx.fillStyle="#fff";ctx.fillText("🔵 Original",32,48);
+  ctx.fillStyle="#9b5cff";ctx.beginPath();ctx.roundRect(panelW+16,16,430,46,23);ctx.fill();
+  ctx.fillStyle="#fff";ctx.fillText(MODELS[state.model].tag,panelW+32,48);
+  // Bottom: live graph snapshot.
+  try{ctx.drawImage(els.graph,0,panelH,W,H-panelH-42);}catch(e){}
+  ctx.font="700 23px -apple-system,sans-serif";
+  ctx.fillStyle="rgba(0,0,0,.72)";ctx.fillRect(0,H-42,W,42);
   ctx.fillStyle="#fff";
-  ctx.fillText(`${currentView()} · ${els.boutType.value} · research only`,18,H-15);
+  ctx.fillText(`${state.source==="upload"?state.uploadedName+" · ":""}${currentView()} · ${els.boutType.value} · research only`,16,H-14);
 }
 function recordRow(landmarks,analyses,now,videoW,videoH){
   const t=(now-state.recordStartedAt)/1000;
@@ -883,6 +1034,14 @@ function buildSummary(durationS){
     duration_s:+durationS.toFixed(2),bout_type:els.boutType.value,
     session_code:els.sessionCode.value.trim()||null,
     demo_mode:state.demo,selected_model:state.model,
+    input_source:state.source,
+    uploaded_video:state.source==="upload"&&state.uploadedFile?{
+      filename:state.uploadedFile.name,size_bytes:state.uploadedFile.size,
+      mime_type:state.uploadedFile.type||null,
+      duration_s:Number.isFinite(els.video.duration)?+els.video.duration.toFixed(2):null,
+      processed_in_browser_model:"MediaPipe Pose Landmarker Lite",
+      offline_rtmpose_command:state.model==="rtmpose"?offlineCommandText():null
+    }:null,
     live_preview_model:"MediaPipe Pose Landmarker Lite (browser)",
     measurement_model:state.model==="rtmpose"?"RTMPose WholeBody (offline, on recorded video)":state.model==="rtmw3d"?"RTMW3D (not yet wired)":"none — MediaPipe proxy only",
     metric:side?"dorsiflexion_proxy_deg":"frontal_proxy_deg",
@@ -911,7 +1070,9 @@ function reportText(summary){
   const lines=[
     "CAI Gait — phone bout report","RESEARCH ONLY — not a clinical measurement","",
     `Started: ${summary.started_at}`,`Duration: ${summary.duration_s} s`,
-    `Bout: ${summary.bout_type}`,`Camera: ${JSON.stringify(summary.camera_setup)}`,
+    `Bout: ${summary.bout_type}`,`Input source: ${summary.input_source}`+
+      (summary.uploaded_video?` (${summary.uploaded_video.filename})`:""),
+    `Camera: ${JSON.stringify(summary.camera_setup)}`,
     `Metric: ${summary.metric}`,`Selected model/workflow: ${summary.selected_model} — ${summary.measurement_model}`,
     side?"Side view: inversion was NOT reported. Timing/dorsiflexion proxy only."
         :"Frontal value is a MediaPipe heel-to-foot-index proxy (no big/small-toe separation).",
@@ -940,7 +1101,7 @@ function addDownload(blob,filename,label,auto=true){
 }
 async function stopRecording(){
   if(!state.recording) return;
-  state.recording=false;
+  state.recording=false; state.processingUpload=false;
   const durationS=(performance.now()-state.recordStartedAt)/1000;
   els.recBadge.classList.remove("on");
   els.record.textContent="⏺️ Start bout";

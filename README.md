@@ -620,22 +620,27 @@ python -m unittest discover -s tests -v  # run tests
 (GitHub Pages link below, once Pages is enabled).
 
 - **What you get immediately:**
-  - Live phone camera with 🔵 original / 🟣 MediaPipe model labels
-  - Live pose overlay and angle graph while the person walks
+  - Live phone camera **or prerecorded-video upload** (MP4/MOV/WebM;
+    skip the camera, scrub/pause, process the full video) with
+    🔵 original / 🟣 MediaPipe model labels
+  - Live pose overlay, angle graph and shoe-width meter while the
+    person walks or the uploaded video plays
   - Camera-position selector: rear / front / oblique / side
   - **Single camera:** position only, tracks both legs, no right/left question
   - **Multiple cameras:** assign the right-leg camera and left-leg camera,
     and say which one this phone is
   - Shoe-width quality indicator with **≥100 px** guidance
-  - Start/stop bout recording; on stop it automatically prepares the
-    recorded video, landmarks/angles CSV, summary JSON and report
+  - Start/stop bout recording or full-upload processing; on stop it
+    automatically prepares the composite side-by-side video,
+    landmarks/angles CSV, summary JSON and report
   - Demo mode with a synthetic walker if camera/model are unavailable
 - **Side view rule:** side must **never report inversion**; the app
   switches to timing + dorsiflexion/plantarflexion proxy instead.
 - **Model selector in the app:**
   - **MediaPipe Pose:** runs **live in the browser now** (preview/timing).
   - **RTMPose WholeBody:** measurement model, runs **offline** on the
-    recorded video; the app shows the export flow and copyable command.
+    recorded/uploaded video; the app shows the export flow and a
+    copyable command using the uploaded filename.
     In-browser RTMW ONNX is ~129–229 MB before a detector and iOS
     Safari has no WebGPU path in ONNX Runtime Web, so it is not
     presented as live.

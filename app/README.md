@@ -1,10 +1,12 @@
 # 📱 CAI Gait — iPhone Web Demo
 
 **Summary first:** open [`index.html`](index.html) over **HTTPS** in
-Safari, allow the camera, choose the camera position, and record a
-bout. Live overlay + graph show while the person walks; stopping the
-bout automatically prepares the video, CSV, summary JSON and report
-for saving.
+Safari, then either allow the camera **or upload a prerecorded video**
+(MP4/MOV/M4V/WebM) — no camera is needed for an upload. Choose the
+model and camera position, watch overlay + graph + shoe-width meter,
+and process/record a bout; stopping automatically prepares the
+composite video, CSV, summary JSON and report for saving. Uploaded
+videos stay on the device; the page does not send them to a server.
 
 > ⚠️ **Research only.** The live browser model is MediaPipe, which does
 > not separate big toe from small toe. The frontal-plane value is an
@@ -60,16 +62,43 @@ this — with validation, not by relabelling MediaPipe output.
 **RTMPose export flow:**
 
 1. Select **RTMPose WholeBody** in the app.
-2. Record the bout; save the video + CSV downloads on stop.
-3. Copy the video to the computer with this repository.
-4. Copy the offline command shown in the app (position and leg
-   assignment filled in), e.g.
-   `python scripts/run_pose_test.py --video YOUR_SAVED_VIDEO.mp4 --adapter rtmpose_wholebody --view rear --display`
+2. Record a bout **or upload a prerecorded video** and process it;
+   save the downloads on stop.
+3. Copy the original/saved video to the computer with this repository.
+4. Copy the offline command shown in the app (uploaded filename,
+   position and leg assignment filled in), e.g.
+   `python scripts/run_pose_test.py --video "YOUR_SAVED_VIDEO.mp4" --adapter rtmpose_wholebody --view rear --display`
 5. Compare against Vicon/Bertec on the same strides.
 
 ---
 
-## 🎥 How to record a bout
+## ⬆️ Upload a prerecorded video (skip the camera)
+
+1. **Choose the model first** (selector at the top):
+   - **MediaPipe Pose:** processes the uploaded video in the browser.
+   - **RTMPose WholeBody:** live overlay is MediaPipe preview only;
+     RTMPose runs offline afterwards, and the export command uses the
+     uploaded filename automatically.
+   - **RTMW3D:** not yet wired; selecting it records intent only.
+2. **Choose camera setup/position** matching how the video was recorded
+   (single = position only, both legs; multiple = right/left leg
+   camera assignment). Side view still never reports inversion.
+3. Tap **⬆️ Upload prerecorded video** and pick an **MP4, MOV, M4V or
+   WebM** from Files/Photos (`video/*` picker).
+4. The video plays in the preview with model overlay, live graph and
+   shoe-width meter. Use **Play/Pause**, **Restart**, and the **scrub
+   slider** to inspect it.
+5. Tap **⏺️ Process full uploaded video & auto-save** to play from the
+   start and save at the end — or scrub to a section and use
+   **Start bout / Stop bout** below.
+6. **Auto-saved outputs:** composite side-by-side video (🔵 original |
+   🟣 model overlay, live graph below, where Safari supports canvas
+   recording), landmarks/angles CSV, summary JSON (including uploaded
+   filename/size/duration), and plain-language report.
+
+---
+
+## 🎥 How to record a bout with the camera
 
 1. **Choose how many cameras:**
    - **Single camera (default):** choose only the position. It tracks
@@ -101,7 +130,7 @@ this — with validation, not by relabelling MediaPipe output.
 
 | File | Contents |
 |---|---|
-| `*_video.mp4` (or `.webm`) | Recorded bout with overlay + blue/purple labels where supported |
+| `*_video.mp4` (or `.webm`) | Composite side-by-side recording: 🔵 original \| 🟣 model overlay + live graph, where supported |
 | `*_landmarks-angles.csv` | Per-frame, per-leg landmarks, angle proxy, shoe width, visibility, quality, camera setup |
 | `*_summary.json` | Bout metadata, camera/leg assignment, per-leg statistics, timing-event estimates |
 | `*_report.txt` | Plain-language summary with the research-only caveats |
@@ -151,6 +180,10 @@ against Vicon/Bertec/MotionMonitor on the same strides.
 - **Only one download saved automatically:**
   - Safari may block multiple automatic downloads.
   - Tap each saved-file link listed after stopping the bout.
+- **Uploaded MOV will not play:**
+  - Safari support depends on the codec inside the file. iPhone-recorded
+    MOV/MP4 usually works; if not, export/convert to H.264 MP4 and retry.
+  - The original file can still be processed offline with RTMPose.
 - **Video file missing but CSV/report saved:**
   - Some Safari versions limit `MediaRecorder`/canvas capture.
   - The data files still save; screen-record as a fallback if needed.
