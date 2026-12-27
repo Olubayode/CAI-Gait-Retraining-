@@ -23,7 +23,7 @@ python scripts/make_side_by_side.py   # side-by-side videos + README GIFs
 
 ## Side-by-side: walking | model overlay | live angle graph
 
-Animated GIFs (also in `examples/` for the homepage):
+Animated GIFs (files in `examples/`):
 
 ![Video 1 RTMPose side-by-side](../examples/video1_rtmpose_side_by_side.gif)
 

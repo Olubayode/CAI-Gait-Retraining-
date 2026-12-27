@@ -134,41 +134,10 @@ The demo uses **synthetic data only** and writes `report.json`,
 `strides.csv`, and `manifest.json`. It demonstrates the geometry, force-event,
 quality and MDC-comparison pipeline; it is not a validation result.
 
-## Results — pose test on lab videos (graphs, videos, downloadable CSVs)
+## Results
 
-Full results section: **[results/README.md](results/README.md)** — summary
-table, all graphs, downloadable CSVs (every landmark and angle
-measurement, per frame) and a **[PDF report](results/report.pdf)**.
-Graphs, CSVs and the PDF are all computed from the actual run outputs
-(model performance), never fixed/static: regenerate after every run with
-`python scripts/make_report.py` + `python scripts/make_side_by_side.py`.
-
-Side-by-side — original walking | RTMPose overlay | live angle graph
-(animated GIF; full H.264 clips in `examples/`):
-
-![Video 1 RTMPose side-by-side](examples/video1_rtmpose_side_by_side.gif)
-
-![Video 2 RTMPose side-by-side](examples/video2_rtmpose_side_by_side.gif)
-
-Angle proxy over time for each model, with initial-contact markers
-(research only — at lab-video distance the shoe is ~5–12 px wide, so
-values are noise-dominated, especially the right foot; no Vicon ground
-truth yet):
-
-![Angle time series](results/figures/angle_timeseries.svg)
-
-Gross gait motion and model-performance comparison:
-
-![Gross motion](results/figures/gross_motion.svg)
-
-![Model performance](results/figures/model_performance.svg)
-
-Downloadable data: [summary_stats.csv](results/data/summary_stats.csv) ·
-[video1 RTMPose landmarks](results/data/video1_rtmpose_landmarks.csv) ·
-[video1 RTMPose angles](results/data/video1_rtmpose_angles.csv) ·
-[video2 RTMPose landmarks](results/data/video2_rtmpose_landmarks.csv) ·
-[video2 RTMPose angles](results/data/video2_rtmpose_angles.csv) ·
-MediaPipe CSVs and synthetic recovery in [results/data/](results/data/).
+**[→ Pose-test results: graphs, side-by-side videos, summary table,
+downloadable CSVs and PDF report](results/README.md)**
 
 ## Repository layout
 

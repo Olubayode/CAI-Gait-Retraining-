@@ -169,13 +169,13 @@ def graph_angle_timeseries(plt, runs, figures):
                        label=f"{side} initial contact (kinematic proxy)")
         ax.axhline(0, color="grey", lw=0.8, ls="--")
         ax.set_ylabel("angle proxy (°)\ninversion +")
-        ax.set_title(run.label, loc="left", fontsize=11)
+        ax.set_title(run.label, loc="left", fontsize=14)
         ax.grid(alpha=0.25)
-        ax.legend(fontsize=7, ncol=2, loc="upper right")
+        ax.legend(fontsize=10.5, ncol=2, loc="upper right", framealpha=0.9)
     axes[-1].set_xlabel("time in segment (s)")
     fig.suptitle("Frontal-plane shoe-vs-shank angle proxy over time\n"
                  "(research only — at this distance values are noise-dominated, "
-                 "especially right foot)", fontsize=12)
+                 "especially right foot)", fontsize=15)
     save(fig, figures, "angle_timeseries")
 
 
@@ -194,38 +194,44 @@ def graph_gross_motion(plt, runs, figures):
                        color=SIDE_COLOUR[side], edgecolors="white", zorder=5)
         ax.invert_yaxis()
         ax.set_ylabel("image y (px)")
-        ax.set_title(run.label, loc="left", fontsize=11)
+        ax.set_title(run.label, loc="left", fontsize=14)
         ax.grid(alpha=0.25)
-        ax.legend(fontsize=7, ncol=2, loc="lower right")
+        ax.legend(fontsize=10.5, ncol=2, loc="lower right", framealpha=0.9)
     axes[-1].set_xlabel("time in segment (s)")
     fig.suptitle("Gross gait motion — heel/ankle vertical trajectories\n"
                  "(dots = kinematic initial-contact proxy; alternating "
-                 "left/right rhythm = steps)", fontsize=12)
+                 "left/right rhythm = steps)", fontsize=15)
     save(fig, figures, "gross_motion")
 
 
 def graph_performance(plt, runs, figures):
-    labels = [r.label.replace(" · ", "\n") for r in runs]
+    labels = [r.label.replace("Video ", "V").replace(" · RTMPose WholeBody", "\nRTMPose")
+              .replace(" · MediaPipe", "\nMediaPipe") for r in runs]
     x = range(len(runs))
-    fig, axes = plt.subplots(1, 3, figsize=(12, 3.6))
+    fig, axes = plt.subplots(1, 3, figsize=(12.5, 4.6))
     for ax, key, title, unit in (
-            (axes[0], "quality_coverage", "Quality-gate coverage", "fraction"),
-            (axes[1], "mean_foot_confidence", "Mean foot-landmark confidence", ""),
-            (axes[2], "median_foot_width_px", "Median shoe width", "px")):
+            (axes[0], "quality_coverage", "Quality-gate coverage", "fraction of frames usable"),
+            (axes[1], "mean_foot_confidence", "Mean foot-landmark confidence", "confidence (0–1)"),
+            (axes[2], "median_foot_width_px", "Median shoe width", "shoe width (px)")):
         for j, side in enumerate(("left", "right")):
             vals = [r.summary["sides"][side][key] for r in runs]
-            ax.bar([i + (j - 0.5) * 0.38 for i in x], vals, width=0.38,
-                   color=SIDE_COLOUR[side], label=side)
-        ax.set_xticks(list(x), labels, fontsize=7)
-        ax.set_title(title, fontsize=10)
+            bars = ax.bar([i + (j - 0.5) * 0.38 for i in x], vals,
+                          width=0.38, color=SIDE_COLOUR[side],
+                          label=f"{side} foot")
+            ax.bar_label(bars, fmt="%.1f" if key == "median_foot_width_px" else "%.2f",
+                         fontsize=9.5, padding=2)
+        ax.set_xticks(list(x), labels, fontsize=10)
+        ax.set_title(title, fontsize=13)
         ax.set_ylabel(unit)
         ax.grid(axis="y", alpha=0.25)
-        ax.legend(fontsize=8)
+        ax.margins(y=0.22)
+        ax.legend(fontsize=10.5, loc="upper center",
+                  bbox_to_anchor=(0.5, 1.18), ncol=2, frameon=False)
     axes[2].axhline(100, color="crimson", ls="--", lw=1.2)
-    axes[2].text(0, 103, "closer-phone target ≳100 px", color="crimson",
-                 fontsize=8)
+    axes[2].text(1.5, 104, "closer-phone target ≳100 px", color="crimson", ha="center",
+                 fontsize=11, fontweight="bold")
     fig.suptitle("Model performance comparison (detection is not accuracy — "
-                 "no Vicon ground truth yet)", fontsize=12)
+                 "no Vicon ground truth yet)", fontsize=15)
     save(fig, figures, "model_performance")
 
 
@@ -262,12 +268,12 @@ def graph_gait_cycle(plt, runs, figures):
                             [m + d for m, d in zip(mean, sd)], alpha=0.2)
         ax.axhline(0, color="grey", lw=0.8, ls="--")
         ax.set_xlabel("gait cycle (% between initial contacts)")
-        ax.set_title(f"{side} foot — RTMPose only", fontsize=11)
+        ax.set_title(f"{side} foot — RTMPose only", fontsize=14)
         ax.grid(alpha=0.25)
-        ax.legend(fontsize=8)
+        ax.legend(fontsize=11)
     axes[0].set_ylabel("angle proxy (°), mean ± SD")
     fig.suptitle("Gait-cycle-normalised angle proxy (kinematic IC proxy; "
-                 "noise-dominated at this range)", fontsize=12)
+                 "noise-dominated at this range)", fontsize=15)
     save(fig, figures, "gait_cycle_angle")
 
 
@@ -283,9 +289,9 @@ def graph_synthetic(plt, outputs, figures):
         ax.plot([p[0] for p in pts], [p[1] for p in pts], marker="o",
                 label=f"{noise:g} px landmark noise")
     ax.axvspan(5, 12, color="orange", alpha=0.25)
-    ax.text(6, ax.get_ylim()[1] * 0.85, "lab videos\n(5–12 px)", fontsize=8)
+    ax.text(6, ax.get_ylim()[1] * 0.85, "lab videos\n(5–12 px)", fontsize=11, fontweight="bold")
     ax.axvline(100, color="crimson", ls="--", lw=1.2)
-    ax.text(102, ax.get_ylim()[1] * 0.85, "closer phone\n≳100 px", fontsize=8,
+    ax.text(102, ax.get_ylim()[1] * 0.85, "closer phone\n≳100 px", fontsize=11, fontweight="bold",
             color="crimson")
     ax.set_xlabel("shoe width in image (px) — closer camera →")
     ax.set_ylabel("angle recovery error, MAE (°)")
@@ -437,6 +443,26 @@ def main() -> int:
 
     import matplotlib
     matplotlib.use("Agg")
+    # svg.fonttype="none": keep graph labels as real <text> elements.
+    # Matplotlib's default ("path") turns glyphs into <use> references
+    # that GitHub's SVG sanitizer strips, so graphs render on GitHub
+    # with missing labels. Larger/bolder fonts for mobile legibility.
+    matplotlib.rcParams.update({
+        "svg.fonttype": "none",
+        "font.family": "sans-serif",
+        "font.sans-serif": ["DejaVu Sans", "Arial", "Helvetica",
+                            "sans-serif"],
+        "font.size": 13,
+        "axes.titlesize": 14,
+        "axes.titleweight": "bold",
+        "axes.labelsize": 13,
+        "axes.labelweight": "bold",
+        "xtick.labelsize": 11,
+        "ytick.labelsize": 11,
+        "legend.fontsize": 10.5,
+        "figure.titlesize": 15,
+        "figure.titleweight": "bold",
+    })
     import matplotlib.pyplot as plt
 
     graph_angle_timeseries(plt, runs, figures)
@@ -501,7 +527,7 @@ python scripts/make_side_by_side.py   # side-by-side videos + README GIFs
 
 ## Side-by-side: walking | model overlay | live angle graph
 
-Animated GIFs (also in `examples/` for the homepage):
+Animated GIFs (files in `examples/`):
 
 ![Video 1 RTMPose side-by-side](../examples/video1_rtmpose_side_by_side.gif)
 
