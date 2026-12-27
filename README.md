@@ -1,13 +1,62 @@
-# CAI Gait Retraining
+# 🦶 CAI Gait Retraining
 
-Markerless smartphone gait assessment and retraining research prototype for
-people with chronic ankle instability (CAI).
+### Markerless smartphone gait assessment for chronic ankle instability
 
-> **Research only.** This software is an offline research prototype. Its
+**One phone. No reflective markers. Frontal-plane ankle angle at initial
+contact — measured, graphed, and compared baseline vs. cued.**
+
+[📊 Results & graphs](results/README.md) ·
+[⬇️ Downloadable CSVs](results/data/summary_stats.csv) ·
+[🏗️ Architecture](docs/ARCHITECTURE.md) ·
+[✅ Validation plan](docs/VALIDATION_PLAN.md) ·
+[🗺️ Roadmap](docs/ROADMAP.md)
+
+> ⚠️ **Research only.** This software is an offline research prototype. Its
 > outputs are not clinical measurements and must not be used for diagnosis,
 > treatment decisions, or unsupervised training until validated against a
 > laboratory reference standard (Vicon / Bertec / MotionMonitor) on the same
 > strides and released through an appropriate clinical governance process.
+
+## 🎬 See it move — real lab footage, two models
+
+Every panel is a live three-way view: **🔵 original walking** |
+**🟣 model overlay** (landmarks + shank/shoe segments) | **live
+frontal-plane angle graph** with a moving cursor. Blue = original,
+purple = model.
+
+|  | **RTMPose WholeBody** | **MediaPipe Pose** |
+|---|---|---|
+| **Video 1**<br>20 s lab bout | ![Video 1 RTMPose side by side](examples/video1_rtmpose_side_by_side.gif) | ![Video 1 MediaPipe side by side](examples/video1_mediapipe_side_by_side.gif) |
+| **Video 2**<br>rear-view clip | ![Video 2 RTMPose side by side](examples/video2_rtmpose_side_by_side.gif) | ![Video 2 MediaPipe side by side](examples/video2_mediapipe_side_by_side.gif) |
+
+*Video 1: across-the-room lab footage. Video 2: short rear-view clip
+behind the treadmill. Full graphs, motion plots, per-frame CSVs and the
+PDF report: **[results page →](results/README.md)***
+
+> 📷 **Camera-position takeaway (synthetic multi-position testing):**
+> **Rear and front are the measurement positions; rear-oblique is usable
+> with correction; front-oblique needs care; side is for
+> timing/dorsiflexion only — never inversion.**
+> Rear MAE 2.11°, front 1.68°, rear-oblique 5.50° → 3.89° corrected,
+> front-oblique 13.06° → 9.45° corrected, side 0% coverage (quality
+> gate correctly rejects every stride). Per-view motion graphs and
+> synthetic side-by-side videos: [results page](results/README.md).
+
+## 📈 Key results snapshot
+
+| Finding | Result |
+|---|---|
+| Detection | Both models track the participant in **100%** of sampled frames (Video 1: 300/300, Video 2: 74/74) |
+| RTMPose quality coverage | **100%** both sides, both videos |
+| MediaPipe angle coverage | **0%** by design — no big/small-toe separation, so the quality gate correctly refuses an angle |
+| Limiting factor | Shoe spans only ~5–13 px at lab distance → angle is noise-dominated; closer phone view required (target ≥100 px shoe width) |
+| Synthetic recovery | 1 px landmark noise ≈ 4.1° MAE at 16 px shoe width, but only **0.59° at 120 px** |
+| Tests | 45 automated tests passing (geometry sign/mirroring, events, MDC, quality, views) |
+
+Honest status: the plumbing works end-to-end — detection, overlay,
+live graph, auto-saved video/GIF/CSVs — but **angle accuracy against
+Vicon is not yet validated**, and distance is the dominant error term.
+That is exactly what the paired lab validation stage is for.
 
 ## What it measures
 
@@ -195,10 +244,19 @@ python scripts/run_pose_test.py --adapter rtmpose_wholebody \
 python scripts/make_report.py --outputs outputs --results results
 ```
 
-## Results
+## Results & downloads
 
-**[→ Pose-test results: graphs, side-by-side videos, summary table,
-downloadable CSVs and PDF report](results/README.md)**
+- **[📊 Results page](results/README.md)** — motion graphs, synthetic
+  per-position validation, summary table, side-by-side visuals
+- **[⬇️ Summary CSV](results/data/summary_stats.csv)** ·
+  [Video 1 landmarks](results/data/video1_rtmpose_landmarks.csv) ·
+  [Video 1 angles](results/data/video1_rtmpose_angles.csv) ·
+  [Video 2 landmarks](results/data/video2_rtmpose_landmarks.csv) ·
+  [Video 2 angles](results/data/video2_rtmpose_angles.csv) ·
+  [Synthetic views](results/data/synthetic_views.csv)
+- **[🏗️ Architecture](docs/ARCHITECTURE.md)** ·
+  [✅ Validation plan](docs/VALIDATION_PLAN.md) ·
+  [🗺️ Roadmap](docs/ROADMAP.md)**
 
 ## Repository layout
 
