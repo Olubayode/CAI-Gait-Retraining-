@@ -66,6 +66,14 @@
   - So its quality coverage is 0% by design.
   - It is a detection/timing baseline, not an angle source.
 
+- **RTMW3D note:**
+  - Monocular 3D candidate (Approach B).
+  - The headline angle above is the same 2D projected proxy as
+    RTMPose, so the three models stay comparable.
+  - Its exploratory 3D angle is in
+    [summary_stats.csv](data/summary_stats.csv) (`angle_3d_*`
+    columns) and is far noisier at this distance (see §3.6).
+
 - **PDF:**
   - **[Download the PDF report](report.pdf)**
 
@@ -91,6 +99,10 @@
   2. Model overlay.
   3. Live angle graph.
 
+- **Models shown:**
+  - All three models — RTMPose, MediaPipe and RTMW3D — for each video.
+  - Click any featured GIF below for the full MP4.
+
 - **Featured example — Video 2:**
   - Short ~2.5 s clip from behind the treadmill.
   - 74 frames.
@@ -107,11 +119,15 @@
 
 **RTMPose side-by-side:**
 
-![Video 2 RTMPose side-by-side](../examples/video2_rtmpose_side_by_side.gif)
+[![Video 2 RTMPose side-by-side](../examples/video2_rtmpose_side_by_side.gif)](../examples/video2_rtmpose_side_by_side.mp4)
 
 **MediaPipe side-by-side:**
 
-![Video 2 MediaPipe side-by-side](../examples/video2_mediapipe_side_by_side.gif)
+[![Video 2 MediaPipe side-by-side](../examples/video2_mediapipe_side_by_side.gif)](../examples/video2_mediapipe_side_by_side.mp4)
+
+**RTMW3D side-by-side:**
+
+[![Video 2 RTMW3D side-by-side](../examples/video2_rtmw3d_side_by_side.gif)](../examples/video2_rtmw3d_side_by_side.mp4)
 
 ### 2.3 Video 1 — rear view, 20 s lab bout
 
@@ -119,11 +135,15 @@
 
 **RTMPose side-by-side:**
 
-![Video 1 RTMPose side-by-side](../examples/video1_rtmpose_side_by_side.gif)
+[![Video 1 RTMPose side-by-side](../examples/video1_rtmpose_side_by_side.gif)](../examples/video1_rtmpose_side_by_side.mp4)
 
 **MediaPipe side-by-side:**
 
-![Video 1 MediaPipe side-by-side](../examples/video1_mediapipe_side_by_side.gif)
+[![Video 1 MediaPipe side-by-side](../examples/video1_mediapipe_side_by_side.gif)](../examples/video1_mediapipe_side_by_side.mp4)
+
+**RTMW3D side-by-side:**
+
+[![Video 1 RTMW3D side-by-side](../examples/video1_rtmw3d_side_by_side.gif)](../examples/video1_rtmw3d_side_by_side.mp4)
 
 ### 2.4 Real video library (both rear view)
 
@@ -155,7 +175,7 @@
   - Participant facing the screen.
   - **Both are rear view.**
 - **How to read every label:**
-  - “Video 1 · RTMPose”, “Video 2 · MediaPipe”, etc.
+  - “Video 1 · RTMPose”, “Video 2 · MediaPipe”, “Video 1 · RTMW3D”, etc.
   - Each label is simply *which video* × *which model*.
 - **Source for the numbers below:**
   - The current runs in [summary_stats.csv](data/summary_stats.csv).
@@ -172,7 +192,7 @@
 - **Video 2:**
   - 74/74 frames.
 - **Result:**
-  - Both models score **100% detection**.
+  - All three models (RTMPose, MediaPipe and RTMW3D) score **100% detection**.
 - **Plain meaning:**
   - *Finding and following the person works.*
 - **Caution:**
@@ -186,13 +206,17 @@
   - Gate rule: every needed landmark visible with confidence ≥ 0.50.
 - **RTMPose:**
   - Passes **100% / 100%** in both videos.
+- **RTMW3D:**
+  - Passes **100% / 97%** in both videos.
+  - It separates big toe from small toe, like RTMPose.
+  - So its 2D projected proxy is allowed to report.
 - **MediaPipe:**
   - Passes **0% / 0%**, on purpose.
   - It has no separate big-toe/small-toe landmarks.
   - The toe line that defines shoe roll cannot be formed.
   - The gate correctly refuses to report an angle.
 - **Plain meaning:**
-  - *RTMPose is allowed to report.*
+  - *RTMPose and RTMW3D are allowed to report.*
   - *MediaPipe is a detection/timing baseline only.*
 - **Caution:**
   - The gate checks visibility/confidence, not distance.
@@ -209,6 +233,10 @@
 - **RTMPose:**
   - Video 1: **12.3 / 7.2 px** (left/right).
   - Video 2: **12.7 / 6.3 px** (left/right).
+- **RTMW3D:**
+  - Video 1: **16.4 / 8.2 px** (left/right).
+  - Video 2: **15.2 / 7.6 px** (left/right).
+  - Slightly wider than RTMPose, but still far below the ≥100 px target.
 - **MediaPipe:**
   - Derived toe points are 2–3 px apart.
   - That is meaningless.
@@ -225,13 +253,17 @@
   - The model's own certainty score for the heel/big-toe/small-toe landmarks, averaged.
 - **RTMPose:**
   - 0.73–0.79.
+- **RTMW3D:**
+  - 0.67–0.72.
 - **MediaPipe:**
   - 0.83.
 - **Plain meaning:**
-  - *Both models think they can see the feet.*
+  - *All three models think they can see the feet.*
   - *Confidence is the model's opinion, not proof.*
 - **Caution:**
   - MediaPipe is the most “confident” yet cannot report an angle at all.
+  - RTMW3D is the least confident of the three, yet reports the
+    widest apparent shoe width — confidence does not rank the models.
   - Confidence alone must never be read as accuracy.
 
 #### Angle mean / angle SD (°)
@@ -242,6 +274,10 @@
   - All gait phases are included.
 - **RTMPose SD:**
   - **13–18°**.
+- **RTMW3D SD:**
+  - **11–15°** for the 2D projected proxy.
+  - Its exploratory 3D angle is far noisier: SD **23–41°**
+    (`angle_3d_sd_deg` in the summary CSV).
 - **MediaPipe SD:**
   - **24–44°**.
 - **Plain meaning:**
@@ -260,9 +296,11 @@
   - A video-only proxy, not the Bertec force plate.
 - **Video 1:**
   - 17 per side with RTMPose.
+  - 18 left / 17 right with RTMW3D.
   - 17–18 with MediaPipe.
 - **Video 2:**
-  - Only 2–3 per side.
+  - Only 2–3 per side with any of the three models
+    (3 per side with RTMW3D).
   - Because the clip is 2.5 s.
 - **Plain meaning:**
   - *Step timing can be picked out of the video.*
@@ -279,6 +317,14 @@
   - IQR 6.7° / 15.7°.
 - **RTMPose — Video 2:**
   - **+10.9° / +31.8°**.
+- **RTMW3D — Video 1:**
+  - **+3.7° left / +34.1° right**.
+  - IQR 15.8° / 17.6°.
+- **RTMW3D — Video 2:**
+  - **+0.2° / +30.3°**.
+  - Same pattern as RTMPose: a less extreme left foot and an
+    implausible right foot, because the right shoe is narrower
+    in the image (see §3.3).
 - **Plain meaning:**
   - *Do not believe these as anatomy.*
   - A +40° inversion at foot strike is not physically plausible walking.
@@ -289,10 +335,10 @@
 
 ### 3.3 Why the right-foot angles look extreme
 
-| Foot | Shoe width in image | Angle at IC (RTMPose) |
-|---|---|---|
-| **Left** | 12–13 px | +9–11° |
-| **Right** | 6–7 px | +32–40° |
+| Foot | Shoe width in image (RTMPose) | Angle at IC (RTMPose) | Shoe width in image (RTMW3D) | Angle at IC (RTMW3D) |
+|---|---|---|---|---|
+| **Left** | 12–13 px | +9–11° | 15–16 px | +0–4° |
+| **Right** | 6–7 px | +32–40° | 8 px | +30–34° |
 
 - **Why the right shoe is narrower:**
   - It is farther from / more occluded to the camera than the left.
@@ -303,13 +349,15 @@
 - **Why the left foot looks less extreme:**
   - Its line is about twice as wide.
 - **Conclusion:**
-  - Neither foot is a validated measurement yet.
+  - No foot, and none of the three models, is a validated measurement yet.
 
 ### 3.4 What each graph shows
 
 #### Angle proxy over time
 
 - **What it shows:**
+  - One panel per run: both videos × all three models
+    (RTMPose, MediaPipe and RTMW3D), six panels in total.
   - The per-frame angle for each foot.
   - Dots at estimated initial contacts.
 - **How to read it:**
@@ -329,7 +377,7 @@
 - **What to look for:**
   - The alternating left/right rhythm.
   - Regular dots.
-  - Together they show the models genuinely follow the stepping pattern.
+  - Together they show all three models genuinely follow the stepping pattern.
 - **Plain meaning:**
   - *Gross tracking and step timing work even at this distance.*
   - *It is the fine foot-roll angle that distance destroys.*
@@ -339,7 +387,7 @@
 - **What it shows — three bar panels:**
   1. Quality coverage.
   2. Foot confidence.
-  3. Median shoe width per video × model.
+  3. Median shoe width per video × model (all three models, six runs).
 - **Reference line:**
   - The ≥100 px target line is on the shoe-width panel.
 - **Plain meaning:**
@@ -350,11 +398,13 @@
 #### Gait-cycle-normalised angle
 
 - **What it shows:**
-  - RTMPose strides stretched to 0–100% between initial contacts and averaged.
+  - RTMPose and RTMW3D strides stretched to 0–100% between initial contacts and averaged.
+  - MediaPipe is left out: its derived small toe makes the angle meaningless.
   - The shaded band is ±1 SD across strides.
 - **Cycles included:**
-  - Video 1: 16 left / 12 right cycles.
-  - Video 2: only 1–2 cycles, so its line is illustrative.
+  - Video 1: 16 left / 12 right cycles (RTMPose);
+    17 left / 16 right cycles (RTMW3D).
+  - Video 2: only 1–2 cycles per model, so its lines are illustrative.
 - **Plain meaning:**
   - A wide band confirms stride-to-stride noise.
   - A right-foot curve offset far from the left confirms stride-to-stride noise.
@@ -398,7 +448,8 @@
   - *Moving the phone closer is worth more than any software tweak.*
 - **Scope:**
   - This validates the maths.
-  - It does not validate the pose models against real anatomy.
+  - It does not validate any of the three pose models (RTMPose,
+    MediaPipe or RTMW3D) against real anatomy.
 
 #### Experiment 2 — Camera-position validation
 
@@ -450,9 +501,10 @@
 - **End-to-end plumbing:**
   - Record → detect → overlay → live graph → auto-saved video/GIF/CSVs.
 - **Detection:**
-  - 100% detection on both real videos.
+  - 100% detection on both real videos, for all three models
+    (RTMPose, MediaPipe and RTMW3D).
 - **Gross motion:**
-  - Gross step tracking/timing.
+  - Gross step tracking/timing, for all three models.
 - **Angle maths:**
   - Correct angle maths on synthetic ground truth.
 - **Error behaviour:**
@@ -464,8 +516,8 @@
   - 100% detection on both videos; quality coverage 97–100%.
   - Its 2D projected proxy is slightly less extreme than
     RTMPose at this distance (Video 1 IC median L/R
-    +3.71°/+34.06° vs RTMPose +9.4°/+39.81°; Video 2
-    +0.23°/+30.3° vs +12.35°/+31.83°), with wider apparent
+    +3.71°/+34.05° vs RTMPose +9.4°/+39.81°; Video 2
+    +0.23°/+30.3° vs +10.93°/+31.83°), with wider apparent
     shoe width (16.4/8.2 px and 15.2/7.6 px) and lower foot
     confidence (0.67–0.72).
   - Its exploratory 3D frontal-roll angle is far noisier
@@ -530,6 +582,7 @@
 ### 4.1 Angle proxy over time, with initial-contact markers
 
 - **What to look for:**
+  - One panel per run (both videos × RTMPose, MediaPipe and RTMW3D).
   - Per-frame angle for each foot.
   - Dots at estimated initial contacts.
   - Jumping traces and an implausible right-foot offset = noise diagnostic (see §3.4).
@@ -539,6 +592,7 @@
 ### 4.2 Gross gait motion — heel/ankle trajectories and step rhythm
 
 - **What to look for:**
+  - One panel per run (both videos × RTMPose, MediaPipe and RTMW3D).
   - Heel and ankle height over time.
   - Alternating left/right rhythm = stepping pattern is genuinely followed (see §3.4).
 
@@ -547,15 +601,17 @@
 ### 4.3 Model performance comparison
 
 - **What to look for:**
-  - Quality coverage, foot confidence and median shoe width.
+  - Quality coverage, foot confidence and median shoe width
+    for all three models on both videos (six runs).
   - The ≥100 px target line on the shoe-width panel (see §3.4).
 
 ![Model performance](figures/model_performance.svg)
 
-### 4.4 Gait-cycle-normalised angle (RTMPose)
+### 4.4 Gait-cycle-normalised angle (RTMPose + RTMW3D)
 
 - **What to look for:**
-  - Strides stretched to 0–100% between initial contacts and averaged.
+  - RTMPose and RTMW3D strides stretched to 0–100% between initial contacts and averaged.
+  - MediaPipe is excluded (derived small toe).
   - Shaded band = ±1 SD across strides (see §3.4).
 
 ![Gait cycle](figures/gait_cycle_angle.svg)
@@ -578,7 +634,7 @@
 ### 5.1 The question
 
 - **Question:**
-  - With a closer camera (shoe spanning &gt;100 px instead of ~5–13 px), do RTMPose and MediaPipe detect/track accurately?
+  - With a closer camera (shoe spanning &gt;100 px instead of ~5–13 px), do RTMPose, MediaPipe and RTMW3D detect/track accurately?
 
 ### 5.2 The setup
 
@@ -591,7 +647,11 @@
   - Known inversion −4° to +12° per frame/side.
   - 180 frames.
 - **What was run:**
-  - Both models were run on the rendered video.
+  - RTMPose and MediaPipe were run on the rendered video.
+  - **RTMW3D has not yet been run on this rendered closer-view
+    video**, so the table below has no RTMW3D row and no RTMW3D
+    detection/error number is claimed for this test. Its
+    real-video results are in §1.1 and §3.6.
 - **Files:**
   - **Video:** [synthetic_closer_rear.mp4](../examples/synthetic_closer_rear.mp4)
   - **Data:** [CSV](data/synthetic_closer_models.csv)
@@ -643,13 +703,28 @@
   - Its angle would stay gate-rejected (0% coverage by design).
   - It is a detection/timing baseline, never an angle source.
 
+#### RTMW3D
+
+- **Not yet run on this synthetic video:**
+  - There is no RTMW3D row in
+    [synthetic_closer_models.csv](data/synthetic_closer_models.csv),
+    so this test says nothing yet about RTMW3D detection or
+    angle recovery at &gt;100 px.
+  - That is a gap to fill, not a result: running RTMW3D on the
+    same rendered video would complete the three-model comparison.
+  - On the real lab videos RTMW3D detects 100% of frames
+    (quality coverage 97–100%; see §1.1).
+
 #### Honest conclusion
 
 - **What this test does not show:**
   - A rendered mannequin is not a valid stand-in for a real person for pose-model accuracy.
-  - It does **not** prove either model measures inversion accurately at &gt;100 px.
+  - It does **not** prove any of the three models (RTMPose,
+    MediaPipe or RTMW3D) measures inversion accurately at &gt;100 px.
 - **What this test does show:**
   - Detection plumbing works at closer range for RTMPose.
+  - RTMW3D still needs to be run on this video before any
+    three-model closer-view comparison can be made.
 - **What would answer the question:**
   1. A real closer phone recording (shoe ≥100 px).
   2. Validated against Vicon/Bertec on the same strides.
@@ -667,6 +742,11 @@
 
 - **One row per run/side:**
   - [summary_stats.csv](data/summary_stats.csv)
+  - All three models (RTMPose, MediaPipe and RTMW3D) on both videos.
+  - RTMW3D rows also carry the exploratory 3D angle columns
+    (`angle_3d_mean_deg`, `angle_3d_sd_deg`,
+    `angle_3d_at_ic_median_deg`); those columns are blank for
+    RTMPose and MediaPipe.
 
 ### 6.2 Per-run landmark and angle CSVs
 
@@ -683,7 +763,8 @@
 
 - **Synthetic ground-truth recovery experiment:**
   - [synthetic_recovery.csv](data/synthetic_recovery.csv)
-- **Both models on the rendered closer-view synthetic video:**
+- **RTMPose and MediaPipe on the rendered closer-view synthetic video**
+  (RTMW3D not yet run on it — see §5.4):
   - [synthetic_closer_models.csv](data/synthetic_closer_models.csv)
 
 ### 6.4 What the CSVs contain
@@ -691,6 +772,8 @@
 - **Landmark CSVs:**
   - Every landmark, for every processed frame.
   - Landmarks: knee, ankle, heel, big toe, small toe — both sides.
+  - RTMW3D landmark CSVs carry one extra column, `z_m`:
+    the inferred depth of each landmark, in metres.
 
 <details>
 <summary><strong>Landmark CSV columns (long detail)</strong></summary>
@@ -705,6 +788,10 @@
   - Per-frame angle proxy, per side.
   - Shoe width, per side.
   - Quality flag, per side.
+  - RTMW3D angle CSVs carry one extra column, `angle_3d_deg`:
+    the exploratory 3D frontal-roll angle per frame. It is far
+    noisier than the 2D proxy at this distance (see §3.6) and
+    must not be read as a measurement.
 
 ---
 
@@ -716,6 +803,7 @@
 <br>
 
 ```bash
+# One run per video x model; adapters: rtmpose_wholebody | mediapipe_pose | rtmw3d
 python scripts/run_pose_test.py --adapter rtmpose_wholebody --video <video> \
     --label video1 --start 88 --end 108 --crop 170,0,500,460 \
     --person-box 50,10,260,430 --stride 2 --out outputs/video1_rtmpose
@@ -753,6 +841,10 @@ python scripts/make_side_by_side.py   # side-by-side videos + README GIFs
    - Landmark noise (1.5 px) added.
 4. **Measure:**
    - The production geometry/quality pipeline was run per view.
+   - No pose model is run in this section: RTMPose, MediaPipe
+     and RTMW3D results are the real-video results in §1–§6
+     above, and this synthetic section tests the geometry and
+     camera position only.
 
 ### 8.2 🎬 Synthetic video library (all five positions)
 
@@ -834,6 +926,9 @@ python scripts/make_side_by_side.py   # side-by-side videos + README GIFs
   - Synthetic validation of geometry and view sensitivity only.
 - **What this does not validate:**
   - It does **not** validate pose models against real anatomy.
+  - None of the three pose models (RTMPose, MediaPipe or
+    RTMW3D) is run here, so nothing in this section ranks or
+    clears any of them; their results are in §1–§6.
 - **By view:**
   - **Rear and front (frontal-plane) views:**
     - Recover the known angle best.

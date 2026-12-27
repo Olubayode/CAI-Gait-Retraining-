@@ -3,16 +3,23 @@
 **Summary first:** open [`index.html`](index.html) over **HTTPS** in
 Safari, then either allow the camera **or upload a prerecorded video**
 (MP4/MOV/M4V/WebM) — no camera is needed for an upload. Choose the
-model and camera position, watch overlay + graph + shoe-width meter,
+model — **MediaPipe Pose** (live in the browser), **RTMPose
+WholeBody** (offline on recorded video), or **RTMW3D** (offline
+monocular 3D via rtmlib community ONNX, on recorded video) — and
+camera position, watch overlay + graph + shoe-width meter,
 and process/record a bout; stopping automatically prepares the
 composite video, CSV, summary JSON and report for saving. Uploaded
 videos stay on the device; the page does not send them to a server.
 
-> ⚠️ **Research only.** The live browser model is MediaPipe, which does
-> not separate big toe from small toe. The frontal-plane value is an
-> **unvalidated heel-to-foot-index proxy** for preview/timing — not a
-> clinical inversion measurement. Do not use it for diagnosis,
-> treatment decisions, or unsupervised training.
+> ⚠️ **Research only.** The live browser model is MediaPipe Pose,
+> which does not separate big toe from small toe. The frontal-plane
+> value is an **unvalidated heel-to-foot-index proxy** for
+> preview/timing — not a clinical inversion measurement. RTMPose
+> WholeBody and RTMW3D run offline on recorded video and are also
+> unvalidated against Vicon/Bertec; the RTMW3D exploratory 3D angle
+> was very noisy at lab distance in Video 1 and Video 2. Do not use
+> any of these outputs for diagnosis, treatment decisions, or
+> unsupervised training.
 
 ---
 
@@ -48,27 +55,39 @@ videos stay on the device; the page does not send them to a server.
 | Selection | Runs live in iPhone browser? | What it means |
 |---|---|---|
 | **MediaPipe Pose** | ✅ Yes | 33 landmarks, heel + one foot-index, **no big/small-toe separation**. Preview/timing/framing only; frontal value is an unvalidated proxy. |
-| **RTMPose WholeBody** | ❌ No — offline | 133 keypoints including heel, big toe, small toe. The measurement model. Record here, save the video, run RTMPose on a computer. Live overlay stays MediaPipe preview and is labelled as such. |
-| **RTMW3D** | 🖥️ Offline on recorded video | Approach B monocular 3D, wired via rtmlib ONNX (~369 MB, CPU) and run on Video 1 + Video 2. Not live in Safari; selecting it shows the offline export flow. 3D angle very noisy at lab distance, unvalidated. |
+| **RTMPose WholeBody** | ❌ No — offline | 133 keypoints including heel, big toe, small toe. An offline measurement candidate (RTMW3D, below, is the other offline candidate). Record here, save the video, run RTMPose WholeBody on a computer with `--adapter rtmpose_wholebody`. Live overlay stays MediaPipe Pose preview and is labelled as such. |
+| **RTMW3D** | 🖥️ Offline on recorded video | Approach B monocular 3D, wired offline via rtmlib community ONNX (~369 MB, CPU) and tested on Video 1 and Video 2: 100% detection in both, quality coverage 100% / 97% (left / right) in both, median shoe width 16.4 / 8.2 px (Video 1) and 15.2 / 7.6 px (Video 2), 2D initial-contact medians +3.71° / +34.06° (Video 1) and +0.23° / +30.30° (Video 2), exploratory 3D initial-contact medians −3.09° / +48.13° (Video 1) and −14.75° / +40.30° (Video 2). Not live in Safari; selecting it shows the offline export flow and the `--adapter rtmw3d` command. 3D angle very noisy at lab distance (SD 23.0–40.8°), unvalidated. |
 
-**Why RTMPose is not faked as live:** publicly hosted RTMW WholeBody
-ONNX files are roughly **129 MB (m) to 229 MB (l)** before adding a
-person detector, and iOS Safari has no WebGPU execution path in
-ONNX Runtime Web (WASM CPU only). That combination is not a reliable
-live phone-browser measurement today. A future quantized/distilled
+**Why RTMPose WholeBody and RTMW3D are not faked as live:**
+publicly hosted RTMW WholeBody ONNX files are roughly
+**129 MB (m) to 229 MB (l)** before adding a person detector, the
+RTMW3D community ONNX export used offline is about **369 MB**, and
+iOS Safari has no WebGPU execution path in ONNX Runtime Web (WASM
+CPU only). That combination is not a reliable live phone-browser
+measurement today for either model. A future quantized/distilled
 foot-focused model, native app, or server/offline route can revisit
-this — with validation, not by relabelling MediaPipe output.
+this — with validation, not by relabelling MediaPipe Pose output.
 
-**RTMPose export flow:**
+**Offline export flow (RTMPose WholeBody and RTMW3D):**
 
-1. Select **RTMPose WholeBody** in the app.
+1. Select **RTMPose WholeBody** or **RTMW3D** in the app. The
+   selector status says plainly that the chosen model runs offline
+   on recorded video and that the live overlay is MediaPipe Pose
+   preview only.
 2. Record a bout **or upload a prerecorded video** and process it;
    save the downloads on stop.
 3. Copy the original/saved video to the computer with this repository.
 4. Copy the offline command shown in the app (uploaded filename,
-   position and leg assignment filled in), e.g.
+   position and leg assignment filled in), e.g. for RTMPose
+   WholeBody:
    `python scripts/run_pose_test.py --video "YOUR_SAVED_VIDEO.mp4" --adapter rtmpose_wholebody --view rear --display`
-5. Compare against Vicon/Bertec on the same strides.
+   or, with **RTMW3D** selected, the same flow with
+   `--adapter rtmw3d`:
+   `python scripts/run_pose_test.py --video "YOUR_SAVED_VIDEO.mp4" --adapter rtmw3d --view rear --display`
+5. Compare the RTMPose WholeBody or RTMW3D output against
+   Vicon/Bertec on the same strides before trusting angles —
+   RTMW3D's exploratory 3D angle in particular was very noisy at
+   lab distance in Video 1 and Video 2.
 
 ---
 
@@ -76,10 +95,17 @@ this — with validation, not by relabelling MediaPipe output.
 
 1. **Choose the model first** (selector at the top):
    - **MediaPipe Pose:** processes the uploaded video in the browser.
-   - **RTMPose WholeBody:** live overlay is MediaPipe preview only;
-     RTMPose runs offline afterwards, and the export command uses the
-     uploaded filename automatically.
-   - **RTMW3D:** wired offline (not live in browser); selecting it shows the offline export flow.
+   - **RTMPose WholeBody:** live overlay is MediaPipe Pose preview
+     only; RTMPose WholeBody runs offline afterwards
+     (`--adapter rtmpose_wholebody`), and the export command uses
+     the uploaded filename automatically. (RTMW3D is the other
+     offline option, with `--adapter rtmw3d`.)
+   - **RTMW3D:** wired offline via rtmlib community ONNX (not live
+     in browser); selecting it shows the offline export flow, and
+     the export command uses `--adapter rtmw3d` with the uploaded
+     filename filled in automatically. Tested on Video 1 and
+     Video 2 (100% detection, 100% / 97% left/right quality
+     coverage, shoe width about 8–16 px, 3D angle very noisy).
 2. **Choose camera setup/position** matching how the video was recorded
    (single = position only, both legs; multiple = right/left leg
    camera assignment). Side view still never reports inversion.
@@ -100,28 +126,33 @@ this — with validation, not by relabelling MediaPipe output.
 
 ## 🎥 How to record a bout with the camera
 
-1. **Choose how many cameras:**
+1. **Choose the model** in the selector at the top: **MediaPipe
+   Pose** runs live in the browser; **RTMPose WholeBody** and
+   **RTMW3D** are offline workflows — you record here with a
+   MediaPipe Pose preview overlay, then process the saved video on
+   a computer (`--adapter rtmpose_wholebody` or `--adapter rtmw3d`).
+2. **Choose how many cameras:**
    - **Single camera (default):** choose only the position. It tracks
      **both legs**; no right/left assignment is asked.
    - **Multiple cameras:** assign which camera focuses on the
      **right** leg and which on the **left** leg, then say which
      camera this phone is. The assignment is saved in every output.
-2. **Choose the camera position:**
+3. **Choose the camera position:**
    - **Rear / front:** the measurement positions.
    - **Rear-oblique:** usable with correction.
    - **Front-oblique:** needs care.
    - **Side:** **must never report inversion** — the app switches to
      gait timing + dorsiflexion/plantarflexion proxy instead.
-3. **Tap “Start camera”** and allow access.
+4. **Tap “Start camera”** and allow access.
    - 🔵 **Original** label = camera view.
    - 🟣 **MediaPipe model** label = live pose overlay.
-4. **Move closer** until the shoe-width indicator reaches
+5. **Move closer** until the shoe-width indicator reaches
    **≥100 px**, keeping both legs in frame.
    - Distance is the dominant error term.
    - Below 100 px the app flags caution/poor quality.
-5. **Choose Baseline or Cued**, add an optional session code
+6. **Choose Baseline or Cued**, add an optional session code
    (a code, not a name), then tap **Start bout**.
-6. **Tap “Stop bout & save automatically.”**
+7. **Tap “Stop bout & save automatically.”**
    - The app prepares downloads immediately.
    - If Safari blocks multiple automatic downloads, tap each
      saved-file link shown on the page.
@@ -141,7 +172,7 @@ this — with validation, not by relabelling MediaPipe output.
 
 **What the live demo does:**
 
-- **Detection/tracking (live):** MediaPipe Pose Landmarker in the browser — the only live model. RTMPose and RTMW3D run offline on recorded video (see model selector above).
+- **Detection/tracking (live):** MediaPipe Pose Landmarker in the browser — the only live model. RTMPose WholeBody and RTMW3D run offline on recorded video (see model selector above).
 - **Graph:** frontal-plane **proxy** from heel → foot-index relative
   to the shank (inversion-positive sign convention), or a
   dorsiflexion proxy in side mode.
@@ -162,8 +193,13 @@ this — with validation, not by relabelling MediaPipe output.
 - **Side view never reports inversion**, by design and by gate.
 
 **Measurement-grade route:** save the bout video, run it through the
-offline RTMPose WholeBody pipeline in this repository, and compare
-against Vicon/Bertec/MotionMonitor on the same strides.
+offline RTMPose WholeBody pipeline (`--adapter rtmpose_wholebody`)
+or the offline RTMW3D pipeline (`--adapter rtmw3d`, wired via
+rtmlib community ONNX) in this repository, and compare against
+Vicon/Bertec/MotionMonitor on the same strides. Neither offline
+model is validated yet, and RTMW3D's exploratory 3D angle was very
+noisy at lab distance in Video 1 and Video 2, so a closer view
+(shoe ≥100 px) comes first.
 
 ---
 
@@ -183,14 +219,19 @@ against Vicon/Bertec/MotionMonitor on the same strides.
 - **Uploaded MOV will not play:**
   - Safari support depends on the codec inside the file. iPhone-recorded
     MOV/MP4 usually works; if not, export/convert to H.264 MP4 and retry.
-  - The original file can still be processed offline with RTMPose.
+  - The original file can still be processed offline with RTMPose
+    WholeBody (`--adapter rtmpose_wholebody`) or RTMW3D
+    (`--adapter rtmw3d`).
 - **Video file missing but CSV/report saved:**
   - Some Safari versions limit `MediaRecorder`/canvas capture.
   - The data files still save; screen-record as a fallback if needed.
 - **Angles look wild:**
   - Check the shoe-width indicator first — move closer (≥100 px).
   - Confirm the selected position matches where the phone actually is.
-  - Remember: MediaPipe frontal output is a proxy, not a measurement.
+  - Remember: MediaPipe Pose frontal output is a proxy, not a
+    measurement; RTMPose WholeBody and RTMW3D offline angles are
+    also unvalidated, and the RTMW3D 3D angle was very noisy at
+    lab distance (SD 23.0–40.8° in Video 1 and Video 2).
 
 ## 🧪 Demo mode
 

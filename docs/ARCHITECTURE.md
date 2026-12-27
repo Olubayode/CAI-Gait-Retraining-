@@ -4,6 +4,10 @@
 >
 > - **Input:** phone video, from a flexible camera position.
 > - **Middle:** a pose adapter emits one shared landmark schema.
+>   - **Models wired:** MediaPipe Pose (baseline / live browser preview),
+>     RTMPose WholeBody (Approach A, offline 2D comparator), and
+>     RTMW3D (Approach B, offline monocular 3D via rtmlib community ONNX).
+>   - **Not wired:** calibrated triangulation (Approach C) remains a stub.
 > - **Output:** biomechanics, personalized assessment, and a research-only report.
 > - **Order:** offline recorded-video analysis and laboratory validation come first.
 >   - Live feedback comes later.
@@ -17,6 +21,7 @@
 | **Capture starting point** | 1080p / 60 fps, main lens, fixed tripod |
 | **Camera position** | Flexible — rear, rear-oblique, front, front-oblique, or side, on either side |
 | **Landmarks** | Knee, ankle, heel, big toe, small toe |
+| **Pose models** | MediaPipe Pose (baseline); RTMPose WholeBody (Approach A, offline 2D); RTMW3D (Approach B, offline monocular 3D via rtmlib community ONNX); calibrated triangulation (Approach C, stub) |
 | **Measurement** | Shoe-relative-to-shank angle at initial contact |
 | **Assessment** | Baseline vs cue, judged against an MDC band |
 | **Output status** | Report + run manifest, research-only |
@@ -38,7 +43,7 @@
 ```mermaid
 flowchart LR
     CAP["Capture<br/>phone video, 1080p/60fps starting point,<br/>fixed tripod, flexible camera position"] --> ING["Ingest<br/>preserve real frame timestamps,<br/>flag dropped frames"]
-    ING --> POSE["Pose adapter<br/>A 2D / B monocular 3D /<br/>C triangulation / MediaPipe"]
+    ING --> POSE["Pose adapter<br/>A RTMPose WholeBody 2D /<br/>B RTMW3D monocular 3D (offline) /<br/>C triangulation (stub) / MediaPipe Pose"]
     POSE --> LM["Landmarks<br/>knee, ankle, heel,<br/>big toe, small toe"]
     LM --> QC["Quality control<br/>confidence, visibility,<br/>frame gaps, coverage"]
     QC --> BIO["Biomechanical engine<br/>initial contact, strides,<br/>shoe-relative-to-shank angle"]
@@ -84,7 +89,8 @@ flowchart LR
    - Any live feedback comes after both.
 
 5. **Markerless by design.**
-   - The model estimates anatomical landmarks.
+   - Each model — MediaPipe Pose, RTMPose WholeBody, and RTMW3D —
+     estimates anatomical landmarks.
    - It does not estimate laboratory reflective markers.
    - It must be tested in marker-free, clinic-like attire
      before any clinic claim.
@@ -221,8 +227,8 @@ flowchart LR
 | Approach | Model | Status | Role |
 |---|---|---|---|
 | **A** | RTMPose WholeBody (2D) | Implemented | 2D comparator |
-| **B** | RTMW3D monocular 3D | Implemented (offline ONNX) | Main development candidate |
-| **C** | Calibrated triangulation | — | Two synchronized cameras |
+| **B** | RTMW3D monocular 3D | Implemented offline via rtmlib community ONNX | Main development candidate |
+| **C** | Calibrated triangulation | Stub — not integrated yet | Two synchronized cameras |
 | **Baseline** | MediaPipe Pose | Implemented | Detection / timing baseline, not an angle source |
 
 #### A — RTMPose WholeBody (2D comparator), implemented
@@ -237,6 +243,12 @@ flowchart LR
 - **Weights:**
   - Auto-download to the rtmlib cache.
   - Never committed.
+- **Offline command:**
+  `python scripts/run_pose_test.py --video "YOUR_SAVED_VIDEO.mp4" --adapter rtmpose_wholebody --view rear --display`
+  (the RTMW3D counterpart is `--adapter rtmw3d`; see Approach B
+  below. In the phone web app both RTMPose WholeBody and RTMW3D
+  are offline selector workflows, with MediaPipe Pose as the live
+  preview.)
 
 #### B — RTMW3D monocular 3D, implemented offline
 
@@ -262,10 +274,17 @@ flowchart LR
     +0.23°/+30.3°, 3D IC median −14.75°/+40.3°
     (3D SD 30.5°/40.8°).
   - **Plain meaning:** detection/tracking plumbing works and
-    the 2D proxy is slightly less extreme than RTMPose, but
+    the 2D proxy is slightly less extreme than RTMPose WholeBody, but
     inferred depth at ~8–16 px shoe width is far too noisy
     to use as a 3D angle. No accuracy ranking without
     paired Vicon/Bertec ground truth.
+- **Offline command:**
+  `python scripts/run_pose_test.py --video "YOUR_SAVED_VIDEO.mp4" --adapter rtmw3d --view rear --display`
+- **App selector status:** RTMW3D is selectable in the phone web app
+  (`app/index.html`) as a wired offline workflow — it is not live in
+  Safari, the live overlay remains MediaPipe Pose preview, and
+  selecting RTMW3D shows the offline export flow with the
+  `--adapter rtmw3d` command filled in.
 
 <details>
 <summary><strong>What was checked on 2026-12-27</strong></summary>
@@ -282,8 +301,11 @@ flowchart LR
 
 </details>
 
-#### C — Calibrated triangulation
+#### C — Calibrated triangulation (stub)
 
+- **Status:** stub — not integrated yet. This is the only stub
+  adapter; MediaPipe Pose, RTMPose WholeBody, and RTMW3D are all
+  wired and have been run on recorded video.
 - **Capture:** two synchronized cameras.
 - **Separation:** wider separation generally improves depth sensitivity.
   - **Illustrative geometry:** 30 cm separation at 2.0 m subtends
@@ -309,28 +331,55 @@ flowchart LR
 
 **Setup:**
 
-- 20 s walking segments from two public test-run lab videos.
-- Cropped to the participant.
-- Every 2nd frame — 300 frames each.
+- Video 1: a 20 s walking segment from a public test-run lab video,
+  rear view, cropped to the participant, every 2nd frame —
+  300 sampled frames.
+- Video 2: a short rear-view clip of about 2.5 s, cropped to the
+  participant, every frame — 74 frames.
+- All three wired models were run on both videos: MediaPipe Pose,
+  RTMPose WholeBody, and RTMW3D (offline via rtmlib community ONNX).
 
 **What worked:**
 
-- Both models detected the participant in 100% of sampled frames.
-- RTMPose foot confidence averaged 0.73-0.81.
-- Quality coverage was 97-100%.
+- All three models — MediaPipe Pose, RTMPose WholeBody, and
+  RTMW3D — detected the participant in 100% of sampled frames
+  in both Video 1 and Video 2.
+- RTMPose WholeBody foot confidence averaged 0.73–0.79, with
+  quality coverage of 100% / 100% (left / right) in both videos.
+- RTMW3D quality coverage was 100% / 97% (left / right) in
+  Video 1 and 100% / 97% (left / right) in Video 2.
+- MediaPipe Pose quality coverage was 0% / 0% in both videos,
+  by design: its derived small-toe point is gated out, so it
+  remains a detection / timing baseline, not an angle source.
+
+**RTMW3D results in full (left / right):**
+
+| Video | Detection | Quality coverage | Median shoe width | 2D initial-contact median | Exploratory 3D initial-contact median | 3D angle SD |
+|---|---|---|---|---|---|---|
+| **Video 1** (300 frames) | 100% | 100% / 97% | 16.4 / 8.2 px | +3.71° / +34.06° | −3.09° / +48.13° | 23.0° / 39.5° |
+| **Video 2** (74 frames) | 100% | 100% / 97% | 15.2 / 7.6 px | +0.23° / +30.30° | −14.75° / +40.30° | 30.5° / 40.8° |
 
 **What did not work:**
 
-- Median shoe width was only 5-12 px (across-the-room camera).
-- The angle proxy SD was 8-18°.
-- Right-foot initial-contact medians were implausibly large (+40-47°).
+- Median shoe width was only about 6–16 px for RTMPose WholeBody
+  and RTMW3D (across-the-room camera), far below the ≳100 px
+  target.
+- Right-foot initial-contact medians were implausibly large for
+  both RTMPose WholeBody (+39.81° in Video 1, +31.83° in Video 2)
+  and RTMW3D (2D +34.06° / +30.30°; exploratory 3D
+  +48.13° / +40.30°).
   - **Why:** a few pixels of vertical toe offset
     over a ~7 px transverse line.
+- The RTMW3D exploratory 3D angle was very noisy at this lab
+  distance (SD 23.0–40.8° across legs and videos), so inferred
+  depth cannot yet be used as a 3D angle.
 
 **Conclusion:**
 
-- These videos verify detection/overlay plumbing, not angle accuracy.
-- A closer phone view is required: shoe ≳100 px wide.
+- These videos verify detection/overlay plumbing for MediaPipe
+  Pose, RTMPose WholeBody, and RTMW3D, not angle accuracy.
+- A closer phone view is required: shoe ≳100 px wide, followed
+  by paired Vicon/Bertec validation before any accuracy ranking.
 
 </details>
 
@@ -353,6 +402,12 @@ flowchart LR
 | **B** | Phone plus external stereo attachment |
 | **C** | Distributed multi-camera |
 
+- **Not the same labels as the pose approaches:** configuration B
+  (phone plus external stereo attachment) is a hardware
+  configuration, whereas Approach B is RTMW3D monocular 3D from
+  one camera, wired offline via rtmlib community ONNX; Approach A
+  is RTMPose WholeBody, the MediaPipe Pose baseline is separate,
+  and Approach C calibrated triangulation remains a stub.
 - **Standard vision:** one smartphone, for accessible assessment.
 - **Enhanced vision:** adds cameras, for precision.
 - **Existing depth-camera hardware**
@@ -387,6 +442,13 @@ flowchart LR
 
 #### 3D relative rotation
 
+- **Current source:** RTMW3D (Approach B, wired offline via
+  rtmlib community ONNX) supplies root-relative 3D landmarks and
+  an exploratory 3D frontal roll (`angle_3d_deg` in `angles.csv`).
+  In Video 1 and Video 2 that 3D angle was very noisy at lab
+  distance (SD 23.0–40.8°) and its axes are unvalidated against
+  MotionMonitor, so it is research-only and must not be read as
+  the laboratory inversion construct.
 - **Frames:** orthonormal segment frames.
 - **Rotation:** `R_shank^T @ R_shoe`
 - **Decomposition:** a configurable Euler sequence.
@@ -476,7 +538,9 @@ flowchart LR
 **The run manifest records:**
 
 - Convention (with hash)
-- Adapter
+- Adapter (`mediapipe_pose`, `rtmpose_wholebody`, or `rtmw3d`;
+  for RTMW3D the manifest also records the rtmlib community ONNX
+  model URL / provenance)
 - Inputs
 - Outputs
 - Package / Python versions
@@ -514,6 +578,6 @@ flowchart LR
 |---|---|
 | **Core** | Python (standard-library core) |
 | **Analysis** | NumPy/SciPy, as needed |
-| **Pose models** | Optional pose extras, behind adapters |
+| **Pose models** | Optional pose extras, behind adapters: MediaPipe Pose; RTMPose WholeBody and RTMW3D via rtmlib + ONNX Runtime (RTMW3D uses a community ONNX export of the official weights, ~369 MB, auto-downloaded and never committed) |
 | **CI** | GitHub Actions, running the test suite and synthetic demo |
 | **Python versions in CI** | 3.10–3.12 |

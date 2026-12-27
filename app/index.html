@@ -108,8 +108,8 @@
     <label for="modelSelect">Choose model / workflow</label>
     <select id="modelSelect">
       <option value="mediapipe">MediaPipe Pose — runs LIVE in browser now</option>
-      <option value="rtmpose">RTMPose WholeBody — measurement model, runs OFFLINE on recorded video</option>
-      <option value="rtmw3d">RTMW3D monocular 3D — wired, runs OFFLINE on recorded video</option>
+      <option value="rtmpose">RTMPose WholeBody — offline 2D measurement candidate, runs OFFLINE on recorded video</option>
+      <option value="rtmw3d">RTMW3D monocular 3D — wired offline via rtmlib community ONNX, runs OFFLINE on recorded video</option>
     </select>
     <p class="hint" id="modelStatus"></p>
     <div id="offlineFlow" class="hidden">
@@ -117,11 +117,11 @@
       <ol>
         <li>Record a bout here <strong>or upload a prerecorded video</strong> below; save the downloads when processing stops.</li>
         <li>Copy the original/saved video to the computer with this repository. For an upload, the command below uses its actual filename.</li>
-        <li>Run the offline RTMPose command below (position and leg assignment are filled in).</li>
-        <li>Compare the RTMPose output against Vicon/Bertec on the same strides before trusting angles.</li>
+        <li>Run the offline command below for the selected model — RTMPose WholeBody uses <strong>--adapter rtmpose_wholebody</strong>, RTMW3D uses <strong>--adapter rtmw3d</strong> (position and leg assignment are filled in).</li>
+        <li>Compare the selected model's output (RTMPose WholeBody or RTMW3D) against Vicon/Bertec on the same strides before trusting angles. RTMW3D's exploratory 3D angle was very noisy at lab distance in Video 1 and Video 2.</li>
       </ol>
       <p class="small" id="offlineCommand" style="overflow-wrap:anywhere"></p>
-      <button class="action secondary" id="copyCommandBtn" type="button">📋 Copy offline RTMPose command</button>
+      <button class="action secondary" id="copyCommandBtn" type="button">📋 Copy offline command</button>
     </div>
   </section>
 
@@ -244,20 +244,20 @@
       <summary>📱 How to use it on iPhone</summary>
       <ol>
         <li>Open this page over <strong>HTTPS</strong> in Safari. Either allow camera access <strong>or tap Upload prerecorded video</strong> and choose an MP4/MOV/WebM from Files/Photos; no camera is needed for an upload.</li>
-        <li>For an upload, scrub/pause to inspect it, then tap <strong>Process full uploaded video &amp; auto-save</strong>. MediaPipe processes it in the browser; RTMPose and RTMW3D run offline on the recorded video.</li>
+        <li>For an upload, scrub/pause to inspect it, then tap <strong>Process full uploaded video &amp; auto-save</strong>. MediaPipe Pose processes it in the browser; RTMPose WholeBody and RTMW3D run offline on the recorded video.</li>
         <li>Put the phone on a tripod. <strong>Rear or front</strong> are the measurement positions; rear-oblique is usable with correction; front-oblique needs care.</li>
         <li><strong>Side view must never report inversion.</strong> In side mode this app switches to timing + dorsiflexion/plantarflexion instead.</li>
         <li>Move closer until the shoe-width indicator reaches <strong>≥100 px</strong>, while keeping both legs and the treadmill belt in frame.</li>
         <li>Record a baseline bout, then a cued bout. Save the downloads from each bout.</li>
-        <li>For measurement-grade analysis, run the saved video through the offline RTMPose pipeline and validate against Vicon/Bertec on the same strides.</li>
+        <li>For measurement-grade analysis, run the saved video through the offline RTMPose WholeBody pipeline (<strong>--adapter rtmpose_wholebody</strong>) or the offline RTMW3D pipeline (<strong>--adapter rtmw3d</strong>, wired via rtmlib community ONNX) and validate against Vicon/Bertec on the same strides.</li>
       </ol>
     </details>
     <details>
       <summary>🔬 What is — and is not — being measured?</summary>
       <ul>
         <li><strong>Live model:</strong> MediaPipe Pose Landmarker in the browser — the only model running live on this phone today.</li>
-        <li><strong>RTMPose WholeBody:</strong> measurement model (133 keypoints, heel/big toe/small toe), runs <strong>offline</strong> on the recorded video. In-browser ONNX is ~129–229 MB before a detector and iOS Safari lacks a WebGPU path in ONNX Runtime Web, so it is not faked as live.</li>
-        <li><strong>RTMW3D:</strong> Approach B monocular 3D, <strong>wired and run offline</strong> on Video 1 + Video 2 via rtmlib ONNX (~369 MB, CPU); not live in Safari. Its 3D angle was very noisy at lab distance and needs closer-range + Vicon/Bertec validation.</li>
+        <li><strong>RTMPose WholeBody:</strong> offline 2D measurement candidate (133 keypoints, heel/big toe/small toe), runs <strong>offline</strong> on the recorded video (<strong>--adapter rtmpose_wholebody</strong>); RTMW3D is the other offline candidate (<strong>--adapter rtmw3d</strong>). In-browser ONNX is ~129–229 MB before a detector and iOS Safari lacks a WebGPU path in ONNX Runtime Web, so neither is faked as live.</li>
+        <li><strong>RTMW3D:</strong> Approach B monocular 3D, <strong>wired and run offline</strong> on Video 1 and Video 2 via rtmlib community ONNX (~369 MB, CPU; <strong>--adapter rtmw3d</strong>); not live in Safari. Video 1 (300 frames): 100% detection, quality coverage 100% / 97% (left / right), median shoe width 16.4 / 8.2 px, 2D initial-contact median +3.71° / +34.06°, exploratory 3D initial-contact median −3.09° / +48.13°. Video 2 (74 frames): 100% detection, quality coverage 100% / 97%, median shoe width 15.2 / 7.6 px, 2D initial-contact median +0.23° / +30.30°, exploratory 3D initial-contact median −14.75° / +40.30°. Its 3D angle was very noisy at lab distance (SD 23.0–40.8°) and needs closer-range + Vicon/Bertec validation.</li>
         <li><strong>Limitation:</strong> no big/small-toe separation, so frontal-plane output is a heel-to-foot-index proxy only.</li>
         <li><strong>Quality gate:</strong> low visibility or a shoe under 100 px is flagged; do not trust those angles.</li>
         <li><strong>Side view:</strong> inversion is suppressed completely; timing and dorsiflexion proxy are shown instead.</li>
@@ -274,8 +274,13 @@
    IMPORTANT: MediaPipe has heel + one foot-index point per foot, but no
    big/small-toe separation. The frontal value below is therefore an
    unvalidated heel-to-foot-index PROXY for preview/research only.
-   The offline RTMPose WholeBody pipeline remains the measurement path,
-   and no output is clinically valid until paired Vicon/Bertec validation. */
+   The offline RTMPose WholeBody (--adapter rtmpose_wholebody) and
+   RTMW3D (--adapter rtmw3d, wired via rtmlib community ONNX)
+   pipelines are the measurement candidates; RTMW3D was tested on
+   Video 1 and Video 2 (100% detection, 100%/97% left/right quality
+   coverage, shoe width about 8-16 px) and its exploratory 3D angle
+   was very noisy at lab distance. No output is clinically valid
+   until paired Vicon/Bertec validation. */
 
 if(!CanvasRenderingContext2D.prototype.roundRect){
   CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){
@@ -367,11 +372,11 @@ const MODELS = {
     banner:"MediaPipe runs live in this browser for preview/timing. It does not separate big toe from small toe, so the frontal-plane value is an <strong>unvalidated proxy</strong>, not a clinical inversion measurement.",
     status:"<strong>✅ Runs live now.</strong> 33 landmarks, heel + one foot-index per foot, no big/small-toe separation. Use for preview, timing, framing and shoe-width guidance — not measurement."},
   rtmpose:{tag:"🟣 MediaPipe preview · RTMPose offline", live:"MediaPipe preview only; RTMPose WholeBody offline on recorded video",
-    banner:"<strong>RTMPose WholeBody is the measurement model and runs offline</strong> on the recorded video. The live overlay on this phone is still MediaPipe preview only — RTMPose is <strong>not</strong> running in this browser. In-browser RTMW WholeBody ONNX files are ~129–229 MB before a person detector, and iOS Safari has no WebGPU path in ONNX Runtime Web, so live phone-browser RTMPose is not reliable today.",
-    status:"<strong>🖥️ Offline measurement workflow.</strong> 133 whole-body keypoints including heel, big toe and small toe. Record here, save the video, then run RTMPose on a computer with the command below. Live overlay remains MediaPipe preview and is labelled as such."},
+    banner:"<strong>RTMPose WholeBody is an offline 2D measurement candidate and runs offline</strong> on the recorded video (RTMW3D is the other offline candidate, wired via rtmlib community ONNX). The live overlay on this phone is still MediaPipe Pose preview only — RTMPose WholeBody is <strong>not</strong> running in this browser. In-browser RTMW WholeBody ONNX files are ~129–229 MB before a person detector, and iOS Safari has no WebGPU path in ONNX Runtime Web, so live phone-browser RTMPose WholeBody is not reliable today.",
+    status:"<strong>🖥️ Offline measurement workflow.</strong> 133 whole-body keypoints including heel, big toe and small toe. Record here, save the video, then run RTMPose WholeBody on a computer with the <strong>--adapter rtmpose_wholebody</strong> command below (or select RTMW3D for the <strong>--adapter rtmw3d</strong> workflow). Live overlay remains MediaPipe Pose preview and is labelled as such."},
   rtmw3d:{tag:"🟣 MediaPipe preview · RTMW3D offline", live:"MediaPipe preview only; RTMW3D runs offline on the recorded video",
-    banner:"<strong>RTMW3D (Approach B monocular 3D) is wired and runs offline</strong> on recorded video via rtmlib ONNX — it is not running live in this browser (~369 MB, CPU-only). The live overlay is MediaPipe preview only; use the export flow below for RTMW3D.",
-    status:"<strong>🖥️ Wired, offline.</strong> RTMW3D ran on Video 1 + Video 2: 100% detection, 97–100% quality coverage, but its exploratory 3D angle was very noisy at lab distance (SD 23–41°) and is unvalidated against Vicon/Bertec. Record/upload here, then process offline with the command below."}
+    banner:"<strong>RTMW3D (Approach B monocular 3D) is wired and runs offline</strong> on recorded video via rtmlib community ONNX — it is not running live in this browser (~369 MB, CPU-only). The live overlay is MediaPipe Pose preview only; use the export flow below for RTMW3D (<strong>--adapter rtmw3d</strong>).",
+    status:"<strong>🖥️ Wired, offline.</strong> RTMW3D was tested on Video 1 (300 frames) and Video 2 (74 frames): 100% detection in both, quality coverage 100% / 97% (left / right) in both, median shoe width 16.4 / 8.2 px in Video 1 and 15.2 / 7.6 px in Video 2, 2D initial-contact medians +3.71° / +34.06° (Video 1) and +0.23° / +30.30° (Video 2), exploratory 3D initial-contact medians −3.09° / +48.13° (Video 1) and −14.75° / +40.30° (Video 2). Its exploratory 3D angle was very noisy at lab distance (SD 23.0–40.8°) and is unvalidated against Vicon/Bertec. Record/upload here, then process offline with the <strong>--adapter rtmw3d</strong> command below."}
 };
 function offlineCommandText(){
   const view=currentView();
@@ -391,6 +396,9 @@ function refreshModel(){
   els.modelStatus.innerHTML=m.status;
   els.offlineFlow.classList.toggle("hidden", state.model==="mediapipe");
   els.offlineCommand.textContent=offlineCommandText();
+  els.copyCommand.textContent = state.model==="rtmw3d"
+    ? "📋 Copy offline RTMW3D command (--adapter rtmw3d)"
+    : "📋 Copy offline RTMPose WholeBody command (--adapter rtmpose_wholebody)";
 }
 function refreshSetup(){
   const multi = state.mode==="multi";
@@ -438,11 +446,13 @@ els.multiBtn.addEventListener("click",()=>{state.mode="multi";refreshSetup();});
   el.addEventListener("change",refreshSetup));
 els.model.addEventListener("change",()=>{state.model=els.model.value;refreshSetup();
   setStatus(state.model==="mediapipe" ? "MediaPipe selected: live browser model."
-    : state.model==="rtmpose" ? "RTMPose selected: record here, process the saved video offline. Live overlay is MediaPipe preview only."
-    : "RTMW3D selected: wired offline on recorded video. Live overlay is MediaPipe preview only.");});
+    : state.model==="rtmpose" ? "RTMPose WholeBody selected: record here, process the saved video offline (--adapter rtmpose_wholebody; RTMW3D is the other offline option). Live overlay is MediaPipe Pose preview only."
+    : "RTMW3D selected: wired offline via rtmlib community ONNX on recorded video (--adapter rtmw3d). Live overlay is MediaPipe Pose preview only.");});
 els.copyCommand.addEventListener("click",async()=>{
   try{await navigator.clipboard.writeText(offlineCommandText());
-    setStatus("📋 Offline RTMPose command copied.");}
+    setStatus(state.model==="rtmw3d"
+      ? "📋 Offline RTMW3D command copied (--adapter rtmw3d)."
+      : "📋 Offline RTMPose WholeBody command copied (--adapter rtmpose_wholebody).");}
   catch(e){setStatus("Copy failed — long-press the command text to copy it manually.");}
 });
 
@@ -1031,7 +1041,7 @@ function buildSummary(durationS){
   }
   return {
     research_only:true,
-    warning:"Live values are MediaPipe proxy only; no big/small-toe separation. RTMPose and RTMW3D run offline on the recorded video. Not a clinical inversion measurement. Validate against Vicon/Bertec on the same strides.",
+    warning:"Live values are MediaPipe Pose proxy only; no big/small-toe separation. RTMPose WholeBody (--adapter rtmpose_wholebody) and RTMW3D (--adapter rtmw3d, wired offline via rtmlib community ONNX) run offline on the recorded video; RTMW3D exploratory 3D angle was very noisy at lab distance in Video 1 and Video 2. Not a clinical inversion measurement. Validate against Vicon/Bertec on the same strides.",
     started_at:state.boutStartedAt?.toISOString()||null,
     duration_s:+durationS.toFixed(2),bout_type:els.boutType.value,
     session_code:els.sessionCode.value.trim()||null,
@@ -1042,10 +1052,18 @@ function buildSummary(durationS){
       mime_type:state.uploadedFile.type||null,
       duration_s:Number.isFinite(els.video.duration)?+els.video.duration.toFixed(2):null,
       processed_in_browser_model:"MediaPipe Pose Landmarker Lite",
-      offline_rtmpose_command:state.model==="rtmpose"?offlineCommandText():null
+      offline_command:state.model==="mediapipe"?null:offlineCommandText(),
+      offline_rtmpose_command:state.model==="rtmpose"?offlineCommandText():null,
+      offline_rtmw3d_command:state.model==="rtmw3d"?offlineCommandText():null
     }:null,
+    offline_command:state.model==="mediapipe"?null:offlineCommandText(),
+    offline_model_status:state.model==="rtmw3d"
+      ? "RTMW3D wired offline via rtmlib community ONNX (--adapter rtmw3d); tested on Video 1 and Video 2 (100% detection, 100%/97% left/right quality coverage, median shoe width 16.4/8.2 px and 15.2/7.6 px); exploratory 3D angle very noisy at lab distance (SD 23.0-40.8 deg), unvalidated against Vicon/Bertec"
+      : state.model==="rtmpose"
+        ? "RTMPose WholeBody offline on recorded video (--adapter rtmpose_wholebody); unvalidated against Vicon/Bertec"
+        : "MediaPipe Pose live browser preview only; RTMPose WholeBody (--adapter rtmpose_wholebody) and RTMW3D (--adapter rtmw3d) run offline on recorded video",
     live_preview_model:"MediaPipe Pose Landmarker Lite (browser)",
-    measurement_model:state.model==="rtmpose"?"RTMPose WholeBody (offline, on recorded video)":state.model==="rtmw3d"?"RTMW3D (offline, on recorded video)":"none — MediaPipe proxy only",
+    measurement_model:state.model==="rtmpose"?"RTMPose WholeBody (offline, on recorded video)":state.model==="rtmw3d"?"RTMW3D (wired offline via rtmlib community ONNX, on recorded video; exploratory 3D angle very noisy at lab distance, unvalidated)":"none — MediaPipe Pose proxy only (RTMPose WholeBody and RTMW3D run offline on recorded video)",
     metric:side?"dorsiflexion_proxy_deg":"frontal_proxy_deg",
     inversion_reported:!side,
     side_view_rule:side?"Side view must never report inversion; timing/dorsiflexion only.":null,
@@ -1089,8 +1107,15 @@ function reportText(summary){
       `  Good-quality fraction: ${s.good_quality_fraction}`,
       `  Initial-contact estimates: ${s.initial_contact_estimates}`,"");
   }
-  lines.push("Next step: run the saved video through the offline RTMPose pipeline",
-    "and validate against Vicon/Bertec on the same strides before trusting angles.");
+  lines.push(summary.selected_model==="rtmw3d"
+      ? "Next step: run the saved video through the offline RTMW3D pipeline (--adapter rtmw3d, wired via rtmlib community ONNX)"
+      : summary.selected_model==="rtmpose"
+        ? "Next step: run the saved video through the offline RTMPose WholeBody pipeline (--adapter rtmpose_wholebody)"
+        : "Next step: run the saved video through the offline RTMPose WholeBody pipeline (--adapter rtmpose_wholebody) or the offline RTMW3D pipeline (--adapter rtmw3d, wired via rtmlib community ONNX)",
+    "and validate against Vicon/Bertec on the same strides before trusting angles.",
+    "RTMW3D was tested on Video 1 and Video 2 (100% detection, 100%/97% left/right quality coverage,",
+    "median shoe width 16.4/8.2 px in Video 1 and 15.2/7.6 px in Video 2); its exploratory 3D angle",
+    "was very noisy at lab distance (SD 23.0-40.8 deg) and is unvalidated.");
   return lines.join("\n")+"\n";
 }
 function addDownload(blob,filename,label,auto=true){

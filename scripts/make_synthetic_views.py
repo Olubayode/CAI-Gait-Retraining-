@@ -534,6 +534,10 @@ def update_results_readme(rows: list[dict], results: Path) -> None:
    - Landmark noise (1.5 px) added.
 4. **Measure:**
    - The production geometry/quality pipeline was run per view.
+   - No pose model is run in this section: RTMPose, MediaPipe
+     and RTMW3D results are the real-video results in §1–§6
+     above, and this synthetic section tests the geometry and
+     camera position only.
 
 ### 8.2 🎬 Synthetic video library (all five positions)
 
@@ -611,6 +615,9 @@ def update_results_readme(rows: list[dict], results: Path) -> None:
   - Synthetic validation of geometry and view sensitivity only.
 - **What this does not validate:**
   - It does **not** validate pose models against real anatomy.
+  - None of the three pose models (RTMPose, MediaPipe or
+    RTMW3D) is run here, so nothing in this section ranks or
+    clears any of them; their results are in §1–§6.
 - **By view:**
   - **Rear and front (frontal-plane) views:**
     - Recover the known angle best.

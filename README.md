@@ -24,10 +24,10 @@
 
 ---
 
-## 🎬 See it move — real lab footage, two models
+## 🎬 See it move — real lab footage, three models
 
-**Summary first:** both models find and follow the person in the real
-rear-view lab videos below. The angle itself is not yet validated —
+**Summary first:** all three models find and follow the person in the
+real rear-view lab videos below. The angle itself is not yet validated —
 see Key results below.
 
 ### How to read every panel
@@ -41,10 +41,48 @@ Every panel is a live three-way view:
 3. **Live frontal-plane angle graph**
    - With a moving cursor
 
-|  | **RTMPose WholeBody** | **MediaPipe Pose** |
-|---|---|---|
-| **Video 1**<br>rear view · 20 s lab bout | ![Video 1 RTMPose side by side](examples/video1_rtmpose_side_by_side.gif) | ![Video 1 MediaPipe side by side](examples/video1_mediapipe_side_by_side.gif) |
-| **Video 2**<br>rear view · ~2.5 s clip | ![Video 2 RTMPose side by side](examples/video2_rtmpose_side_by_side.gif) | ![Video 2 MediaPipe side by side](examples/video2_mediapipe_side_by_side.gif) |
+*GIF previews play inline below; click any preview for the full MP4.
+The panels are stacked and labelled so they stay readable on a phone.*
+
+#### Video 1 — rear view · 20 s lab bout
+
+**RTMPose WholeBody**
+
+[![Video 1 RTMPose side by side](examples/video1_rtmpose_side_by_side.gif)](examples/video1_rtmpose_side_by_side.mp4)
+
+[▶ Watch Video 1 RTMPose WholeBody side-by-side MP4](examples/video1_rtmpose_side_by_side.mp4)
+
+**RTMW3D (monocular 3D)**
+
+[![Video 1 RTMW3D side by side](examples/video1_rtmw3d_side_by_side.gif)](examples/video1_rtmw3d_side_by_side.mp4)
+
+[▶ Watch Video 1 RTMW3D side-by-side MP4](examples/video1_rtmw3d_side_by_side.mp4)
+
+**MediaPipe Pose**
+
+[![Video 1 MediaPipe side by side](examples/video1_mediapipe_side_by_side.gif)](examples/video1_mediapipe_side_by_side.mp4)
+
+[▶ Watch Video 1 MediaPipe Pose side-by-side MP4](examples/video1_mediapipe_side_by_side.mp4)
+
+#### Video 2 — rear view · ~2.5 s clip
+
+**RTMPose WholeBody**
+
+[![Video 2 RTMPose side by side](examples/video2_rtmpose_side_by_side.gif)](examples/video2_rtmpose_side_by_side.mp4)
+
+[▶ Watch Video 2 RTMPose WholeBody side-by-side MP4](examples/video2_rtmpose_side_by_side.mp4)
+
+**RTMW3D (monocular 3D)**
+
+[![Video 2 RTMW3D side by side](examples/video2_rtmw3d_side_by_side.gif)](examples/video2_rtmw3d_side_by_side.mp4)
+
+[▶ Watch Video 2 RTMW3D side-by-side MP4](examples/video2_rtmw3d_side_by_side.mp4)
+
+**MediaPipe Pose**
+
+[![Video 2 MediaPipe side by side](examples/video2_mediapipe_side_by_side.gif)](examples/video2_mediapipe_side_by_side.mp4)
+
+[▶ Watch Video 2 MediaPipe Pose side-by-side MP4](examples/video2_mediapipe_side_by_side.mp4)
 
 ### The two videos, in brief
 
@@ -84,10 +122,19 @@ Every panel is a live three-way view:
 
 ### Real lab videos (both rear view)
 
-| Video | Original clip | RTMPose side-by-side | MediaPipe side-by-side |
-|---|---|---|---|
-| **Video 1** — rear view, 20 s lab bout (across the room) | [![Video 1 original clip preview](examples/lab_video1_walking_88-108s.gif)](examples/lab_video1_walking_88-108s.mp4)<br>[▶ MP4](examples/lab_video1_walking_88-108s.mp4) | [▶ MP4](examples/video1_rtmpose_side_by_side.mp4) · [GIF](examples/video1_rtmpose_side_by_side.gif) | [▶ MP4](examples/video1_mediapipe_side_by_side.mp4) · [GIF](examples/video1_mediapipe_side_by_side.gif) |
-| **Video 2** — rear view, short ~2.5 s clip (behind the treadmill) | [![Video 2 original clip preview](examples/video2_rear_short_clip.gif)](examples/video2_rear_short_clip.mp4)<br>[▶ MP4](examples/video2_rear_short_clip.mp4) | [▶ MP4](examples/video2_rtmpose_side_by_side.mp4) · [GIF](examples/video2_rtmpose_side_by_side.gif) | [▶ MP4](examples/video2_mediapipe_side_by_side.mp4) · [GIF](examples/video2_mediapipe_side_by_side.gif) |
+#### Video 1 — rear view, 20 s lab bout (across the room)
+
+- **Original clip:** [![Video 1 original clip preview](examples/lab_video1_walking_88-108s.gif)](examples/lab_video1_walking_88-108s.mp4)<br>[▶ MP4](examples/lab_video1_walking_88-108s.mp4)
+- **RTMPose side-by-side:** [▶ MP4](examples/video1_rtmpose_side_by_side.mp4) · [GIF](examples/video1_rtmpose_side_by_side.gif)
+- **RTMW3D side-by-side:** [▶ MP4](examples/video1_rtmw3d_side_by_side.mp4) · [GIF](examples/video1_rtmw3d_side_by_side.gif)
+- **MediaPipe side-by-side:** [▶ MP4](examples/video1_mediapipe_side_by_side.mp4) · [GIF](examples/video1_mediapipe_side_by_side.gif)
+
+#### Video 2 — rear view, short ~2.5 s clip (behind the treadmill)
+
+- **Original clip:** [![Video 2 original clip preview](examples/video2_rear_short_clip.gif)](examples/video2_rear_short_clip.mp4)<br>[▶ MP4](examples/video2_rear_short_clip.mp4)
+- **RTMPose side-by-side:** [▶ MP4](examples/video2_rtmpose_side_by_side.mp4) · [GIF](examples/video2_rtmpose_side_by_side.gif)
+- **RTMW3D side-by-side:** [▶ MP4](examples/video2_rtmw3d_side_by_side.mp4) · [GIF](examples/video2_rtmw3d_side_by_side.gif)
+- **MediaPipe side-by-side:** [▶ MP4](examples/video2_mediapipe_side_by_side.mp4) · [GIF](examples/video2_mediapipe_side_by_side.gif)
 
 ### Synthetic camera-position videos (known ground truth)
 
@@ -118,10 +165,13 @@ Every panel is a live three-way view:
 
 | Finding | Result |
 |---|---|
-| Detection | Both models track the participant in **100%** of sampled frames (Video 1: 300/300, Video 2: 74/74) |
+| Detection | All three models (RTMPose WholeBody, RTMW3D and MediaPipe Pose) track the participant in **100%** of sampled frames (Video 1: 300/300, Video 2: 74/74) |
 | RTMPose quality coverage | **100%** both sides, both videos |
+| RTMW3D quality coverage — Video 1 | **100% / 97%** (left / right); median shoe width 16.4 / 8.2 px (left / right); angle at initial contact +3.7° / +34.1° (left / right) |
+| RTMW3D quality coverage — Video 2 | **100% / 97%** (left / right); median shoe width 15.2 / 7.6 px (left / right); angle at initial contact +0.2° / +30.3° (left / right) |
+| RTMW3D 3D angle | Exploratory and **very noisy at lab distance (SD 23–41°)** — not yet usable or validated; a closer view and paired Vicon/Bertec validation are needed |
 | MediaPipe angle coverage | **0%** by design — no big/small-toe separation, so the quality gate correctly refuses an angle |
-| Limiting factor | Shoe spans only ~5–13 px at lab distance → angle is noise-dominated; closer phone view required (target ≥100 px shoe width) |
+| Limiting factor | Shoe spans only ~5–16 px at lab distance (RTMW3D median shoe width up to 16.4 px) → angle is noise-dominated; closer phone view required (target ≥100 px shoe width) |
 | Synthetic recovery | 1 px landmark noise ≈ 4.1° MAE at 16 px shoe width, but only **0.59° at 120 px** |
 | Tests | 54 automated tests passing (geometry sign/mirroring, events, MDC, quality, views) |
 
@@ -144,26 +194,35 @@ Every panel is a live three-way view:
 
 - **Video 1:** 20 s, rear-view lab video
 - **Video 2:** ~2.5 s, rear-view lab video
-- **Each was run through:** RTMPose and MediaPipe
+- **Each was run through:** RTMPose WholeBody, RTMW3D and MediaPipe Pose
 
 **What worked**
 
-- **Finding the person:** both models **find and follow the person in
-  100% of frames**
+- **Finding the person:** all three models **find and follow the
+  person in 100% of frames**
 - **Timing:** the step rhythm / timing is clearly tracked
 
 **What limits the angle**
 
-- **Shoe size on screen:** only ~6–13 px wide at this distance
+- **Shoe size on screen:** only ~6–16 px wide at this distance
+  (RTMW3D median shoe width 16.4 / 8.2 px on Video 1 and
+  15.2 / 7.6 px on Video 2, left / right)
   - **Target:** ≥100 px
 - **Result:** the foot-roll angle is noise-dominated
-  - **Example:** the right foot's apparent +32–40° is a few pixels of
+  - **Example:** the right foot's apparent +30–40° is a few pixels of
     landmark error, not anatomy
 
-**Why the two models score differently**
+**Why the three models score differently**
 
 - **RTMPose — 100% quality-gate pass**
   - Because it separates big / small toe
+- **RTMW3D — 100% / 97% quality-gate pass (left / right, both videos)**
+  - Because it also separates big / small toe, and adds inferred
+    depth (monocular 3D)
+  - **Video 1:** angle at initial contact +3.7° / +34.1° (left / right)
+  - **Video 2:** angle at initial contact +0.2° / +30.3° (left / right)
+  - **But:** its exploratory 3D angle is very noisy at lab distance
+    (SD 23–41°), so it is not yet usable or validated
 - **MediaPipe — 0% by design**
   - Because it cannot separate big / small toe
   - So it is a detection / timing baseline only
@@ -254,6 +313,12 @@ Every panel is a live three-way view:
 | C | 2 cameras | Calibrated multi-view triangulation | Parallel candidate / fallback |
 | Baseline | 1 camera | MediaPipe Pose | Baseline / mobile candidate |
 | Reference | 11-camera Vicon + Bertec treadmill + MotionMonitor | Marker-based | Validation ground truth |
+
+- **Current status of the three models:** RTMPose WholeBody (A),
+  RTMW3D (B) and MediaPipe Pose (baseline) have all been wired in
+  and run offline on Video 1 and Video 2; RTMW3D's exploratory 3D
+  angle is very noisy at lab distance (SD 23–41°) and, like the
+  others, is not yet validated against the laboratory reference.
 
 ### Objective
 
@@ -652,8 +717,10 @@ python -m unittest discover -s tests -v  # run tests
     needs closer-range + Vicon/Bertec validation.
 - **Honest limitation:** live MediaPipe has no big/small-toe separation,
   so the frontal value is an **unvalidated proxy for preview/timing only**.
-  Measurement-grade analysis still uses the offline RTMPose pipeline and
-  paired Vicon/Bertec validation.
+  Measurement-grade analysis still uses the offline RTMPose pipeline
+  (with RTMW3D as the exploratory monocular-3D candidate, whose 3D
+  angle is very noisy at lab distance, SD 23–41°) and paired
+  Vicon/Bertec validation.
 - **Full instructions:** [app/README.md](app/README.md)
 
 ### GitHub Pages (one-time setup by the repo owner)
@@ -678,7 +745,7 @@ python -m unittest discover -s tests -v  # run tests
      overlay and graph on the phone while the person walks, with
      automatic saving at the end of the bout. MediaPipe proxy only.
   2. **Offline computer pipeline:** record with the phone in the
-     selected position, then run RTMPose on a computer; `--display`
+     selected position, then run RTMPose or RTMW3D on a computer; `--display`
      shows the live side-by-side window while the computer processes
      the video, and outputs save automatically when processing ends.
 - **Final-product goal:** a validated phone application with
@@ -738,10 +805,14 @@ python scripts/make_report.py --outputs outputs --results results
   - Summary table
   - Side-by-side visuals
 - **[⬇️ Summary CSV](results/data/summary_stats.csv)**
-  - [Video 1 landmarks](results/data/video1_rtmpose_landmarks.csv)
-  - [Video 1 angles](results/data/video1_rtmpose_angles.csv)
-  - [Video 2 landmarks](results/data/video2_rtmpose_landmarks.csv)
-  - [Video 2 angles](results/data/video2_rtmpose_angles.csv)
+  - [Video 1 RTMPose landmarks](results/data/video1_rtmpose_landmarks.csv)
+  - [Video 1 RTMPose angles](results/data/video1_rtmpose_angles.csv)
+  - [Video 1 RTMW3D landmarks](results/data/video1_rtmw3d_landmarks.csv)
+  - [Video 1 RTMW3D angles](results/data/video1_rtmw3d_angles.csv)
+  - [Video 2 RTMPose landmarks](results/data/video2_rtmpose_landmarks.csv)
+  - [Video 2 RTMPose angles](results/data/video2_rtmpose_angles.csv)
+  - [Video 2 RTMW3D landmarks](results/data/video2_rtmw3d_landmarks.csv)
+  - [Video 2 RTMW3D angles](results/data/video2_rtmw3d_angles.csv)
   - [Synthetic views](results/data/synthetic_views.csv)
 - **Docs:**
   - [🏗️ Architecture](docs/ARCHITECTURE.md)
@@ -805,11 +876,14 @@ tests/      unit tests (geometry sign/mirroring, events, MDC, quality, manifest)
 ### Install and run
 
 ```bash
-pip install -e ".[pose]"       # RTMPose WholeBody
+pip install -e ".[pose]"       # RTMPose WholeBody + RTMW3D (rtmlib ONNX)
 pip install -e ".[mediapipe]"  # MediaPipe baseline (+ model bundle, see adapters.py)
 python scripts/run_pose_test.py --adapter rtmpose_wholebody \
     --video examples/lab_video1_walking_88-108s.mp4 --label video1 \
     --crop 170,0,500,460 --person-box 50,10,260,430 --out outputs/video1
+python scripts/run_pose_test.py --adapter rtmw3d \
+    --video examples/lab_video1_walking_88-108s.mp4 --label video1 \
+    --out outputs/video1_rtmw3d   # RTMW3D monocular 3D (Approach B, offline)
 python scripts/make_synthetic.py --out outputs/synthetic
 python scripts/make_report.py --outputs outputs --results results  # graphs+CSVs+report
 python scripts/make_side_by_side.py  # side-by-side videos + README GIFs (H.264)
@@ -817,11 +891,15 @@ python scripts/make_side_by_side.py  # side-by-side videos + README GIFs (H.264)
 
 ### First test on across-the-room lab footage (2026-12-27)
 
-- **Detection:** both models track the participant in 100% of sampled
-  frames after cropping
-- **Limiting factor:** the shoe spans only ~5-12 px
+- **Detection:** all three models (RTMPose WholeBody, RTMW3D and
+  MediaPipe Pose) track the participant in 100% of sampled frames
+  after cropping
+- **Limiting factor:** the shoe spans only ~5-16 px
   - So the frontal-plane angle proxy is dominated by landmark noise
     - SD 8-18° for RTMPose
+    - RTMW3D quality coverage 100% / 97% (left / right) on both
+      videos, but its exploratory 3D angle is very noisy
+      (SD 23–41°)
     - MediaPipe has no big/small-toe separation at all
 - **Needed:** a closer phone view
   - Synthetic recovery tests: 1 px landmark noise costs ~4° MAE at
@@ -833,6 +911,11 @@ python scripts/make_side_by_side.py  # side-by-side videos + README GIFs (H.264)
 ## Status
 
 - **Stage:** offline prototype with real pose adapters
+- **Models run so far:** RTMPose WholeBody, RTMW3D (monocular 3D,
+  Approach B) and MediaPipe Pose have all been run offline on
+  Video 1 and Video 2 (100% detection for all three; RTMW3D quality
+  coverage 100% / 97% left / right on both videos, with a very noisy
+  exploratory 3D angle, SD 23–41°, at lab distance)
 - **Validation:** against the laboratory reference has **not yet been
   performed**
 - **Proposed error gates** in `docs/VALIDATION_PLAN.md`:

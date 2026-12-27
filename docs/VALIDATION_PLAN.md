@@ -3,18 +3,27 @@
 > **Summary:** One laboratory session tests three phone-based approaches
 > on the same strides, against the laboratory reference.
 >
-> - **Approaches:** A (2D), B (monocular 3D), and C (calibrated multi-view).
+> - **Approaches:** A (RTMPose WholeBody, 2D), B (RTMW3D,
+>   monocular 3D, wired offline via rtmlib community ONNX), and
+>   C (calibrated multi-view, still a stub), with MediaPipe Pose
+>   as the detection / timing baseline.
 > - **Reference:** Vicon + Bertec + MotionMonitor.
 > - **Decision:** the approach is selected on measurement criteria,
 >   not on generic pose-estimation accuracy.
 
 > **Status — read this first**
 >
-> - **No validation results exist yet.**
-> - Everything numeric in this document is a **proposed** engineering gate
->   or a labelled hypothetical.
-> - Nothing numeric here is a published clinical standard.
-> - Nothing numeric here is a measured result.
+> - **No paired validation results exist yet** — nothing here has
+>   been compared against Vicon/Bertec/MotionMonitor on the same
+>   strides.
+> - The proposed engineering gates and the labelled hypothetical
+>   below are not measured results and are not published clinical
+>   standards.
+> - The one set of measured numbers in this document is the
+>   preliminary Video 1 / Video 2 detection-and-plumbing test of
+>   MediaPipe Pose, RTMPose WholeBody, and RTMW3D. Those numbers
+>   describe detection, coverage, shoe width, and unvalidated
+>   angle proxies at lab distance — not accuracy.
 
 ---
 
@@ -27,10 +36,37 @@
 
 | Approach | Capture | Analysis |
 |---|---|---|
-| A | 1 camera | Conventional 2D pose (RTMPose WholeBody) |
-| B | 1 camera | RTMW3D monocular 3D (wired offline; first Video 1/2 runs done, accuracy unvalidated) |
-| C | 2 cameras | Calibrated multi-view reconstruction |
+| A | 1 camera | Conventional 2D pose (RTMPose WholeBody, wired offline) |
+| B | 1 camera | RTMW3D monocular 3D (wired offline via rtmlib community ONNX; first Video 1 and Video 2 runs done, 3D angle very noisy at lab distance, accuracy unvalidated) |
+| C | 2 cameras | Calibrated multi-view reconstruction (stub — not integrated yet) |
+| Baseline | 1 camera | MediaPipe Pose (detection / timing baseline, not an angle source) |
 | Reference | 11-camera Vicon + Bertec + MotionMonitor | Marker-based whole-shoe-relative-to-shank angle; force-defined initial contact |
+
+**Preliminary plumbing test already done (not validation):**
+MediaPipe Pose, RTMPose WholeBody, and RTMW3D were each run
+offline on Video 1 (20 s rear-view segment, 300 sampled frames)
+and Video 2 (about 2.5 s rear-view clip, 74 frames). All three
+models detected the participant in 100% of sampled frames in
+both videos. RTMW3D — wired offline via rtmlib community ONNX
+(~369 MB, CPU; run with `--adapter rtmw3d`) — gave, left / right:
+
+| Video | Detection | Quality coverage | Median shoe width | 2D initial-contact median | Exploratory 3D initial-contact median | 3D angle SD |
+|---|---|---|---|---|---|---|
+| **Video 1** (300 frames) | 100% | 100% / 97% | 16.4 / 8.2 px | +3.71° / +34.06° | −3.09° / +48.13° | 23.0° / 39.5° |
+| **Video 2** (74 frames) | 100% | 100% / 97% | 15.2 / 7.6 px | +0.23° / +30.30° | −14.75° / +40.30° | 30.5° / 40.8° |
+
+In plain language: RTMW3D detection and tracking plumbing works,
+but at a median shoe width of only about 8–16 px its exploratory
+3D angle was very noisy (SD 23.0–40.8°) and the right-foot
+initial-contact medians were implausibly large, exactly as for
+RTMPose WholeBody at the same distance. MediaPipe Pose quality
+coverage was 0% / 0% by design (derived small toe gated out).
+None of this ranks the models: that requires a closer view
+(shoe ≳100 px) and paired Vicon/Bertec ground truth on the
+same strides, which is what the session below is for. In the
+phone web app the selector status matches this: MediaPipe Pose
+runs live in the browser, while RTMPose WholeBody and RTMW3D
+are offline workflows on recorded video.
 
 **Why record two views, when the product goal is one phone?**
 
@@ -62,7 +98,11 @@
    - Including real-time potential
 
 > **Model selection uses these criteria**
-> — not generic pose-estimation accuracy.
+> — not generic pose-estimation accuracy. It applies to every
+> candidate: Approach A (RTMPose WholeBody), Approach B
+> (RTMW3D, wired offline via rtmlib community ONNX), Approach C
+> (calibrated multi-view, currently a stub), and the MediaPipe
+> Pose baseline for detection / timing.
 
 ---
 
@@ -96,9 +136,9 @@
 <summary><strong>Hypothetical illustration only (not results)</strong></summary>
 
 - **If the reference read:** 8.2°
-- **A 2D estimate of:** 5.4° (error 2.8°)
-- **A 3D estimate of:** 7.8° (error 0.4°)
-- **Then:** that pattern would favour 3D.
+- **An RTMPose WholeBody 2D estimate (Approach A) of:** 5.4° (error 2.8°)
+- **An RTMW3D monocular 3D estimate (Approach B) of:** 7.8° (error 0.4°)
+- **Then:** that pattern would favour RTMW3D monocular 3D.
 - **But:** whether that happens is exactly what the study tests.
 
 </details>
@@ -223,9 +263,13 @@
 
 - Marker straps and white wraps will not be present in ordinary
   clinic use, and neither will the standardized laboratory shoe.
-- The model must not secretly learn the white straps or reflective
-  markers in laboratory videos, because it could then look accurate
-  in validation and fail in the clinic.
+- No model — MediaPipe Pose, RTMPose WholeBody, or RTMW3D — must
+  secretly learn the white straps or reflective markers in
+  laboratory videos, because it could then look accurate in
+  validation and fail in the clinic. RTMW3D in particular is
+  currently only tested at lab distance, where its 3D angle was
+  very noisy, so its closer-range, marker-free behaviour is
+  entirely unproven.
 - Laboratory appearance also differs in other ways — for example a
   black shoe against a black treadmill belt gives low visual
   contrast for heel/toe tracking — so robustness must be demonstrated
@@ -245,7 +289,9 @@
 
 ## Release gates
 
-> **Outputs remain research-only** until all of these pass:
+> **Outputs remain research-only** — including the RTMW3D
+> exploratory 3D angle, which was very noisy in Video 1 and
+> Video 2 — until all of these pass:
 >
 > - Agreement gates
 > - Repeatability gates

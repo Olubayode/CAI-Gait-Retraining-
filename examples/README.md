@@ -53,6 +53,10 @@ pip install -e ".[pose]"
 python scripts/run_pose_test.py --adapter rtmpose_wholebody \
     --video examples/lab_video1_walking_88-108s.mp4 --label video1 \
     --crop 170,0,500,460 --person-box 50,10,260,430 --out outputs/video1
+# RTMW3D monocular 3D (Approach B, offline):
+python scripts/run_pose_test.py --adapter rtmw3d \
+    --video examples/lab_video1_walking_88-108s.mp4 --label video1 \
+    --out outputs/video1_rtmw3d
 ```
 
 ---
@@ -61,10 +65,23 @@ python scripts/run_pose_test.py --adapter rtmpose_wholebody \
 
 ### Real lab videos (both rear view)
 
-| Video | Original clip | RTMPose side-by-side | MediaPipe side-by-side |
-|---|---|---|---|
-| **Video 1** — rear view, 20 s lab bout (across the room) | [![Video 1 original clip preview](lab_video1_walking_88-108s.gif)](lab_video1_walking_88-108s.mp4)<br>[▶ MP4](lab_video1_walking_88-108s.mp4) | [▶ MP4](video1_rtmpose_side_by_side.mp4) · [GIF](video1_rtmpose_side_by_side.gif) | [▶ MP4](video1_mediapipe_side_by_side.mp4) · [GIF](video1_mediapipe_side_by_side.gif) |
-| **Video 2** — rear view, short ~2.5 s clip (behind the treadmill) | [![Video 2 original clip preview](video2_rear_short_clip.gif)](video2_rear_short_clip.mp4)<br>[▶ MP4](video2_rear_short_clip.mp4) | [▶ MP4](video2_rtmpose_side_by_side.mp4) · [GIF](video2_rtmpose_side_by_side.gif) | [▶ MP4](video2_mediapipe_side_by_side.mp4) · [GIF](video2_mediapipe_side_by_side.gif) |
+*Stacked and labelled so the library stays readable on a phone.
+Each real lab video has side-by-sides for all three models:
+RTMPose WholeBody, RTMW3D (monocular 3D) and MediaPipe Pose.*
+
+#### Video 1 — rear view, 20 s lab bout (across the room)
+
+- **Original clip:** [![Video 1 original clip preview](lab_video1_walking_88-108s.gif)](lab_video1_walking_88-108s.mp4)<br>[▶ MP4](lab_video1_walking_88-108s.mp4)
+- **RTMPose side-by-side:** [▶ MP4](video1_rtmpose_side_by_side.mp4) · [GIF](video1_rtmpose_side_by_side.gif)
+- **RTMW3D side-by-side:** [![Video 1 RTMW3D side by side](video1_rtmw3d_side_by_side.gif)](video1_rtmw3d_side_by_side.mp4)<br>[▶ MP4](video1_rtmw3d_side_by_side.mp4) · [GIF](video1_rtmw3d_side_by_side.gif)
+- **MediaPipe side-by-side:** [▶ MP4](video1_mediapipe_side_by_side.mp4) · [GIF](video1_mediapipe_side_by_side.gif)
+
+#### Video 2 — rear view, short ~2.5 s clip (behind the treadmill)
+
+- **Original clip:** [![Video 2 original clip preview](video2_rear_short_clip.gif)](video2_rear_short_clip.mp4)<br>[▶ MP4](video2_rear_short_clip.mp4)
+- **RTMPose side-by-side:** [▶ MP4](video2_rtmpose_side_by_side.mp4) · [GIF](video2_rtmpose_side_by_side.gif)
+- **RTMW3D side-by-side:** [![Video 2 RTMW3D side by side](video2_rtmw3d_side_by_side.gif)](video2_rtmw3d_side_by_side.mp4)<br>[▶ MP4](video2_rtmw3d_side_by_side.mp4) · [GIF](video2_rtmw3d_side_by_side.gif)
+- **MediaPipe side-by-side:** [▶ MP4](video2_mediapipe_side_by_side.mp4) · [GIF](video2_mediapipe_side_by_side.gif)
 
 #### Notes on each video
 
@@ -74,6 +91,16 @@ python scripts/run_pose_test.py --adapter rtmpose_wholebody \
   - **Frames:** 74 frames, cropped to the participant
   - **Initial contacts:** only ~2-3 per side
     - So angle summaries are illustrative only
+- **RTMW3D side-by-sides** — monocular 3D candidate (Approach B),
+  run offline on both videos
+  - **Video 1:** quality coverage 100% / 97% (left / right); median
+    shoe width 16.4 / 8.2 px; angle at initial contact
+    +3.7° / +34.1° (left / right)
+  - **Video 2:** quality coverage 100% / 97% (left / right); median
+    shoe width 15.2 / 7.6 px; angle at initial contact
+    +0.2° / +30.3° (left / right)
+  - **Caution:** its exploratory 3D angle is very noisy at lab
+    distance (SD 23–41°) and is not yet validated
 
 #### How to read each side-by-side
 
