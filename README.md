@@ -49,20 +49,20 @@ report: **[results page →](results/README.md)***
 
 | Video | Original clip | RTMPose side-by-side | MediaPipe side-by-side |
 |---|---|---|---|
-| **Video 1** — rear view, 20 s lab bout (across the room) | [▶ MP4](examples/lab_video1_walking_88-108s.mp4) | [▶ MP4](examples/video1_rtmpose_side_by_side.mp4) · [GIF](examples/video1_rtmpose_side_by_side.gif) | [▶ MP4](examples/video1_mediapipe_side_by_side.mp4) · [GIF](examples/video1_mediapipe_side_by_side.gif) |
-| **Video 2** — rear view, short ~2.5 s clip (behind the treadmill) | [▶ MP4](examples/video2_rear_short_clip.mp4) | [▶ MP4](examples/video2_rtmpose_side_by_side.mp4) · [GIF](examples/video2_rtmpose_side_by_side.gif) | [▶ MP4](examples/video2_mediapipe_side_by_side.mp4) · [GIF](examples/video2_mediapipe_side_by_side.gif) |
+| **Video 1** — rear view, 20 s lab bout (across the room) | [![Video 1 original clip preview](examples/lab_video1_walking_88-108s.gif)](examples/lab_video1_walking_88-108s.mp4)<br>[▶ MP4](examples/lab_video1_walking_88-108s.mp4) | [▶ MP4](examples/video1_rtmpose_side_by_side.mp4) · [GIF](examples/video1_rtmpose_side_by_side.gif) | [▶ MP4](examples/video1_mediapipe_side_by_side.mp4) · [GIF](examples/video1_mediapipe_side_by_side.gif) |
+| **Video 2** — rear view, short ~2.5 s clip (behind the treadmill) | [![Video 2 original clip preview](examples/video2_rear_short_clip.gif)](examples/video2_rear_short_clip.mp4)<br>[▶ MP4](examples/video2_rear_short_clip.mp4) | [▶ MP4](examples/video2_rtmpose_side_by_side.mp4) · [GIF](examples/video2_rtmpose_side_by_side.gif) | [▶ MP4](examples/video2_mediapipe_side_by_side.mp4) · [GIF](examples/video2_mediapipe_side_by_side.gif) |
 
 ### Synthetic camera-position videos (known ground truth)
 
-| Camera position | Side-by-side MP4 | Synthetic result |
+| Camera position | Preview (GIF — click for MP4) | Synthetic result |
 |---|---|---|
-| **Rear** | [▶ Watch](examples/synthetic_rear_side_by_side.mp4) | MAE 2.11° — measurement position |
-| **Front** | [▶ Watch](examples/synthetic_front_side_by_side.mp4) | MAE 1.68° — measurement position |
-| **Rear-oblique (right)** | [▶ Watch](examples/synthetic_rear-oblique-right_side_by_side.mp4) | MAE 5.50° → 3.89° corrected — usable with correction |
-| **Front-oblique (right)** | [▶ Watch](examples/synthetic_front-oblique-right_side_by_side.mp4) | MAE 13.06° → 9.45° corrected — needs care |
-| **Side (right)** | [▶ Watch](examples/synthetic_side-right_side_by_side.mp4) | 0% coverage, gate-rejected — timing/dorsiflexion only, never inversion |
+| **Rear** | [![Rear synthetic preview](examples/synthetic_rear_side_by_side.gif)](examples/synthetic_rear_side_by_side.mp4)<br>[▶ Watch MP4](examples/synthetic_rear_side_by_side.mp4) | MAE 2.11° — measurement position |
+| **Front** | [![Front synthetic preview](examples/synthetic_front_side_by_side.gif)](examples/synthetic_front_side_by_side.mp4)<br>[▶ Watch MP4](examples/synthetic_front_side_by_side.mp4) | MAE 1.68° — measurement position |
+| **Rear-oblique (right)** | [![Rear-oblique (right) synthetic preview](examples/synthetic_rear-oblique-right_side_by_side.gif)](examples/synthetic_rear-oblique-right_side_by_side.mp4)<br>[▶ Watch MP4](examples/synthetic_rear-oblique-right_side_by_side.mp4) | MAE 5.50° → 3.89° corrected — usable with correction |
+| **Front-oblique (right)** | [![Front-oblique (right) synthetic preview](examples/synthetic_front-oblique-right_side_by_side.gif)](examples/synthetic_front-oblique-right_side_by_side.mp4)<br>[▶ Watch MP4](examples/synthetic_front-oblique-right_side_by_side.mp4) | MAE 13.06° → 9.45° corrected — needs care |
+| **Side (right)** | [![Side (right) synthetic preview](examples/synthetic_side-right_side_by_side.gif)](examples/synthetic_side-right_side_by_side.mp4)<br>[▶ Watch MP4](examples/synthetic_side-right_side_by_side.mp4) | 0% coverage, gate-rejected — timing/dorsiflexion only, never inversion |
 
-Each synthetic side-by-side shows original synthetic walking | landmark/segment overlay | live graph of recovered angle vs known ground truth. Plain synthetic view clips are also available for [front](examples/synthetic_front_view.mp4) and [side](examples/synthetic_side-right_view.mp4). *Synthetic GIF versions are generated but pending upload — MP4s above are the current watchable versions.*
+Each synthetic side-by-side shows original synthetic walking | landmark/segment overlay | live graph of recovered angle vs known ground truth. Plain synthetic view clips are also available for [front](examples/synthetic_front_view.mp4) and [side](examples/synthetic_side-right_view.mp4). *GIF previews above play inline; click any preview for the full MP4. (Previews display once the GIF files are uploaded to the repo.)*
 
 ## 📈 Key results snapshot
 
