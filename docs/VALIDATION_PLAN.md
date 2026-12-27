@@ -28,7 +28,7 @@
 | Approach | Capture | Analysis |
 |---|---|---|
 | A | 1 camera | Conventional 2D pose (RTMPose WholeBody) |
-| B | 1 camera | Monocular 3D pose (RTMW3D candidate, verify first) |
+| B | 1 camera | RTMW3D monocular 3D (wired offline; first Video 1/2 runs done, accuracy unvalidated) |
 | C | 2 cameras | Calibrated multi-view reconstruction |
 | Reference | 11-camera Vicon + Bertec + MotionMonitor | Marker-based whole-shoe-relative-to-shank angle; force-defined initial contact |
 

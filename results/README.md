@@ -25,8 +25,9 @@
 
 - 🎬 **Detection works:**
   - Both real videos are **rear view**.
-  - Both models detect the person in **100% of frames**.
-  - Both models follow the stepping rhythm.
+  - All three models (RTMPose WholeBody, MediaPipe, RTMW3D)
+    detect the person in **100% of frames**.
+  - All three follow the stepping rhythm.
 
 - 👟 **Distance is the problem:**
   - At lab-video distance the shoe spans only **~5–13 px** (target ≥100 px).
@@ -54,8 +55,10 @@
 |---|---|---|---|---|
 | Video 2 (2.5 s rear) · RTMPose | 74 | 100% / 100% | 12.7 / 6.3 | 10.93 / 31.83 |
 | Video 2 (2.5 s rear) · MediaPipe | 74 | 0% / 0% | 2.6 / 2.2 | 29.93 / 71.51 |
+| Video 2 (2.5 s rear) · RTMW3D (monocular 3D) | 74 | 100% / 97% | 15.2 / 7.6 | 0.23 / 30.3 |
 | Video 1 (20 s rear) · RTMPose WholeBody | 300 | 100% / 100% | 12.3 / 7.2 | 9.4 / 39.81 |
 | Video 1 (20 s rear) · MediaPipe | 300 | 0% / 0% | 2.3 / 3.0 | -17.14 / 63.68 |
+| Video 1 (20 s rear) · RTMW3D (monocular 3D) | 300 | 100% / 97% | 16.4 / 8.2 | 3.71 / 34.05 |
 
 - **MediaPipe note:**
   - MediaPipe has no big/small-toe separation.
@@ -124,10 +127,10 @@
 
 ### 2.4 Real video library (both rear view)
 
-| Video | Original clip | RTMPose side-by-side | MediaPipe side-by-side |
-|---|---|---|---|
-| **Video 1** — rear view, 20 s lab bout (across the room) | [![Video 1 original clip preview](../examples/lab_video1_walking_88-108s.gif)](../examples/lab_video1_walking_88-108s.mp4)<br>[▶ MP4](../examples/lab_video1_walking_88-108s.mp4) | [▶ MP4](../examples/video1_rtmpose_side_by_side.mp4) · [GIF](../examples/video1_rtmpose_side_by_side.gif) | [▶ MP4](../examples/video1_mediapipe_side_by_side.mp4) · [GIF](../examples/video1_mediapipe_side_by_side.gif) |
-| **Video 2** — rear view, short ~2.5 s clip (behind the treadmill) | [![Video 2 original clip preview](../examples/video2_rear_short_clip.gif)](../examples/video2_rear_short_clip.mp4)<br>[▶ MP4](../examples/video2_rear_short_clip.mp4) | [▶ MP4](../examples/video2_rtmpose_side_by_side.mp4) · [GIF](../examples/video2_rtmpose_side_by_side.gif) | [▶ MP4](../examples/video2_mediapipe_side_by_side.mp4) · [GIF](../examples/video2_mediapipe_side_by_side.gif) |
+| Video | Original clip | RTMPose side-by-side | MediaPipe side-by-side | RTMW3D side-by-side |
+|---|---|---|---|---|
+| **Video 1** — rear view, 20 s lab bout (across the room) | [![Video 1 original clip preview](../examples/lab_video1_walking_88-108s.gif)](../examples/lab_video1_walking_88-108s.mp4)<br>[▶ MP4](../examples/lab_video1_walking_88-108s.mp4) | [▶ MP4](../examples/video1_rtmpose_side_by_side.mp4) · [GIF](../examples/video1_rtmpose_side_by_side.gif) | [▶ MP4](../examples/video1_mediapipe_side_by_side.mp4) · [GIF](../examples/video1_mediapipe_side_by_side.gif) | [▶ MP4](../examples/video1_rtmw3d_side_by_side.mp4) · [GIF](../examples/video1_rtmw3d_side_by_side.gif) |
+| **Video 2** — rear view, short ~2.5 s clip (behind the treadmill) | [![Video 2 original clip preview](../examples/video2_rear_short_clip.gif)](../examples/video2_rear_short_clip.mp4)<br>[▶ MP4](../examples/video2_rear_short_clip.mp4) | [▶ MP4](../examples/video2_rtmpose_side_by_side.mp4) · [GIF](../examples/video2_rtmpose_side_by_side.gif) | [▶ MP4](../examples/video2_mediapipe_side_by_side.mp4) · [GIF](../examples/video2_mediapipe_side_by_side.gif) | [▶ MP4](../examples/video2_rtmw3d_side_by_side.mp4) · [GIF](../examples/video2_rtmw3d_side_by_side.gif) |
 
 - **Format:**
   - All MP4s are H.264/yuv420p.
@@ -145,6 +148,7 @@
 | **Video 2** | Real lab video — **rear view** | Short ~2.5-second clip, from behind the treadmill |
 | **RTMPose WholeBody** | Pose model — the measurement candidate | Detects heel, big toe and small toe separately |
 | **MediaPipe Pose** | Pose model — the baseline | Does not separate big toe from small toe |
+| **RTMW3D** | Pose model — monocular 3D candidate (Approach B) | 133 keypoints incl. heel/big toe/small toe plus inferred depth (z); now wired and run on both videos, offline |
 
 - **Camera direction (both videos):**
   - Participant walking away from the camera.
@@ -454,6 +458,20 @@
 - **Error behaviour:**
   - How error scales with distance.
   - How error scales with camera position.
+- **RTMW3D (third model) now runs:**
+  - Wired via rtmlib ONNX (community export of the official
+    RTMW3D-x Cocktail14 weights; no mmpose/mmcv stack needed).
+  - 100% detection on both videos; quality coverage 97–100%.
+  - Its 2D projected proxy is slightly less extreme than
+    RTMPose at this distance (Video 1 IC median L/R
+    +3.71°/+34.06° vs RTMPose +9.4°/+39.81°; Video 2
+    +0.23°/+30.3° vs +12.35°/+31.83°), with wider apparent
+    shoe width (16.4/8.2 px and 15.2/7.6 px) and lower foot
+    confidence (0.67–0.72).
+  - Its exploratory 3D frontal-roll angle is far noisier
+    (SD 23–41°; IC medians −14.75° to +48.13°): inferred
+    depth at ~8–16 px shoe width does not rescue the angle.
+  - No ground truth, so none of this is an accuracy ranking.
 - **Quality gate:**
   - Refuses MediaPipe angles instead of inventing numbers.
   - Refuses side-view inversion instead of inventing numbers,
@@ -484,6 +502,8 @@
 
 1. **Keep the model roles:**
    - RTMPose WholeBody as the measurement model.
+   - RTMW3D as the monocular-3D candidate to validate at
+     closer range; its 3D angle is not usable at lab distance.
    - MediaPipe as detection/timing baseline.
 2. **Move the phone much closer:**
    - Shoe ≥100 px.
@@ -654,8 +674,10 @@
 |---|---|---|
 | Video 2 (2.5 s rear) · RTMPose | [video2_rtmpose_landmarks.csv](data/video2_rtmpose_landmarks.csv) | [video2_rtmpose_angles.csv](data/video2_rtmpose_angles.csv) |
 | Video 2 (2.5 s rear) · MediaPipe | [video2_mediapipe_landmarks.csv](data/video2_mediapipe_landmarks.csv) | [video2_mediapipe_angles.csv](data/video2_mediapipe_angles.csv) |
+| Video 2 (2.5 s rear) · RTMW3D (monocular 3D) | [video2_rtmw3d_landmarks.csv](data/video2_rtmw3d_landmarks.csv) | [video2_rtmw3d_angles.csv](data/video2_rtmw3d_angles.csv) |
 | Video 1 (20 s rear) · RTMPose WholeBody | [video1_rtmpose_landmarks.csv](data/video1_rtmpose_landmarks.csv) | [video1_rtmpose_angles.csv](data/video1_rtmpose_angles.csv) |
 | Video 1 (20 s rear) · MediaPipe | [video1_mediapipe_landmarks.csv](data/video1_mediapipe_landmarks.csv) | [video1_mediapipe_angles.csv](data/video1_mediapipe_angles.csv) |
+| Video 1 (20 s rear) · RTMW3D (monocular 3D) | [video1_rtmw3d_landmarks.csv](data/video1_rtmw3d_landmarks.csv) | [video1_rtmw3d_angles.csv](data/video1_rtmw3d_angles.csv) |
 
 ### 6.3 Synthetic CSVs
 

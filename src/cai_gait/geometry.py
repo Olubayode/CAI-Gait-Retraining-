@@ -70,6 +70,59 @@ def frontal_plane_angle_deg(
     return (convention or Convention()).convert_angle_deg(internal)
 
 
+def frontal_roll_3d_deg(
+    knee: Vec3, ankle: Vec3, heel: Vec3,
+    foot_lateral: Vec3, foot_medial: Vec3,
+    convention: Convention | None = None,
+) -> float:
+    """Exploratory 3D frontal-plane shoe roll relative to shank (degrees).
+
+    Points are metric with ``y`` up.  Roll is the elevation of the
+    lateral->medial transverse foot line around the foot long axis
+    (heel -> mid-toe): medial border raised = inversion positive.
+    The shank frontal tilt (knee vs ankle, projected to the frontal
+    plane) is subtracted, mirroring :func:`frontal_plane_angle_deg`.
+
+    This is NOT the MotionMonitor segment definition: heel/toe points
+    do not define the lab shoe coordinate system, monocular depth is
+    inferred, and axis alignment is unvalidated.  Research proxy only.
+    """
+    def sub(a, b):
+        return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+    def dot(a, b):
+        return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+    def norm(a):
+        n = math.sqrt(dot(a, a))
+        if n < 1e-12:
+            raise ValueError("degenerate 3D foot/shank points")
+        return (a[0] / n, a[1] / n, a[2] / n)
+
+    mid_toe = tuple((foot_lateral[i] + foot_medial[i]) / 2 for i in range(3))
+    long_axis = norm(sub(mid_toe, heel))
+    transverse = sub(foot_medial, foot_lateral)
+    # Component of transverse line perpendicular to the long axis.
+    d = dot(transverse, long_axis)
+    v_perp = norm(tuple(transverse[i] - d * long_axis[i] for i in range(3)))
+    up = (0.0, 1.0, 0.0)
+    d_up = dot(up, long_axis)
+    up_perp = norm(tuple(up[i] - d_up * long_axis[i] for i in range(3)))
+    roll = math.degrees(math.asin(max(-1.0, min(1.0, dot(v_perp, up_perp)))))
+    # Sign: asin gives medial elevation only if transverse points medially
+    # in the frontal sense; v_perp.y already encodes raised medial border
+    # for both feet because medial/lateral are anatomical labels.
+    dx = foot_medial[0] - foot_lateral[0]
+    medial_direction = 1.0 if dx > 0 else -1.0
+    shank_dx = (knee[0] - ankle[0]) * medial_direction
+    shank_dy = knee[1] - ankle[1]
+    if abs(shank_dy) < 1e-12:
+        raise ValueError("shank line has no vertical extent")
+    shank_tilt = math.degrees(math.atan2(shank_dx, shank_dy))
+    internal = roll - shank_tilt
+    return (convention or Convention()).convert_angle_deg(internal)
+
+
 # --- small 3D linear-algebra helpers (stdlib only) -------------------------
 
 def _dot(a: Vec3, b: Vec3) -> float:

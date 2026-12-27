@@ -250,7 +250,7 @@ Every panel is a live three-way view:
 | Approach | Capture | Model | Role |
 |---|---|---|---|
 | A | 1 camera | RTMPose WholeBody (2D) | Comparator |
-| B | 1 camera | Monocular 3D pose (RTMW3D candidate — verify availability/licence/foot landmarks) | Main development candidate |
+| B | 1 camera | RTMW3D monocular 3D (wired offline via rtmlib ONNX; run on Video 1 + Video 2) | Main development candidate |
 | C | 2 cameras | Calibrated multi-view triangulation | Parallel candidate / fallback |
 | Baseline | 1 camera | MediaPipe Pose | Baseline / mobile candidate |
 | Reference | 11-camera Vicon + Bertec treadmill + MotionMonitor | Marker-based | Validation ground truth |
@@ -644,8 +644,12 @@ python -m unittest discover -s tests -v  # run tests
     In-browser RTMW ONNX is ~129–229 MB before a detector and iOS
     Safari has no WebGPU path in ONNX Runtime Web, so it is not
     presented as live.
-  - **RTMW3D:** Approach B monocular-3D candidate, **not yet wired**;
-    needs MMPose stack + foot-accuracy validation.
+  - **RTMW3D:** Approach B monocular 3D, **wired and run offline**
+    on Video 1 + Video 2 (rtmlib ONNX, community export of the
+    official weights; ~369 MB, CPU-only, not live in Safari).
+    100% detection, 97–100% quality coverage; its exploratory
+    3D angle is very noisy at lab distance (SD 23–41°) and
+    needs closer-range + Vicon/Bertec validation.
 - **Honest limitation:** live MediaPipe has no big/small-toe separation,
   so the frontal value is an **unvalidated proxy for preview/timing only**.
   Measurement-grade analysis still uses the offline RTMPose pipeline and
@@ -761,8 +765,8 @@ src/cai_gait/
   events.py       force-threshold and kinematic gait events
   quality.py      quality gating, coverage
   comparison.py   baseline vs cue with MDC band
-  adapters.py     real RTMPose WholeBody (A) + MediaPipe baseline adapters;
-                  RTMW3D (B) / triangulation (C) stubs
+  adapters.py     real RTMPose WholeBody (A) + RTMW3D (B) +
+                  MediaPipe baseline adapters; triangulation (C) stub
   synthetic.py    synthetic closer-range data with known inversion
   ingest.py       video metadata + timestamp preservation contract
   manifest.py     reproducible run manifests
@@ -787,6 +791,13 @@ tests/      unit tests (geometry sign/mirroring, events, MDC, quality, manifest)
 - **Approach A:** RTMPose / RTMW WholeBody
   - Via rtmlib + ONNX Runtime
   - Real adapter
+- **Approach B:** RTMW3D monocular 3D
+  - Via rtmlib `RTMPose3d` + ONNX Runtime (no mmpose/mmcv stack)
+  - Community ONNX export of official RTMW3D-x Cocktail14 weights
+    (~369 MB auto-download; provenance in run manifest)
+  - Real adapter; run on Video 1 + Video 2 — see results page
+  - 2D proxy slightly less extreme than RTMPose at lab distance;
+    exploratory 3D roll angle very noisy (SD 23–41°), unvalidated
 - **Baseline:** MediaPipe Pose Landmarker
   - Real adapter
 - **Core package:** remains standard-library only

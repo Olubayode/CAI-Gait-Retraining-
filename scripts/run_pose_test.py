@@ -23,9 +23,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from cai_gait.adapters import MediaPipeAdapter, RTMPoseWholeBodyAdapter
+from cai_gait.adapters import (MediaPipeAdapter, RTMPoseWholeBodyAdapter,
+                               RTMW3DAdapter)
 from cai_gait.events import kinematic_initial_contacts
-from cai_gait.geometry import frontal_plane_angle_deg
+from cai_gait.geometry import frontal_plane_angle_deg, frontal_roll_3d_deg
 from cai_gait.landmarks import LANDMARKS_PER_SIDE, SIDES, FrameLandmarks
 from cai_gait.composite import build_composite, composite_frame
 from cai_gait.convention import Convention
@@ -60,6 +61,26 @@ def angle_for(frame: FrameLandmarks, side: str, image_height: int) -> float | No
         return None
 
 
+def angle_3d_for(frame: FrameLandmarks, side: str) -> float | None:
+    """Exploratory RTMW3D 3D frontal roll; None for 2D adapters."""
+    if frame.metres_per_px is None:
+        return None
+    pts = frame.side_points(side)
+    if any(pts[n].z is None for n in pts):
+        return None
+    k = frame.metres_per_px
+
+    def pt(name: str):
+        lm = pts[name]
+        return (lm.x * k, -lm.y * k, lm.z)
+
+    try:
+        return frontal_roll_3d_deg(pt("knee"), pt("ankle"), pt("heel"),
+                                   pt("small_toe"), pt("big_toe"))
+    except ValueError:
+        return None
+
+
 def draw_overlay(cv2, image, frame: FrameLandmarks, crop, scale: float = 2.0):
     x0, y0 = (crop[0], crop[1]) if crop else (0, 0)
     canvas = cv2.resize(image, None, fx=scale, fy=scale,
@@ -88,7 +109,7 @@ def draw_overlay(cv2, image, frame: FrameLandmarks, crop, scale: float = 2.0):
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--adapter", choices=["rtmpose_wholebody", "mediapipe_pose"],
+    ap.add_argument("--adapter", choices=["rtmpose_wholebody", "mediapipe_pose", "rtmw3d"],
                     required=True)
     ap.add_argument("--video", required=True)
     ap.add_argument("--label", required=True)
@@ -96,7 +117,7 @@ def main() -> int:
     ap.add_argument("--end", type=float, default=None)
     ap.add_argument("--crop", type=parse_box, default=None)
     ap.add_argument("--person-box", type=parse_box, default=None,
-                    help="RTMPose only: fixed person box in cropped pixels")
+                    help="RTMPose/RTMW3D: fixed person box in cropped pixels")
     ap.add_argument("--stride", type=int, default=2)
     ap.add_argument("--out", required=True)
     ap.add_argument("--overlay-count", type=int, default=6)
@@ -168,6 +189,8 @@ def main() -> int:
     crop = tuple(int(v) for v in args.crop) if args.crop else None
     if args.adapter == "rtmpose_wholebody":
         adapter = RTMPoseWholeBodyAdapter(person_box=args.person_box)
+    elif args.adapter == "rtmw3d":
+        adapter = RTMW3DAdapter(person_box=args.person_box)
     else:
         adapter = MediaPipeAdapter(upscale=2.0)
 
@@ -178,8 +201,9 @@ def main() -> int:
     cap_live = cv2.VideoCapture(args.video) if args.display else None
     display_ok = args.display
     live_series = {"left": ([], []), "right": ([], [])}
-    model_name = ("RTMPose WholeBody" if args.adapter == "rtmpose_wholebody"
-                  else "MediaPipe")
+    model_name = {"rtmpose_wholebody": "RTMPose WholeBody",
+                  "rtmw3d": "RTMW3D (monocular 3D)",
+                  "mediapipe_pose": "MediaPipe"}[args.adapter]
     for f in adapter.estimate(args.video, crop=crop, start_s=args.start,
                               end_s=args.end, frame_stride=args.stride):
         frames.append(f)
@@ -227,11 +251,12 @@ def main() -> int:
     with open(out / "landmarks.csv", "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["frame_index", "timestamp_s", "landmark", "x_px", "y_px",
-                    "confidence", "visible"])
+                    "z_m", "confidence", "visible"])
         for f in frames:
             for lm in f.landmarks:
                 w.writerow([f.frame_index, f"{f.timestamp_s:.4f}", lm.name,
                             f"{lm.x:.2f}", f"{lm.y:.2f}",
+                            "" if lm.z is None else f"{lm.z:.4f}",
                             f"{lm.confidence:.3f}", int(lm.visible)])
 
     # Angles + quality per side.
@@ -251,10 +276,11 @@ def main() -> int:
         "frames_detected": len(frames), "sides": {},
     }
     for side in SIDES:
-        angles, widths, foot_conf, assessments = [], [], [], []
+        angles, angles_3d, widths, foot_conf, assessments = [], [], [], [], []
         heel_height, timestamps = [], []
         for f in frames:
             ang = angle_for(f, side, image_height)
+            ang3 = angle_3d_for(f, side)
             pts = f.side_points(side)
             width = abs(pts["big_toe"].x - pts["small_toe"].x)
             widths.append(width)
@@ -264,9 +290,12 @@ def main() -> int:
             timestamps.append(f.timestamp_s)
             if ang is not None:
                 angles.append(ang)
+            if ang3 is not None:
+                angles_3d.append(ang3)
             rows.append({"frame_index": f.frame_index,
                          "timestamp_s": round(f.timestamp_s, 4), "side": side,
                          "angle_deg": None if ang is None else round(ang, 3),
+                         "angle_3d_deg": None if ang3 is None else round(ang3, 3),
                          "foot_width_px": round(width, 2),
                          "quality_usable": assessments[-1].usable})
         # Smooth heel height (5-sample moving average) before event proxy.
@@ -276,11 +305,14 @@ def main() -> int:
         ]
         events = kinematic_initial_contacts(timestamps, smoothed,
                                             min_stride_s=0.80)
-        ic_angles = []
+        ic_angles, ic_angles_3d = [], []
         for ev in events:
             ang = angle_for(frames[ev.index], side, image_height)
             if ang is not None:
                 ic_angles.append(round(ang, 2))
+            ang3 = angle_3d_for(frames[ev.index], side)
+            if ang3 is not None:
+                ic_angles_3d.append(round(ang3, 2))
         stats["sides"][side] = {
             "quality_coverage": round(coverage(assessments), 3),
             "median_foot_width_px": round(statistics.median(widths), 1),
@@ -297,6 +329,10 @@ def main() -> int:
                 round(statistics.quantiles(ic_angles, n=4)[2]
                       - statistics.quantiles(ic_angles, n=4)[0], 2)
                 if len(ic_angles) >= 4 else None),
+            "angle_3d_deg_mean": round(statistics.mean(angles_3d), 2) if angles_3d else None,
+            "angle_3d_deg_sd": round(statistics.pstdev(angles_3d), 2) if len(angles_3d) > 1 else None,
+            "angle_3d_at_initial_contact_deg": ic_angles_3d,
+            "angle_3d_at_ic_median_deg": round(statistics.median(ic_angles_3d), 2) if ic_angles_3d else None,
         }
 
     with open(out / "angles.csv", "w", newline="") as fh:
@@ -307,6 +343,7 @@ def main() -> int:
     write_manifest(out / "manifest.json", build_manifest(
         Convention(), args.adapter,
         inputs={"video": str(args.video), "label": args.label,
+                "model_url": getattr(adapter, "model_url", None),
                 "segment_s": [args.start, args.end], "crop": crop,
                 "camera_view": args.view,
                 "camera_setup": setup.to_dict(),

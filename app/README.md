@@ -49,7 +49,7 @@ videos stay on the device; the page does not send them to a server.
 |---|---|---|
 | **MediaPipe Pose** | ✅ Yes | 33 landmarks, heel + one foot-index, **no big/small-toe separation**. Preview/timing/framing only; frontal value is an unvalidated proxy. |
 | **RTMPose WholeBody** | ❌ No — offline | 133 keypoints including heel, big toe, small toe. The measurement model. Record here, save the video, run RTMPose on a computer. Live overlay stays MediaPipe preview and is labelled as such. |
-| **RTMW3D** | ❌ Not yet wired | Approach B monocular-3D candidate. Needs the heavier MMPose stack and foot-landmark accuracy validation. Selecting it records intent only; no 3D model runs. |
+| **RTMW3D** | 🖥️ Offline on recorded video | Approach B monocular 3D, wired via rtmlib ONNX (~369 MB, CPU) and run on Video 1 + Video 2. Not live in Safari; selecting it shows the offline export flow. 3D angle very noisy at lab distance, unvalidated. |
 
 **Why RTMPose is not faked as live:** publicly hosted RTMW WholeBody
 ONNX files are roughly **129 MB (m) to 229 MB (l)** before adding a
@@ -79,7 +79,7 @@ this — with validation, not by relabelling MediaPipe output.
    - **RTMPose WholeBody:** live overlay is MediaPipe preview only;
      RTMPose runs offline afterwards, and the export command uses the
      uploaded filename automatically.
-   - **RTMW3D:** not yet wired; selecting it records intent only.
+   - **RTMW3D:** wired offline (not live in browser); selecting it shows the offline export flow.
 2. **Choose camera setup/position** matching how the video was recorded
    (single = position only, both legs; multiple = right/left leg
    camera assignment). Side view still never reports inversion.
@@ -141,7 +141,7 @@ this — with validation, not by relabelling MediaPipe output.
 
 **What the live demo does:**
 
-- **Detection/tracking (live):** MediaPipe Pose Landmarker in the browser — the only live model. RTMPose is offline; RTMW3D is not yet wired (see model selector above).
+- **Detection/tracking (live):** MediaPipe Pose Landmarker in the browser — the only live model. RTMPose and RTMW3D run offline on recorded video (see model selector above).
 - **Graph:** frontal-plane **proxy** from heel → foot-index relative
   to the shank (inversion-positive sign convention), or a
   dorsiflexion proxy in side mode.

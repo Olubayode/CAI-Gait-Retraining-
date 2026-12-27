@@ -59,15 +59,15 @@ class TestManifestAndConfig(unittest.TestCase):
 
 class TestAdaptersAndIngest(unittest.TestCase):
     def test_stubs_raise_informative(self):
-        # RTMW3D and triangulation are still stubs.
-        for name in ("rtmw3d", "calibrated_triangulation"):
+        # Triangulation is still a stub; RTMW3D is wired (see below).
+        for name in ("calibrated_triangulation",):
             with self.assertRaises(NotImplementedError):
                 list(ADAPTERS[name]().estimate("video.mp4"))
 
     def test_real_adapters_fail_informatively_without_deps_or_video(self):
         # With optional deps installed this raises FileNotFoundError for
         # the missing video/model; without them, ImportError guidance.
-        for name in ("rtmpose_wholebody", "mediapipe_pose"):
+        for name in ("rtmpose_wholebody", "mediapipe_pose", "rtmw3d"):
             with self.assertRaises((ImportError, FileNotFoundError, ValueError)):
                 list(ADAPTERS[name]().estimate("does_not_exist.mp4"))
 

@@ -33,7 +33,10 @@
 - [x] RTMPose WholeBody adapter (Approach A) and MediaPipe baseline
 - [x] Skeleton/landmark overlay for visual verification
 - [x] Verify RTMW3D availability/licence/foot landmarks (exists, Apache-2.0,
-      133 keypoints incl. feet; integration still pending)
+      133 keypoints incl. feet)
+- [x] RTMW3D adapter (Approach B) wired via rtmlib ONNX and run on
+      Video 1 + Video 2 (100% detection; 3D angle very noisy at lab
+      distance, unvalidated — closer-range validation still open)
 
 **Still open in this phase:**
 

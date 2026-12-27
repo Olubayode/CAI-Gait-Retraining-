@@ -221,7 +221,7 @@ flowchart LR
 | Approach | Model | Status | Role |
 |---|---|---|---|
 | **A** | RTMPose WholeBody (2D) | Implemented | 2D comparator |
-| **B** | Monocular 3D (RTMW3D candidate) | Integration remains a stub | Main development candidate |
+| **B** | RTMW3D monocular 3D | Implemented (offline ONNX) | Main development candidate |
 | **C** | Calibrated triangulation | — | Two synchronized cameras |
 | **Baseline** | MediaPipe Pose | Implemented | Detection / timing baseline, not an angle source |
 
@@ -238,11 +238,34 @@ flowchart LR
   - Auto-download to the rtmlib cache.
   - Never committed.
 
-#### B — Monocular 3D (RTMW3D candidate)
+#### B — RTMW3D monocular 3D, implemented offline
 
 - **Role:** main development candidate.
 - **Depth:** inferred, not measured.
-- **Integration:** remains a stub.
+- **Integration:** wired 2026-12-27 via rtmlib `RTMPose3d` +
+  ONNX Runtime — no mmpose/mmcv stack required.
+  - Community ONNX export of the official RTMW3D-x Cocktail14
+    weights (~369 MB, auto-downloaded, never committed;
+    provenance recorded in each run manifest).
+  - Fixed person box skips the detector, as in Approach A.
+  - Landmarks: x/y image pixels (comparable with Approach A)
+    plus root-relative z in metres; exploratory 3D frontal
+    roll in `angles.csv` (`angle_3d_deg`), axes unvalidated
+    against MotionMonitor.
+- **First real runs (both rear view, lab distance):**
+  - Video 1 (300 frames): 100% detection, coverage
+    100%/97% L/R, shoe width 16.4/8.2 px, 2D IC median
+    +3.71°/+34.06°, 3D IC median −3.09°/+48.13°
+    (3D SD 23.0°/39.5°).
+  - Video 2 (74 frames): 100% detection, coverage
+    100%/97%, shoe width 15.2/7.6 px, 2D IC median
+    +0.23°/+30.3°, 3D IC median −14.75°/+40.3°
+    (3D SD 30.5°/40.8°).
+  - **Plain meaning:** detection/tracking plumbing works and
+    the 2D proxy is slightly less extreme than RTMPose, but
+    inferred depth at ~8–16 px shoe width is far too noisy
+    to use as a 3D angle. No accuracy ranking without
+    paired Vicon/Bertec ground truth.
 
 <details>
 <summary><strong>What was checked on 2026-12-27</strong></summary>

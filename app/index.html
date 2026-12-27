@@ -109,7 +109,7 @@
     <select id="modelSelect">
       <option value="mediapipe">MediaPipe Pose — runs LIVE in browser now</option>
       <option value="rtmpose">RTMPose WholeBody — measurement model, runs OFFLINE on recorded video</option>
-      <option value="rtmw3d">RTMW3D monocular 3D — Approach B candidate, not yet wired</option>
+      <option value="rtmw3d">RTMW3D monocular 3D — wired, runs OFFLINE on recorded video</option>
     </select>
     <p class="hint" id="modelStatus"></p>
     <div id="offlineFlow" class="hidden">
@@ -244,7 +244,7 @@
       <summary>📱 How to use it on iPhone</summary>
       <ol>
         <li>Open this page over <strong>HTTPS</strong> in Safari. Either allow camera access <strong>or tap Upload prerecorded video</strong> and choose an MP4/MOV/WebM from Files/Photos; no camera is needed for an upload.</li>
-        <li>For an upload, scrub/pause to inspect it, then tap <strong>Process full uploaded video &amp; auto-save</strong>. MediaPipe processes it in the browser; RTMPose remains offline and RTMW3D remains not yet wired.</li>
+        <li>For an upload, scrub/pause to inspect it, then tap <strong>Process full uploaded video &amp; auto-save</strong>. MediaPipe processes it in the browser; RTMPose and RTMW3D run offline on the recorded video.</li>
         <li>Put the phone on a tripod. <strong>Rear or front</strong> are the measurement positions; rear-oblique is usable with correction; front-oblique needs care.</li>
         <li><strong>Side view must never report inversion.</strong> In side mode this app switches to timing + dorsiflexion/plantarflexion instead.</li>
         <li>Move closer until the shoe-width indicator reaches <strong>≥100 px</strong>, while keeping both legs and the treadmill belt in frame.</li>
@@ -257,7 +257,7 @@
       <ul>
         <li><strong>Live model:</strong> MediaPipe Pose Landmarker in the browser — the only model running live on this phone today.</li>
         <li><strong>RTMPose WholeBody:</strong> measurement model (133 keypoints, heel/big toe/small toe), runs <strong>offline</strong> on the recorded video. In-browser ONNX is ~129–229 MB before a detector and iOS Safari lacks a WebGPU path in ONNX Runtime Web, so it is not faked as live.</li>
-        <li><strong>RTMW3D:</strong> Approach B monocular-3D candidate, <strong>not yet wired</strong>; needs MMPose stack + foot-accuracy validation.</li>
+        <li><strong>RTMW3D:</strong> Approach B monocular 3D, <strong>wired and run offline</strong> on Video 1 + Video 2 via rtmlib ONNX (~369 MB, CPU); not live in Safari. Its 3D angle was very noisy at lab distance and needs closer-range + Vicon/Bertec validation.</li>
         <li><strong>Limitation:</strong> no big/small-toe separation, so frontal-plane output is a heel-to-foot-index proxy only.</li>
         <li><strong>Quality gate:</strong> low visibility or a shoe under 100 px is flagged; do not trust those angles.</li>
         <li><strong>Side view:</strong> inversion is suppressed completely; timing and dorsiflexion proxy are shown instead.</li>
@@ -369,9 +369,9 @@ const MODELS = {
   rtmpose:{tag:"🟣 MediaPipe preview · RTMPose offline", live:"MediaPipe preview only; RTMPose WholeBody offline on recorded video",
     banner:"<strong>RTMPose WholeBody is the measurement model and runs offline</strong> on the recorded video. The live overlay on this phone is still MediaPipe preview only — RTMPose is <strong>not</strong> running in this browser. In-browser RTMW WholeBody ONNX files are ~129–229 MB before a person detector, and iOS Safari has no WebGPU path in ONNX Runtime Web, so live phone-browser RTMPose is not reliable today.",
     status:"<strong>🖥️ Offline measurement workflow.</strong> 133 whole-body keypoints including heel, big toe and small toe. Record here, save the video, then run RTMPose on a computer with the command below. Live overlay remains MediaPipe preview and is labelled as such."},
-  rtmw3d:{tag:"🟣 MediaPipe preview · RTMW3D not wired", live:"MediaPipe preview only; RTMW3D not yet wired",
-    banner:"<strong>RTMW3D is the Approach B monocular-3D candidate and is not yet wired.</strong> Nothing labelled RTMW3D is running here. It needs the heavier MMPose stack and foot-landmark accuracy validation first. The live overlay is MediaPipe preview only.",
-    status:"<strong>🚧 Not yet wired.</strong> Candidate for monocular 3D landmarks including foot points, pending runtime/licence checks and validation of foot accuracy against the lab reference. Selecting it records the intended approach in outputs; it does not run a 3D model."}
+  rtmw3d:{tag:"🟣 MediaPipe preview · RTMW3D offline", live:"MediaPipe preview only; RTMW3D runs offline on the recorded video",
+    banner:"<strong>RTMW3D (Approach B monocular 3D) is wired and runs offline</strong> on recorded video via rtmlib ONNX — it is not running live in this browser (~369 MB, CPU-only). The live overlay is MediaPipe preview only; use the export flow below for RTMW3D.",
+    status:"<strong>🖥️ Wired, offline.</strong> RTMW3D ran on Video 1 + Video 2: 100% detection, 97–100% quality coverage, but its exploratory 3D angle was very noisy at lab distance (SD 23–41°) and is unvalidated against Vicon/Bertec. Record/upload here, then process offline with the command below."}
 };
 function offlineCommandText(){
   const view=currentView();
@@ -379,7 +379,9 @@ function offlineCommandText(){
     ? ` --cameras 2 --right-camera-view ${els.rightView.value} --left-camera-view ${els.leftView.value} --camera-id ${els.role.value}`
     : "";
   const videoName=(state.uploadedName||"YOUR_SAVED_VIDEO.mp4").replace(/"/g,"");
-  return `python scripts/run_pose_test.py --video "${videoName}" --adapter rtmpose_wholebody --view ${view}${cams} --display`;
+  const adapter = state.model==="rtmw3d" ? "rtmw3d" : "rtmpose_wholebody";
+  const label = state.model==="rtmw3d" ? "phone_rtmw3d" : "phone_rtmpose";
+  return `python scripts/run_pose_test.py --video "${videoName}" --adapter ${adapter} --label ${label} --view ${view}${cams} --out outputs/${label} --display`;
 }
 function refreshModel(){
   const m=MODELS[state.model]||MODELS.mediapipe;
@@ -387,7 +389,7 @@ function refreshModel(){
   els.modelTag.textContent=m.tag;
   els.modelBannerText.innerHTML=m.banner;
   els.modelStatus.innerHTML=m.status;
-  els.offlineFlow.classList.toggle("hidden", state.model!=="rtmpose");
+  els.offlineFlow.classList.toggle("hidden", state.model==="mediapipe");
   els.offlineCommand.textContent=offlineCommandText();
 }
 function refreshSetup(){
@@ -437,7 +439,7 @@ els.multiBtn.addEventListener("click",()=>{state.mode="multi";refreshSetup();});
 els.model.addEventListener("change",()=>{state.model=els.model.value;refreshSetup();
   setStatus(state.model==="mediapipe" ? "MediaPipe selected: live browser model."
     : state.model==="rtmpose" ? "RTMPose selected: record here, process the saved video offline. Live overlay is MediaPipe preview only."
-    : "RTMW3D selected: Approach B candidate, not yet wired. Live overlay is MediaPipe preview only.");});
+    : "RTMW3D selected: wired offline on recorded video. Live overlay is MediaPipe preview only.");});
 els.copyCommand.addEventListener("click",async()=>{
   try{await navigator.clipboard.writeText(offlineCommandText());
     setStatus("📋 Offline RTMPose command copied.");}
@@ -1029,7 +1031,7 @@ function buildSummary(durationS){
   }
   return {
     research_only:true,
-    warning:"Live values are MediaPipe proxy only; no big/small-toe separation. RTMPose runs offline on the recorded video; RTMW3D is not yet wired. Not a clinical inversion measurement. Validate against Vicon/Bertec on the same strides.",
+    warning:"Live values are MediaPipe proxy only; no big/small-toe separation. RTMPose and RTMW3D run offline on the recorded video. Not a clinical inversion measurement. Validate against Vicon/Bertec on the same strides.",
     started_at:state.boutStartedAt?.toISOString()||null,
     duration_s:+durationS.toFixed(2),bout_type:els.boutType.value,
     session_code:els.sessionCode.value.trim()||null,
@@ -1043,7 +1045,7 @@ function buildSummary(durationS){
       offline_rtmpose_command:state.model==="rtmpose"?offlineCommandText():null
     }:null,
     live_preview_model:"MediaPipe Pose Landmarker Lite (browser)",
-    measurement_model:state.model==="rtmpose"?"RTMPose WholeBody (offline, on recorded video)":state.model==="rtmw3d"?"RTMW3D (not yet wired)":"none — MediaPipe proxy only",
+    measurement_model:state.model==="rtmpose"?"RTMPose WholeBody (offline, on recorded video)":state.model==="rtmw3d"?"RTMW3D (offline, on recorded video)":"none — MediaPipe proxy only",
     metric:side?"dorsiflexion_proxy_deg":"frontal_proxy_deg",
     inversion_reported:!side,
     side_view_rule:side?"Side view must never report inversion; timing/dorsiflexion only.":null,

@@ -2,12 +2,12 @@
 
 Approaches under evaluation, all emitting the shared landmark schema:
   A  one camera, conventional 2D pose   -> RTMPose WholeBody (comparator)
-  B  one camera, monocular 3D pose      -> RTMW3D candidate (stub; see
-     docs/ARCHITECTURE.md for the availability/licence check)
+  B  one camera, monocular 3D pose      -> RTMW3D via rtmlib ONNX
+     (community export of official weights; see RTMW3DAdapter)
   C  two cameras, calibrated multi-view -> triangulation (stub)
   Baseline: MediaPipe Pose.
 
-Approach A and the MediaPipe baseline are real integrations.  They depend
+Approaches A/B and the MediaPipe baseline are real integrations.  They depend
 on optional extras (``pip install -e ".[pose]"`` / ``".[mediapipe]"``) and
 are imported lazily, so the core package and its tests run stdlib-only.
 Coordinates are emitted in **original image pixels** (crop offsets are
@@ -170,6 +170,8 @@ class RTMPoseWholeBodyAdapter:
         end_s: float | None = None,
         frame_stride: int = 1,
     ) -> Iterable[FrameLandmarks]:
+        if not Path(video_path).exists():
+            raise FileNotFoundError(f"video not found: {video_path}")
         model = self._load()
         ox, oy = _offset(crop)
         for idx, ts, frame in _iter_frames(video_path, crop, start_s, end_s,
@@ -359,21 +361,128 @@ class _StubAdapter:
         )
 
 
-class RTMW3DAdapter(_StubAdapter):
-    """Approach B: one-camera monocular 3D candidate.
+RTMW3D_ONNX_URL = (
+    "https://huggingface.co/Soykaf/RTMW3D-x/resolve/main/onnx/"
+    "rtmw3d-x_8xb64_cocktail14-384x288-b0a0eab7_20240626.onnx"
+)
+# rtmlib RTMPose3d decode: z_m = (z_model_px / (384/2) - 1) * z_range.
+RTMW3D_Z_RANGE_M = 2.1744869
+RTMW3D_INPUT = (288, 384)  # (w, h)
 
-    Checked 2026-12-27: RTMW3D exists (OpenMMLab MMPose
-    ``projects/rtmpose3d``, Apache-2.0), L/X weights trained on
-    Cocktail14, 133 keypoints including the six foot points (17-22),
-    root-relative 3D output with z in metres.  Official route needs
-    the mmpose/mmcv stack; community ONNX exports exist but are not
-    official.  Foot-landmark accuracy for shoe orientation is
-    unvalidated.  Monocular 3D depth is inferred, not measured.
+
+class RTMW3DAdapter:
+    """Approach B: one-camera monocular 3D (RTMW3D) via rtmlib ONNX.
+
+    Wired 2026-12-27 without the mmpose/mmcv stack: rtmlib's
+    ``RTMPose3d`` runs a community ONNX export of the official
+    OpenMMLab RTMW3D-x Cocktail14 weights (Apache-2.0 model;
+    133 keypoints incl. heel/big toe/small toe 17-22; ~369 MB,
+    auto-downloaded to ~/.cache/rtmlib).  The export is community,
+    not official OpenMMLab, so provenance is recorded in every run
+    manifest and outputs stay research-only.
+
+    Landmarks: x/y are the model's 2D keypoints in original image
+    pixels (comparable with Approach A); ``z`` is root-relative
+    depth in metres.  ``metres_per_px`` places x/y in the same
+    metric frame as z under the documented assumption that model
+    x/y pixels share the z decode scale (z_range per half input
+    height).  Monocular depth is inferred, not measured, and
+    foot-landmark accuracy for shoe orientation is unvalidated
+    against the laboratory reference.
+
+    With ``person_box`` (cropped-frame pixels) the detector is
+    skipped, mirroring RTMPoseWholeBodyAdapter; without it the
+    whole frame is the person box.
     """
 
     name = "rtmw3d"
     approach = "B_monocular_3d"
-    guidance = "Integrate via MMPose or a verified ONNX export behind this interface."
+    model_url = RTMW3D_ONNX_URL
+
+    def __init__(
+        self,
+        person_box: tuple[float, float, float, float] | None = None,
+        device: str = "cpu",
+        model_url: str = RTMW3D_ONNX_URL,
+    ) -> None:
+        self.person_box = person_box
+        self.device = device
+        self.model_url = model_url
+        self._model = None
+
+    def _load(self):
+        if self._model is None:
+            rtmlib = _require("rtmlib", "pose", "pip install rtmlib onnxruntime")
+            self._model = rtmlib.RTMPose3d(
+                onnx_model=self.model_url,
+                model_input_size=RTMW3D_INPUT,
+                backend="onnxruntime", device=self.device,
+            )
+        return self._model
+
+    def _metres_per_px(self, frame_shape) -> float:
+        """Metric scale for image pixels under the z-decode assumption."""
+        if self.person_box is not None:
+            x0, y0, x1, y1 = self.person_box
+            w, h = abs(x1 - x0), abs(y1 - y0)
+        else:
+            h, w = frame_shape[:2]
+        # rtmlib bbox_xyxy2cs(padding=1.25) + top-down affine aspect fit.
+        scale_w, scale_h = w * 1.25, h * 1.25
+        aspect = RTMW3D_INPUT[0] / RTMW3D_INPUT[1]
+        if scale_w / scale_h > aspect:
+            scale_h = scale_w / aspect
+        else:
+            scale_w = scale_h * aspect
+        # z: RTMW3D_Z_RANGE_M per (input_h/2) model px; model px per
+        # image px vertically = input_h / scale_h.
+        return RTMW3D_Z_RANGE_M * scale_h / (RTMW3D_INPUT[1] / 2 * RTMW3D_INPUT[1])
+
+    def estimate(
+        self,
+        video_path: str,
+        crop: CropBox | None = None,
+        start_s: float = 0.0,
+        end_s: float | None = None,
+        frame_stride: int = 1,
+    ) -> Iterable[FrameLandmarks]:
+        if not Path(video_path).exists():
+            raise FileNotFoundError(f"video not found: {video_path}")
+        model = self._load()
+        ox, oy = _offset(crop)
+        for idx, ts, frame in _iter_frames(video_path, crop, start_s, end_s,
+                                           frame_stride):
+            if self.person_box is not None:
+                bboxes = [list(self.person_box)]
+            else:
+                bboxes = [[0, 0, frame.shape[1], frame.shape[0]]]
+            keypoints3d, scores, _simcc, keypoints2d = model(
+                frame, bboxes=bboxes)
+            if keypoints3d is None or len(keypoints3d) == 0:
+                continue
+            areas = [
+                (kp[:, 0].max() - kp[:, 0].min())
+                * (kp[:, 1].max() - kp[:, 1].min())
+                for kp in keypoints2d
+            ]
+            person = int(max(range(len(areas)), key=lambda i: areas[i]))
+            kp3, kp2, sc = (keypoints3d[person], keypoints2d[person],
+                            scores[person])
+            landmarks = tuple(
+                Landmark(
+                    name=name,
+                    x=float(kp2[i][0]) + ox,
+                    y=float(kp2[i][1]) + oy,
+                    z=float(kp3[i][2]),
+                    confidence=float(min(max(sc[i], 0.0), 1.0)),
+                    visible=bool(sc[i] >= 0.3),
+                )
+                for name, i in _WHOLEBODY_INDEX.items()
+            )
+            yield FrameLandmarks(
+                frame_index=idx, timestamp_s=ts, landmarks=landmarks,
+                source=self.name,
+                metres_per_px=self._metres_per_px(frame.shape))
 
 
 class TriangulationAdapter(_StubAdapter):

@@ -44,12 +44,18 @@ class Landmark:
 
 @dataclass(frozen=True)
 class FrameLandmarks:
-    """All landmarks estimated for one video frame."""
+    """All landmarks estimated for one video frame.
+
+    ``metres_per_px`` is set by monocular-3D adapters whose x/y are image
+    pixels but whose z is in metres, so 3D geometry can place x/y/z in a
+    common metric frame (documented scale assumption, not calibration).
+    """
 
     frame_index: int
     timestamp_s: float
     landmarks: tuple[Landmark, ...]
     source: str = "unknown"
+    metres_per_px: float | None = None
 
     def get(self, name: str) -> Landmark:
         for lm in self.landmarks:
