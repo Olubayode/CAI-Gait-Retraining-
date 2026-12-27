@@ -1,5 +1,7 @@
 # Roadmap
 
+> 🧾 See also: [Build log 26–27 Dec 2026](BUILD_LOG_2026-12-27.md) — everything built, key results, milestones, and next questions in sequence.
+
 > **Summary:** Build the offline prototype first, align it with the
 > laboratory, validate it on paired data, pilot the clinician workflow,
 > and treat live feedback as a separate release decision.

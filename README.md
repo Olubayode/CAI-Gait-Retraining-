@@ -11,7 +11,8 @@
 [⬇️ Downloadable CSVs](results/data/summary_stats.csv) ·
 [🏗️ Architecture](docs/ARCHITECTURE.md) ·
 [✅ Validation plan](docs/VALIDATION_PLAN.md) ·
-[🗺️ Roadmap](docs/ROADMAP.md)
+[🗺️ Roadmap](docs/ROADMAP.md) ·
+[🧾 Build log 26–27 Dec 2026](docs/BUILD_LOG_2026-12-27.md)
 
 > ⚠️ **Research only.**
 >
@@ -819,6 +820,7 @@ python scripts/make_report.py --outputs outputs --results results
   - [🏗️ Architecture](docs/ARCHITECTURE.md)
   - [✅ Validation plan](docs/VALIDATION_PLAN.md)
   - [🗺️ Roadmap](docs/ROADMAP.md)
+  - [🧾 Build log 26–27 Dec 2026](docs/BUILD_LOG_2026-12-27.md)
 
 ---
 

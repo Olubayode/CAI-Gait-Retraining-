@@ -1,5 +1,7 @@
 # Technology Architecture
 
+> 🧾 See also: [Build log 26–27 Dec 2026](BUILD_LOG_2026-12-27.md) — everything built, key results, milestones, and next questions in sequence.
+
 > **Summary:** One downstream pipeline serves every capture approach.
 >
 > - **Input:** phone video, from a flexible camera position.

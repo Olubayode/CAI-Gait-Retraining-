@@ -1,5 +1,7 @@
 # Validation Plan
 
+> 🧾 See also: [Build log 26–27 Dec 2026](BUILD_LOG_2026-12-27.md) — everything built, key results, milestones, and next questions in sequence.
+
 > **Summary:** One laboratory session tests three phone-based approaches
 > on the same strides, against the laboratory reference.
 >
