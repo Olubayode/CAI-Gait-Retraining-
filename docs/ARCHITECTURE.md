@@ -46,16 +46,43 @@ flowchart LR
   strikes against force data.
 
 ### Pose adapters (`adapters.py`)
-- **A — RTMPose WholeBody (2D comparator):** WholeBody keypoints include
-  heel/big toe/small toe, unlike standard 17-keypoint models.
+- **A — RTMPose WholeBody (2D comparator), implemented:** rtmlib +
+  ONNX Runtime (balanced mode: RTMW-dw-x-l WholeBody, 256x192; YOLOX
+  detector skipped when a fixed person box is supplied). WholeBody
+  keypoints include heel/big toe/small toe, unlike standard 17-keypoint
+  models. Optional extra `.[pose]`; weights auto-download to the rtmlib
+  cache and are never committed.
 - **B — Monocular 3D (RTMW3D candidate):** main development candidate.
-  Availability, licence, runtime and foot-landmark suitability must be
-  verified before committing. Depth is inferred, not measured.
+  Checked 2026-12-27: RTMW3D exists in OpenMMLab MMPose
+  (`projects/rtmpose3d`, Apache-2.0), L/X weights trained on Cocktail14,
+  133 keypoints including the six foot points, root-relative 3D output
+  (z in metres). The official route needs the mmpose/mmcv stack;
+  community ONNX exports exist but are unofficial. Foot-landmark accuracy
+  for shoe orientation is unvalidated. Depth is inferred, not measured.
+  Integration remains a stub.
 - **C — Calibrated triangulation:** two synchronized cameras; wider
   separation generally improves depth sensitivity (illustrative geometry:
   30 cm separation at 2.0 m subtends only ~8.6° between viewing rays).
   Adjustable separation is preferred over a narrow fixed stereo bar.
-- **MediaPipe Pose:** baseline/mobile candidate.
+- **MediaPipe Pose, implemented:** Pose Landmarker (Tasks API, heavy
+  model bundle). MediaPipe has heel + one foot-index landmark but no
+  big/small-toe separation, so `small_toe` is derived, flagged
+  not-visible, and quality gating rejects MediaPipe transverse foot
+  lines for angle measurement. It remains a detection/timing baseline,
+  not an angle source.
+- **First lab-video test (2026-12-27):** 20 s walking segments from two
+  public test-run lab videos, cropped to the participant, every 2nd
+  frame (300 frames each). Both models detected the participant in 100%
+  of sampled frames. RTMPose foot confidence averaged 0.73-0.81 and
+  quality coverage was 97-100%, but median shoe width was only 5-12 px
+  (across-the-room camera), so the angle proxy SD was 8-18° and
+  right-foot initial-contact medians were implausibly large (+40-47°):
+  a few pixels of vertical toe offset over a ~7 px transverse line.
+  Conclusion: these videos verify detection/overlay plumbing, not angle
+  accuracy; a closer phone view (shoe ≳100 px wide) is required.
+  Synthetic recovery (`synthetic.py`) quantifies this: 1 px landmark
+  noise => ~4.1° MAE at 16 px shoe width, ~2.2° at 30 px, ~0.6° at
+  120 px; exact recovery at zero noise.
 - Product configurations: A single smartphone; B phone plus external
   stereo attachment; C distributed multi-camera. Standard vision is one
   smartphone for accessible assessment; enhanced vision adds cameras for
