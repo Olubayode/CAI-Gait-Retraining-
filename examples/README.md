@@ -27,3 +27,13 @@ python scripts/run_pose_test.py --adapter rtmpose_wholebody \
     --video examples/lab_video1_walking_88-108s.mp4 --label video1 \
     --crop 170,0,500,460 --person-box 50,10,260,430 --out outputs/video1
 ```
+
+## Side-by-side and overlay clips
+
+For each model/video: `*_side_by_side.mp4` (original walking | model
+overlay | live angle graph with moving cursor), `*_side_by_side.gif`
+(animated, used on the homepage and in `results/`), and
+`*_overlay_h264.mp4` (overlay only). All clips are H.264/yuv420p so they
+play on phones — earlier overlay clips used MPEG-4 Part 2 (`mp4v`),
+which iOS displays as a static poster frame. Regenerate with
+`python scripts/make_side_by_side.py`.
