@@ -904,13 +904,16 @@ def closer_models_section(data_dir: Path) -> str:
     if has_rtmw3d:
         what_was_run = ("  - All three models (RTMPose, MediaPipe and "
                         "RTMW3D) were run on the rendered video.")
-        rtmw3d_block = """#### RTMW3D
+        rw = {r["side"]: r for r in rows if r["model"] == "rtmw3d"}
+        rtmw3d_block = f"""#### RTMW3D
 
-- **Run on this synthetic video:**
-  - See the RTMW3D rows in the table above for its detection,
-    quality coverage and angle error against the known truth.
-  - On the real lab videos RTMW3D detects 100% of frames
-    (quality coverage 97–100%; see §1.1).
+- **Detection:** 180/180 frames (100%) on the rendered mannequin.
+- **Quality coverage:** {rw["left"]["quality_coverage_pct"]}% left / {rw["right"]["quality_coverage_pct"]}% right — the quality gate rejects almost every frame, correctly.
+- **Model shoe width:** {rw["left"]["median_shoe_width_px"]} px left / {rw["right"]["median_shoe_width_px"]} px right vs {gt} px ground truth; toe landmarks land inside the rendered shoe, like RTMPose.
+- **2D projected angle:** MAE {rw["left"]["angle_mae_vs_truth_deg"]}° left / {rw["right"]["angle_mae_vs_truth_deg"]}° right, bias {rw["left"]["angle_bias_vs_truth_deg"]}° / {rw["right"]["angle_bias_vs_truth_deg"]}°, correlation {rw["left"]["angle_correlation_with_truth"]} / {rw["right"]["angle_correlation_with_truth"]} — no recovery of the known truth.
+- **Exploratory 3D angle:** MAE {rw["left"].get("angle_3d_mae_vs_truth_deg") or "—"}° left / {rw["right"].get("angle_3d_mae_vs_truth_deg") or "—"}° right, SD {rw["left"].get("angle_3d_sd_deg") or "—"}° / {rw["right"].get("angle_3d_sd_deg") or "—"}° — inferred depth makes it far worse on this mannequin, not better.
+- **Watch:** [![RTMW3D synthetic closer preview](../examples/synthetic_closer_rtmw3d_side_by_side.gif)](../examples/synthetic_closer_rtmw3d_side_by_side.mp4)
+- **Conclusion for RTMW3D:** finds the rendered person, does not recover shoe roll at >100 px on a mannequin. Mannequin realism limits apply exactly as for RTMPose/MediaPipe; this neither validates nor condemns RTMW3D on real people.
 
 """
         closer_gap = ("  - All three models have now been run on this "
@@ -1019,7 +1022,7 @@ def closer_models_section(data_dir: Path) -> str:
   - It does **not** prove any of the three models (RTMPose,
     MediaPipe or RTMW3D) measures inversion accurately at &gt;100 px.
 - **What this test does show:**
-  - Detection plumbing works at closer range for RTMPose.
+  - Detection plumbing works at closer range for RTMPose and RTMW3D (both 100%); neither recovers the angle on the mannequin, and RTMW3D inferred depth is far noisier still.
 {closer_gap}
 - **What would answer the question:**
   1. A real closer phone recording (shoe ≥100 px).

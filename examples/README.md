@@ -132,8 +132,12 @@ RTMPose WholeBody, RTMW3D (monocular 3D) and MediaPipe Pose.*
   - **Format:** portrait 1080×1920
   - **Shoe size:** ~102.5 px
   - **Ground truth:** known inversion truth
-  - **Used for:** the RTMPose / MediaPipe closer-view model test on
-    the results page
+  - **Used for:** the three-model (RTMPose / MediaPipe / RTMW3D)
+    closer-view model test on the results page
+  - **RTMW3D side-by-side:** [synthetic_closer_rtmw3d_side_by_side.mp4](synthetic_closer_rtmw3d_side_by_side.mp4)
+    (preview GIF alongside); RTMW3D detected 180/180 frames but
+    quality coverage was 0% left / 14.4% right and angle MAE
+    23.6° / 43.5° vs known truth — mannequin limits apply
   - **Limit:** mannequin footage — detection test only, not accuracy
     evidence
 

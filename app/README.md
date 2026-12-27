@@ -198,7 +198,7 @@ or the offline RTMW3D pipeline (`--adapter rtmw3d`, wired via
 rtmlib community ONNX) in this repository, and compare against
 Vicon/Bertec/MotionMonitor on the same strides. Neither offline
 model is validated yet, and RTMW3D's exploratory 3D angle was very
-noisy at lab distance in Video 1 and Video 2, so a closer view
+noisy at lab distance in Video 1 and Video 2 and on the synthetic closer-view mannequin (100% detection, 2D MAE 23.6°/43.5°, 3D MAE 80.4°/72.2°), so a real closer view
 (shoe ≥100 px) comes first.
 
 ---

@@ -173,6 +173,7 @@ The panels are stacked and labelled so they stay readable on a phone.*
 | MediaPipe angle coverage | **0%** by design — no big/small-toe separation, so the quality gate correctly refuses an angle |
 | Limiting factor | Shoe spans only ~5–16 px at lab distance (RTMW3D median shoe width up to 16.4 px) → angle is noise-dominated; closer phone view required (target ≥100 px shoe width) |
 | Synthetic recovery | 1 px landmark noise ≈ 4.1° MAE at 16 px shoe width, but only **0.59° at 120 px** |
+| Synthetic closer-view model test (shoe ~102.5 px, known truth) | All three models run: RTMPose 100% detection, MAE 28.7°/36.8°; MediaPipe 0% detection on mannequin; RTMW3D 100% detection, coverage 0%/14.4%, 2D MAE 23.6°/43.5°, exploratory 3D MAE 80.4°/72.2° — mannequin realism limits, not real-person accuracy |
 | Tests | 54 automated tests passing (geometry sign/mirroring, events, MDC, quality, views) |
 
 ### Honest status

@@ -647,11 +647,7 @@
   - Known inversion −4° to +12° per frame/side.
   - 180 frames.
 - **What was run:**
-  - RTMPose and MediaPipe were run on the rendered video.
-  - **RTMW3D has not yet been run on this rendered closer-view
-    video**, so the table below has no RTMW3D row and no RTMW3D
-    detection/error number is claimed for this test. Its
-    real-video results are in §1.1 and §3.6.
+  - All three models (RTMPose, MediaPipe and RTMW3D) were run on the rendered video.
 - **Files:**
   - **Video:** [synthetic_closer_rear.mp4](../examples/synthetic_closer_rear.mp4)
   - **Data:** [CSV](data/synthetic_closer_models.csv)
@@ -665,6 +661,8 @@
 | rtmpose_wholebody | right | 180/180 (100.0%) | 87.8% | 37.5 | 36.76 | -34.34 | 0.087 |
 | mediapipe_pose | left | 0/180 (0.0%) | 0.0% | — | — | — | — |
 | mediapipe_pose | right | 0/180 (0.0%) | 0.0% | — | — | — | — |
+| rtmw3d | left | 180/180 (100.0%) | 0.0% | 40.6 | 23.6 | -4.04 | -0.238 |
+| rtmw3d | right | 180/180 (100.0%) | 14.4% | 56.2 | 43.46 | -25.32 | -0.235 |
 
 ### 5.4 Plain meaning — read this before quoting the numbers
 
@@ -705,15 +703,13 @@
 
 #### RTMW3D
 
-- **Not yet run on this synthetic video:**
-  - There is no RTMW3D row in
-    [synthetic_closer_models.csv](data/synthetic_closer_models.csv),
-    so this test says nothing yet about RTMW3D detection or
-    angle recovery at &gt;100 px.
-  - That is a gap to fill, not a result: running RTMW3D on the
-    same rendered video would complete the three-model comparison.
-  - On the real lab videos RTMW3D detects 100% of frames
-    (quality coverage 97–100%; see §1.1).
+- **Detection:** 180/180 frames (100%) on the rendered mannequin.
+- **Quality coverage:** 0.0% left / 14.4% right — the quality gate rejects almost every frame, correctly.
+- **Model shoe width:** 40.6 px left / 56.2 px right vs 102.5 px ground truth; toe landmarks land inside the rendered shoe, like RTMPose.
+- **2D projected angle:** MAE 23.6° left / 43.46° right, bias -4.04° / -25.32°, correlation -0.238 / -0.235 — no recovery of the known truth.
+- **Exploratory 3D angle:** MAE 80.43° left / 72.21° right, SD 80.03° / 71.79° — inferred depth makes it far worse on this mannequin, not better.
+- **Watch:** [![RTMW3D synthetic closer preview](../examples/synthetic_closer_rtmw3d_side_by_side.gif)](../examples/synthetic_closer_rtmw3d_side_by_side.mp4)
+- **Conclusion for RTMW3D:** finds the rendered person, does not recover shoe roll at >100 px on a mannequin. Mannequin realism limits apply exactly as for RTMPose/MediaPipe; this neither validates nor condemns RTMW3D on real people.
 
 #### Honest conclusion
 
@@ -722,9 +718,8 @@
   - It does **not** prove any of the three models (RTMPose,
     MediaPipe or RTMW3D) measures inversion accurately at &gt;100 px.
 - **What this test does show:**
-  - Detection plumbing works at closer range for RTMPose.
-  - RTMW3D still needs to be run on this video before any
-    three-model closer-view comparison can be made.
+  - Detection plumbing works at closer range for RTMPose and RTMW3D (both 100%); neither recovers the angle on the mannequin, and RTMW3D inferred depth is far noisier still.
+  - All three models have now been run on this video, so the table above is the full three-model closer-view comparison.
 - **What would answer the question:**
   1. A real closer phone recording (shoe ≥100 px).
   2. Validated against Vicon/Bertec on the same strides.
@@ -763,8 +758,7 @@
 
 - **Synthetic ground-truth recovery experiment:**
   - [synthetic_recovery.csv](data/synthetic_recovery.csv)
-- **RTMPose and MediaPipe on the rendered closer-view synthetic video**
-  (RTMW3D not yet run on it — see §5.4):
+- **All three models (RTMPose, MediaPipe and RTMW3D) on the rendered closer-view synthetic video:**
   - [synthetic_closer_models.csv](data/synthetic_closer_models.csv)
 
 ### 6.4 What the CSVs contain

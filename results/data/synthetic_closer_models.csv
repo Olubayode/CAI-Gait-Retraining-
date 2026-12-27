@@ -1,5 +1,7 @@
-model,side,frames_detected,frames_total,detection_pct,quality_coverage_pct,median_shoe_width_px,ground_truth_shoe_width_median_px,angle_mae_vs_truth_deg,angle_bias_vs_truth_deg,angle_mae_vs_projected_truth_deg,angle_correlation_with_truth,angle_mae_after_bias_removal_deg
-rtmpose_wholebody,left,180,180,100.0,100.0,49.2,102.5,28.74,-28.6,28.01,-0.571,13.62
-rtmpose_wholebody,right,180,180,100.0,87.8,37.5,102.5,36.76,-34.34,35.85,0.087,18.2
-mediapipe_pose,left,0,180,0.0,0.0,,102.5,,,,,
-mediapipe_pose,right,0,180,0.0,0.0,,102.5,,,,,
+model,side,frames_detected,frames_total,detection_pct,quality_coverage_pct,median_shoe_width_px,ground_truth_shoe_width_median_px,angle_mae_vs_truth_deg,angle_bias_vs_truth_deg,angle_mae_vs_projected_truth_deg,angle_correlation_with_truth,angle_mae_after_bias_removal_deg,angle_3d_mae_vs_truth_deg,angle_3d_bias_vs_truth_deg,angle_3d_sd_deg,angle_3d_correlation_with_truth
+rtmpose_wholebody,left,180,180,100.0,100.0,49.2,102.5,28.74,-28.6,28.01,-0.571,13.62,,,,
+rtmpose_wholebody,right,180,180,100.0,87.8,37.5,102.5,36.76,-34.34,35.85,0.087,18.2,,,,
+mediapipe_pose,left,0,180,0.0,0.0,,102.5,,,,,,,,,
+mediapipe_pose,right,0,180,0.0,0.0,,102.5,,,,,,,,,
+rtmw3d,left,180,180,100.0,0.0,40.6,102.5,23.6,-4.04,23.52,-0.238,22.96,80.43,10.81,80.03,-0.102
+rtmw3d,right,180,180,100.0,14.4,56.2,102.5,43.46,-25.32,43.68,-0.235,42.96,72.21,-23.82,71.79,-0.153

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Run RTMPose + MediaPipe on a rendered synthetic closer-view video.
+"""Run RTMPose + MediaPipe + RTMW3D on a rendered synthetic closer-view video.
 
 Renders a synthetic rear-view walker framed hips-to-shoes in portrait
 phone format so the shoe spans >100 px (the closer-phone target), with
-known ground-truth inversion per frame/side, then runs both pose models
+known ground-truth inversion per frame/side, then runs all three pose models
 on the rendered video and measures detection, quality coverage, shoe
 width and angle error vs the known truth.
 
@@ -176,7 +176,7 @@ def _correlation(a: list[float], b: list[float]) -> float | None:
 
 def evaluate(adapter, video: Path, truth_rows: list[dict]) -> dict:
     """Run one adapter; compare its angle to the known truth per frame."""
-    from cai_gait.geometry import frontal_plane_angle_deg
+    from cai_gait.geometry import frontal_plane_angle_deg, frontal_roll_3d_deg
     from cai_gait.quality import assess_frame, coverage
 
     truth = {(r["frame_index"], r["side"]): r for r in truth_rows}
@@ -185,6 +185,7 @@ def evaluate(adapter, video: Path, truth_rows: list[dict]) -> dict:
     detail: list[dict] = []
     for side in ("left", "right"):
         errors, proj_errors, widths, assessments = [], [], [], []
+        errors_3d, angles_3d = [], []
         model_angles, truth_angles = [], []
         for f in frames:
             pts = f.side_points(side)
@@ -208,9 +209,28 @@ def evaluate(adapter, video: Path, truth_rows: list[dict]) -> dict:
             truth_angles.append(t["ground_truth_inversion_deg"])
             errors.append(angle - t["ground_truth_inversion_deg"])
             proj_errors.append(angle - t["projected_truth_angle_deg"])
+            angle_3d = None
+            if f.metres_per_px is not None and all(
+                    pts[n].z is not None for n in pts):
+                k = f.metres_per_px
+                def pt3(name):
+                    lm = pts[name]
+                    return (lm.x * k, -lm.y * k, lm.z)
+                try:
+                    angle_3d = frontal_roll_3d_deg(
+                        pt3("knee"), pt3("ankle"), pt3("heel"),
+                        pt3("small_toe"), pt3("big_toe"))
+                except ValueError:
+                    angle_3d = None
+            if angle_3d is not None:
+                angles_3d.append(angle_3d)
+                errors_3d.append(
+                    angle_3d - t["ground_truth_inversion_deg"])
             detail.append({
                 "frame_index": f.frame_index, "side": side,
                 "model_angle_deg": round(angle, 3),
+                "model_angle_3d_deg": None if angle_3d is None
+                else round(angle_3d, 3),
                 "ground_truth_inversion_deg":
                     t["ground_truth_inversion_deg"],
                 "error_deg": round(errors[-1], 3),
@@ -236,6 +256,17 @@ def evaluate(adapter, video: Path, truth_rows: list[dict]) -> dict:
                 statistics.mean(
                     abs(e - statistics.mean(errors)) for e in errors), 2)
             if errors else None,
+            "angle_3d_mae_vs_truth_deg": round(
+                statistics.mean(abs(e) for e in errors_3d), 2)
+            if errors_3d else None,
+            "angle_3d_bias_vs_truth_deg": round(
+                statistics.mean(errors_3d), 2) if errors_3d else None,
+            "angle_3d_sd_deg": round(
+                statistics.pstdev(angles_3d), 2)
+            if len(angles_3d) > 1 else None,
+            "angle_3d_correlation_with_truth": _correlation(
+                angles_3d, truth_angles[:len(angles_3d)])
+            if angles_3d else None,
         }
     return {
         "adapter": adapter.name,
@@ -244,7 +275,63 @@ def evaluate(adapter, video: Path, truth_rows: list[dict]) -> dict:
         "detection_pct": round(100 * len(frames) / FRAMES, 1),
         "sides": per_side,
         "_detail": detail,
+        "_frames": frames,
     }
+
+
+def render_overlay(video: Path, frames, out_path: Path) -> bool:
+    """Side-by-side original | RTMW3D overlay MP4 (H.264 via ffmpeg)."""
+    import subprocess
+    import cv2
+    by_index = {f.frame_index: f for f in frames}
+    cap = cv2.VideoCapture(str(video))
+    tmp = out_path.with_suffix(".tmp.mp4")
+    writer = cv2.VideoWriter(str(tmp), cv2.VideoWriter_fourcc(*"mp4v"),
+                             FPS, (W, H // 2))
+    pairs = [("left_knee", "left_ankle"), ("right_knee", "right_ankle"),
+             ("left_ankle", "left_heel"), ("right_ankle", "right_heel"),
+             ("left_small_toe", "left_big_toe"),
+             ("right_small_toe", "right_big_toe"),
+             ("left_heel", "left_big_toe"), ("right_heel", "right_big_toe")]
+    idx = 0
+    while True:
+        ok, img = cap.read()
+        if not ok:
+            break
+        small = cv2.resize(img, (W // 2, H // 2))
+        overlay = small.copy()
+        f = by_index.get(idx)
+        if f is not None:
+            def pt(name):
+                lm = f.get(name)
+                return (int(lm.x / 2), int(lm.y / 2))
+            for a, b in pairs:
+                cv2.line(overlay, pt(a), pt(b), (255, 0, 255), 3,
+                         cv2.LINE_AA)
+            for name in ("left_knee", "right_knee", "left_ankle",
+                         "right_ankle", "left_heel", "right_heel",
+                         "left_big_toe", "right_big_toe",
+                         "left_small_toe", "right_small_toe"):
+                cv2.circle(overlay, pt(name), 6, (0, 255, 255), -1,
+                           cv2.LINE_AA)
+        cv2.rectangle(small,(8,8),(190,58),(20,20,20),-1)
+        cv2.putText(small, "Original", (16, 44),
+                    cv2.FONT_HERSHEY_SIMPLEX, 1.0, (255, 120, 0), 3,
+                    cv2.LINE_AA)
+        cv2.rectangle(overlay,(8,8),(190,58),(20,20,20),-1)
+        cv2.putText(overlay, "RTMW3D", (16, 44),
+                    cv2.FONT_HERSHEY_SIMPLEX, 1.0, (255, 0, 255), 3,
+                    cv2.LINE_AA)
+        import numpy as np
+        writer.write(np.hstack([small, overlay]))
+        idx += 1
+    cap.release(); writer.release()
+    r = subprocess.run(
+        ["ffmpeg", "-y", "-v", "error", "-i", str(tmp), "-c:v",
+         "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+         str(out_path)], capture_output=True)
+    tmp.unlink(missing_ok=True)
+    return r.returncode == 0 and out_path.exists()
 
 
 def main() -> int:
@@ -257,17 +344,27 @@ def main() -> int:
     print(f"rendered {video}  ground-truth shoe width median "
           f"{gt_width:.1f} px")
 
-    from cai_gait.adapters import MediaPipeAdapter, RTMPoseWholeBodyAdapter
+    from cai_gait.adapters import (MediaPipeAdapter, RTMPoseWholeBodyAdapter,
+                                   RTMW3DAdapter)
 
     results = []
     for adapter in (RTMPoseWholeBodyAdapter(
                         person_box=(180, 0, 900, H)),
-                    MediaPipeAdapter()):
+                    MediaPipeAdapter(),
+                    RTMW3DAdapter(person_box=(180, 0, 900, H))):
         try:
             res = evaluate(adapter, video, truth_rows)
         except Exception as exc:  # report honestly, keep the other model
             res = {"adapter": adapter.name, "error": str(exc)}
         detail = res.pop("_detail", [])
+        frames = res.pop("_frames", [])
+        if adapter.name == "rtmw3d" and frames:
+            examples = root / "examples"
+            examples.mkdir(exist_ok=True)
+            ok = render_overlay(
+                video, frames,
+                examples / "synthetic_closer_rtmw3d_side_by_side.mp4")
+            print("rtmw3d side-by-side:", ok)
         if detail:
             with open(out / f"{adapter.name}_detail.csv", "w",
                       newline="") as fh:
@@ -308,6 +405,13 @@ def main() -> int:
                     s.get("angle_correlation_with_truth"),
                 "angle_mae_after_bias_removal_deg":
                     s.get("angle_mae_after_bias_removal_deg"),
+                "angle_3d_mae_vs_truth_deg":
+                    s.get("angle_3d_mae_vs_truth_deg"),
+                "angle_3d_bias_vs_truth_deg":
+                    s.get("angle_3d_bias_vs_truth_deg"),
+                "angle_3d_sd_deg": s.get("angle_3d_sd_deg"),
+                "angle_3d_correlation_with_truth":
+                    s.get("angle_3d_correlation_with_truth"),
             })
     with open(data / "synthetic_closer_models.csv", "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))

@@ -374,6 +374,14 @@ flowchart LR
   distance (SD 23.0–40.8° across legs and videos), so inferred
   depth cannot yet be used as a 3D angle.
 
+**Synthetic closer-view follow-up (all three models):** on the
+rendered mannequin (shoe ~102.5 px, truth −4° to +12°), RTMW3D
+detected 180/180 frames with quality coverage 0% / 14.4%
+(left / right), model shoe width 40.6 / 56.2 px, 2D angle MAE
+23.6° / 43.5° and exploratory 3D MAE 80.4° / 72.2° vs truth.
+RTMPose MAE was 28.7° / 36.8°; MediaPipe detected 0%. Mannequin
+realism limits apply — not real-person accuracy evidence.
+
 **Conclusion:**
 
 - These videos verify detection/overlay plumbing for MediaPipe
