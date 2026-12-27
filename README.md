@@ -80,6 +80,24 @@ live graph, auto-saved video/GIF/CSVs — but **angle accuracy against
 Vicon is not yet validated**, and distance is the dominant error term.
 That is exactly what the paired lab validation stage is for.
 
+### What these results mean (brief)
+
+**Video 1** (20 s) and **Video 2** (~2.5 s) are both rear-view lab
+videos; each was run through RTMPose and MediaPipe. In plain terms:
+both models **find and follow the person in 100% of frames** and the
+step rhythm/timing is clearly tracked, but the shoe is only
+~6–13 px wide at this distance (target ≥100 px), so the foot-roll
+angle is noise-dominated — the right foot's apparent +32–40° is a
+few pixels of landmark error, not anatomy. RTMPose passes the
+quality gate 100% because it separates big/small toe; MediaPipe
+scores 0% by design because it cannot, so it is a detection/timing
+baseline only. Synthetic tests with known ground truth show the
+maths is exact and error falls from ~4.1° MAE at lab distance to
+0.59° with a closer phone, and that rear/front are the measurement
+positions (side view correctly reports no inversion angle). Full
+metric-by-metric explanation:
+[What each result means](results/README.md#what-each-result-means-plain-language).
+
 ## What it measures
 
 The target quantity is the **frontal-plane angle of the whole shoe relative

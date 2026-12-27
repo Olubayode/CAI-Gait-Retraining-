@@ -62,14 +62,198 @@ used MPEG-4 Part 2 `mp4v`, which iOS shows as a static poster frame).
 
 | Run | Frames detected | Quality coverage L/R | Median shoe width L/R (px) | Angle at IC median L/R (°) |
 |---|---|---|---|---|
-| Video 2 (~2.5 s, rear) · RTMPose | 74 | 100% / 100% | 12.7 / 6.3 | 10.93 / 31.83 |
-| Video 2 (~2.5 s, rear) · MediaPipe | 74 | 0% / 0% | 2.6 / 2.2 | 29.93 / 71.51 |
-| Video 1 (20 s, rear) · RTMPose WholeBody | 300 | 100% / 100% | 12.3 / 7.2 | 9.4 / 39.81 |
-| Video 1 (20 s, rear) · MediaPipe | 300 | 0% / 0% | 2.3 / 3.0 | -17.14 / 63.68 |
+| Video 2 (2.5 s rear) · RTMPose | 74 | 100% / 100% | 12.7 / 6.3 | 10.93 / 31.83 |
+| Video 2 (2.5 s rear) · MediaPipe | 74 | 0% / 0% | 2.6 / 2.2 | 29.93 / 71.51 |
+| Video 1 (20 s rear) · RTMPose WholeBody | 300 | 100% / 100% | 12.3 / 7.2 | 9.4 / 39.81 |
+| Video 1 (20 s rear) · MediaPipe | 300 | 0% / 0% | 2.3 / 3.0 | -17.14 / 63.68 |
 
 MediaPipe has no big/small-toe separation (small toe derived, flagged
 not-visible), so its quality coverage is 0% by design — it is a
 detection/timing baseline, not an angle source.
+
+
+## What each result means (plain language)
+
+First, the names. **Video 1** and **Video 2** are the two real lab
+videos — **both are rear view** (participant walking away from the
+camera, facing the screen). Video 1 is the longer 20-second bout
+filmed across the room; Video 2 is the short ~2.5-second clip from
+behind the treadmill. Each video was run through two pose models:
+**RTMPose WholeBody** (the measurement candidate — it detects heel,
+big toe and small toe separately) and **MediaPipe Pose** (the
+baseline — it does not separate big toe from small toe). So every
+"Video 1 · RTMPose", "Video 2 · MediaPipe" etc. label is simply
+*which video* × *which model*. The numbers below describe the
+current runs in [summary_stats.csv](data/summary_stats.csv).
+
+### The summary-table metrics, one by one
+
+- **Frames detected** — how many processed frames the model found
+  the person in. Video 1: 300/300 sampled frames (every 2nd frame
+  of the 20 s segment). Video 2: 74/74 frames. Both models score
+  **100% detection**. Plain meaning: *finding and following the
+  person works.* Detection is not accuracy — a model can track
+  someone in every frame and still measure the foot angle badly.
+- **Quality coverage (L/R)** — the fraction of frames, per foot,
+  that pass the quality gate (every needed landmark visible with
+  confidence ≥ 0.50). RTMPose passes **100% / 100%** in both
+  videos. MediaPipe passes **0% / 0%**, on purpose: it has no
+  separate big-toe/small-toe landmarks, so the toe line that
+  defines shoe roll cannot be formed and the gate correctly
+  refuses to report an angle. Plain meaning: *RTMPose is allowed
+  to report; MediaPipe is a detection/timing baseline only.*
+  Note the gate checks visibility/confidence, not distance — so
+  100% coverage does **not** mean the angle is accurate (see shoe
+  width next).
+- **Median shoe width (px)** — the typical horizontal distance
+  between the big-toe and small-toe landmarks, in image pixels.
+  This is the single most important number on the page. RTMPose
+  measures only **12.3 / 7.2 px** (Video 1, left/right) and
+  **12.7 / 6.3 px** (Video 2); MediaPipe's derived toe points are
+  2–3 px apart, which is meaningless. Our target for a closer
+  phone view is **≥100 px**. Plain meaning: *at lab-video
+  distance the shoe is a handful of pixels wide, so a 1-pixel
+  landmark wobble swings the angle by many degrees. The camera
+  is simply too far away for angle measurement.*
+- **Mean foot confidence (0–1)** — the model's own certainty score
+  for the heel/big-toe/small-toe landmarks, averaged. RTMPose:
+  0.73–0.79. MediaPipe: 0.83. Plain meaning: *both models think
+  they can see the feet — but confidence is the model's opinion,
+  not proof.* MediaPipe is the most "confident" yet cannot report
+  an angle at all, which shows why confidence alone must never be
+  read as accuracy.
+- **Angle mean / angle SD (°)** — the average and spread (standard
+  deviation) of the per-frame angle proxy across the whole clip,
+  all gait phases included. RTMPose SD is **13–18°**; MediaPipe
+  SD is **24–44°**. Plain meaning: *the frame-to-frame angle jumps
+  around a lot — far more than real ankle motion between frames —
+  which is the fingerprint of landmark noise at this distance.*
+  The mean itself is not a clinical quantity (it mixes stance and
+  swing), so do not read it as "the person's inversion".
+- **Initial contacts (kinematic)** — how many foot-strike moments
+  were estimated from heel-height minima (a video-only proxy, not
+  the Bertec force plate). Video 1: 17 per side with RTMPose
+  (17–18 MediaPipe). Video 2: only 2–3 per side because the clip
+  is 2.5 s. Plain meaning: *step timing can be picked out of the
+  video, but it has not yet been checked against force data.*
+- **Angle at IC median / IQR (°)** — the middle value (median) of
+  the angle proxy at those estimated initial-contact moments, and
+  the IQR (spread of the middle half of strides; blank for
+  Video 2 because fewer than 4 contacts make an IQR meaningless).
+  RTMPose Video 1: **+9.4° left / +39.8° right**, IQR 6.7° / 15.7°.
+  Video 2: **+10.9° / +31.8°**. Plain meaning: *do not believe
+  these as anatomy.* A +40° inversion at foot strike is not
+  physically plausible walking; it is an artefact (next point).
+  MediaPipe's IC values (e.g. +71.5°) are shown in the CSV for
+  completeness but are gate-rejected and must be ignored.
+
+### Why the right-foot angles look extreme
+
+The right shoe is narrower in the image than the left (6–7 px vs
+12–13 px — it is farther from / more occluded to the camera). The
+angle comes from the tilt of the big-toe→small-toe line: over a
+7 px line, the big toe sitting just ~4 px higher than the small
+toe already reads as roughly +30–40° of "inversion". So the
+right foot's +32–40° is mostly a few pixels of landmark placement
+error, magnified by distance. The left foot (+9–11°) is less
+extreme only because its line is about twice as wide. Neither is
+a validated measurement yet.
+
+### What each graph shows
+
+- **Angle proxy over time** — the per-frame angle for each foot,
+  with dots at estimated initial contacts. Read it as a noise
+  diagnostic: a trustworthy signal would be smooth and repeatable
+  stride to stride; these traces jump, and the right foot sits at
+  an implausible offset. It proves the pipeline produces a
+  continuous angle stream, not that the values are right.
+- **Gross gait motion** — heel and ankle height over time. The
+  alternating left/right rhythm and regular dots show the models
+  genuinely follow the stepping pattern. Plain meaning: *gross
+  tracking and step timing work even at this distance; it is the
+  fine foot-roll angle that distance destroys.*
+- **Model performance comparison** — the three bar panels are
+  quality coverage, foot confidence and median shoe width per
+  video × model, with the ≥100 px target line on the shoe-width
+  panel. It summarises the story above: detection/coverage look
+  perfect, confidence looks fine, shoe width is ~10× too small.
+- **Gait-cycle-normalised angle** — RTMPose strides stretched to
+  0–100% between initial contacts and averaged (Video 1: 16 left /
+  12 right cycles; Video 2: only 1–2 cycles, so its line is
+  illustrative). The shaded band is ±1 SD across strides. A wide
+  band and a right-foot curve offset far from the left confirm
+  stride-to-stride noise, not a stable gait pattern.
+- **Synthetic recovery vs distance** — see below.
+
+### Synthetic results (known ground truth)
+
+Synthetic data is computer-generated walking where the true
+inversion is known exactly (−4° to +12°), so error can be measured
+directly. Two experiments:
+
+1. **Recovery vs shoe width.** With zero landmark noise the maths
+   recovers the angle exactly (MAE 0.0°) — the geometry code is
+   correct. With 1 px of landmark noise, mean absolute error
+   (MAE, the typical size of the mistake) is **4.10° at 16 px**
+   shoe width (lab-video-like), **2.19° at 30 px**, **1.12° at
+   60 px** and **0.59° at 120 px** (closer phone). Doubling the
+   noise roughly doubles the error. Plain meaning: *distance is
+   the dominant error term; moving the phone closer is worth more
+   than any software tweak.* This validates the maths, not the
+   pose models against real anatomy.
+2. **Camera-position validation** (1,200 synthetic strides per
+   view, 1.5 px noise). **Bias** is the systematic offset (does it
+   read consistently high/low?); **MAE** is the typical absolute
+   error; **coverage** is the fraction of strides the quality
+   gate accepts. Rear: bias +0.24°, MAE **2.11°**, 100% coverage,
+   58.3 px shoe. Front: bias −0.12°, MAE **1.68°**, 100%, 92.5 px.
+   Rear-oblique: bias +1.12°, MAE **5.50°**, improving to
+   **3.89°** with azimuth (viewing-angle) correction. Front-oblique:
+   bias +2.56°, MAE **13.06°**, still **9.45°** corrected — poor.
+   Side: **0% coverage** — roll is nearly invisible from the side,
+   so the gate rejects every stride and reports nothing, which is
+   the correct behaviour. Plain meaning: *rear and front are the
+   measurement positions; rear-oblique is usable with correction;
+   front-oblique needs care; side is for timing/dorsiflexion only
+   — never inversion.* The synthetic motion graphs show the same
+   thing visually: recovered angle tracks the dashed ground truth
+   from rear/front, drifts from oblique views, and is
+   gate-rejected from the side; gross-motion panels confirm heel/
+   ankle rhythm is visible from every view even when roll is not.
+
+### What is and is not validated
+
+**Shown so far:** end-to-end plumbing (record → detect → overlay →
+live graph → auto-saved video/GIF/CSVs); 100% detection on both
+real videos; gross step tracking/timing; correct angle maths on
+synthetic ground truth; how error scales with distance and camera
+position; a quality gate that refuses MediaPipe and side-view
+angles instead of inventing numbers.
+
+**Not yet validated:** angle accuracy against Vicon/Bertec/
+MotionMonitor on the same strides (no paired ground truth yet —
+so no accuracy, bias or limits-of-agreement claims for real
+people); initial-contact timing against force data; repeatability
+and baseline-vs-cued change detection; any camera position other
+than rear with real footage; marker-free/clinic clothing; clinical
+use of any kind. All real-video angles remain **research only**.
+
+### Practical conclusions
+
+1. Keep RTMPose WholeBody as the measurement model; keep
+   MediaPipe as detection/timing baseline.
+2. Move the phone much closer (shoe ≥100 px) — this is the
+   highest-value next step; synthetic error falls from ~4° to
+   ~0.6° MAE.
+3. Film from the rear (front also works synthetically); treat
+   oblique views with correction and caution; never report
+   inversion from the side.
+4. Collect longer bouts than Video 2's 2.5 s so stride averages
+   and IQRs are meaningful.
+5. Next evidence milestone is paired lab validation against
+   Vicon/Bertec on the same strides before any accuracy or
+   clinical claim.
+
 
 ## Graphs
 
