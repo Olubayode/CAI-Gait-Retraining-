@@ -20,9 +20,14 @@
 
 ## System flow
 
+![System architecture flowchart](figures/architecture_flowchart.svg)
+
+![Supported camera positions](figures/camera_positions.svg)
+
+
 ```mermaid
 flowchart LR
-    CAP["Capture<br/>phone video, 1080p/60fps starting point,<br/>fixed tripod, posterior view"] --> ING["Ingest<br/>preserve real frame timestamps,<br/>flag dropped frames"]
+    CAP["Capture<br/>phone video, 1080p/60fps starting point,<br/>fixed tripod, flexible camera position"] --> ING["Ingest<br/>preserve real frame timestamps,<br/>flag dropped frames"]
     ING --> POSE["Pose adapter<br/>A 2D / B monocular 3D /<br/>C triangulation / MediaPipe"]
     POSE --> LM["Landmarks<br/>knee, ankle, heel,<br/>big toe, small toe"]
     LM --> QC["Quality control<br/>confidence, visibility,<br/>frame gaps, coverage"]
@@ -34,9 +39,20 @@ flowchart LR
 ## Components
 
 ### Capture and ingest
-- Posterior phone view primary (participant faces the projection screen;
-  phone behind the treadmill sees shank/shoe frontal plane, no face);
-  rear-oblique as pilot comparison. Exact height/distance are pilot-selected.
+- Camera position is flexible by design: rear (posterior), rear-oblique,
+  front, front-oblique and side (sagittal) positions on either side are
+  supported. Posterior is primary **for lab validation** because the
+  participant faces the projection screen — a phone behind the treadmill
+  sees the shank/shoe frontal plane with no face captured and no screen
+  occlusion; rear-oblique is the pilot comparison (less far-foot
+  occlusion). Front/front-oblique also see the frontal plane but capture
+  the face (privacy) and are occluded by the screen in the lab. Side
+  (sagittal) views suit gait timing and dorsiflexion/plantarflexion but
+  are weak for inversion roll, which is nearly invisible from the side.
+  No view is assumed equally accurate: each position requires its own
+  validation against the laboratory reference, and the active view is
+  recorded in the run manifest. Exact height/distance are pilot-selected
+  per view.
 - 1080p at 60 fps is the starting point; main lens, fixed tripod.
 - Ingest preserves real per-frame timestamps and flags dropped frames;
   timestamps are never synthesized from nominal fps.

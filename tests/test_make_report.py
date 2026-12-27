@@ -30,3 +30,26 @@ class TestInitialContacts(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestDynamicSummary(unittest.TestCase):
+    def test_verify_against_summary_csv_detects_mismatch(self):
+        import csv
+        import tempfile
+        rows = [{"run": "r", "model": "m", "side": "left",
+                 "frames_detected": 3, "quality_coverage": 1.0,
+                 "median_shoe_width_px": 10.0,
+                 "mean_foot_confidence": 0.8, "angle_mean_deg": 1.0,
+                 "angle_sd_deg": 2.0, "initial_contacts_kinematic": 2,
+                 "angle_at_ic_median_deg": 1.5,
+                 "angle_at_ic_iqr_deg": 0.5}]
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "summary_stats.csv"
+            with open(path, "w", newline="") as fh:
+                w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+                w.writeheader()
+                w.writerows(rows)
+            make_report.verify_against_summary_csv(rows, Path(td))
+            rows[0]["angle_mean_deg"] = 9.9
+            with self.assertRaises(AssertionError):
+                make_report.verify_against_summary_csv(rows, Path(td))

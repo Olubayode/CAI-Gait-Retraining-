@@ -12,6 +12,12 @@ recovery experiment, and writes a self-contained results section:
       data/<run>_angles.csv     angle proxy + shoe width + quality per frame
       data/summary_stats.csv    one row per run/side
       data/synthetic_recovery.csv
+      report.pdf                    PDF report generated from the same data
+
+Every number, table, graph, CSV and the PDF are computed at generation
+time from the per-run landmarks.csv / angles.csv files — nothing is a
+fixed/static report. Re-run after each pose test and all outputs change
+to match the new model performance.
 
 Run after every pose test so the report always matches the data:
 
@@ -48,17 +54,18 @@ def read_csv(path: Path) -> list[dict]:
 
 def initial_contacts(times: list[float], heel_y: list[float],
                      min_stride_s: float = 0.80) -> list[int]:
-    """Kinematic IC proxy: smoothed heel-height (max y) local maxima."""
-    smooth = [statistics.mean(heel_y[max(0, i - 2):i + 3])
-              for i in range(len(heel_y))]
+    """Kinematic IC proxy, identical rule to scripts/run_pose_test.py:
+    smoothed heel height (-y) local minima, 0.80 s refractory."""
+    height = [-y for y in heel_y]
+    smooth = [statistics.mean(height[max(0, i - 2):i + 3])
+              for i in range(len(height))]
     events, last_t = [], -1e9
     for i in range(1, len(smooth) - 1):
-        if smooth[i] > smooth[i - 1] and smooth[i] >= smooth[i + 1] \
+        if smooth[i] <= smooth[i - 1] and smooth[i] < smooth[i + 1] \
                 and times[i] - last_t >= min_stride_s:
             events.append(i)
             last_t = times[i]
     return events
-
 
 class Run:
     def __init__(self, outputs: Path, name: str):
@@ -91,6 +98,52 @@ class Run:
                      if hy is not None]
             s["ic_idx"] = initial_contacts([p[0] for p in pairs],
                                            [p[1] for p in pairs])
+        self.summary = self._compute_summary()
+
+    def _compute_summary(self) -> dict:
+        """Recompute performance numbers from the CSVs (source of truth).
+
+        stats.json is used only for run metadata (adapter, segment, crop);
+        every reported performance value below is derived fresh from
+        landmarks.csv + angles.csv so reports can never go stale.
+        """
+        frames = {int(r["frame_index"]) for r in self.landmarks}
+        out = {"frames_detected": len(frames), "sides": {}}
+        for side in ("left", "right"):
+            rows = [r for r in self.angles if r["side"] == side]
+            angles = [float(r["angle_deg"]) for r in rows if r["angle_deg"]]
+            widths = [float(r["foot_width_px"]) for r in rows]
+            usable = [str(r["quality_usable"]).lower() in ("true", "1")
+                      for r in rows]
+            foot_conf = [float(r["confidence"]) for r in self.landmarks
+                         if r["landmark"] in (f"{side}_heel",
+                                              f"{side}_big_toe",
+                                              f"{side}_small_toe")]
+            s = self.series[side]
+            ic_angles = [s["angle"][i] for i in s["ic_idx"]
+                         if s["angle"][i] is not None]
+            def rnd(v, n=2):
+                return None if v is None else round(v, n)
+            out["sides"][side] = {
+                "quality_coverage": rnd(
+                    sum(usable) / len(usable) if usable else 0, 3),
+                "median_foot_width_px": rnd(
+                    statistics.median(widths) if widths else None, 1),
+                "mean_foot_confidence": rnd(
+                    statistics.mean(foot_conf) if foot_conf else None, 3),
+                "angle_deg_mean": rnd(
+                    statistics.mean(angles) if angles else None),
+                "angle_deg_sd": rnd(
+                    statistics.pstdev(angles) if len(angles) > 1 else None),
+                "kinematic_initial_contacts": len(s["ic_idx"]),
+                "angle_at_ic_median_deg": rnd(
+                    statistics.median(ic_angles) if ic_angles else None),
+                "angle_at_ic_iqr_deg": rnd(
+                    statistics.quantiles(ic_angles, n=4)[2]
+                    - statistics.quantiles(ic_angles, n=4)[0]
+                    if len(ic_angles) >= 4 else None),
+            }
+        return out
 
 
 def save(fig, figures: Path, stem: str) -> None:
@@ -160,7 +213,7 @@ def graph_performance(plt, runs, figures):
             (axes[1], "mean_foot_confidence", "Mean foot-landmark confidence", ""),
             (axes[2], "median_foot_width_px", "Median shoe width", "px")):
         for j, side in enumerate(("left", "right")):
-            vals = [r.stats["sides"][side][key] for r in runs]
+            vals = [r.summary["sides"][side][key] for r in runs]
             ax.bar([i + (j - 0.5) * 0.38 for i in x], vals, width=0.38,
                    color=SIDE_COLOUR[side], label=side)
         ax.set_xticks(list(x), labels, fontsize=7)
@@ -244,6 +297,128 @@ def graph_synthetic(plt, outputs, figures):
     return data
 
 
+def summary_rows(runs):
+    """Flat computed summary rows shared by CSV, Markdown and PDF."""
+    rows = []
+    for run in runs:
+        for side in ("left", "right"):
+            s = run.summary["sides"][side]
+            rows.append({
+                "run": run.name, "model": run.stats["adapter"],
+                "side": side,
+                "frames_detected": run.summary["frames_detected"],
+                "quality_coverage": s["quality_coverage"],
+                "median_shoe_width_px": s["median_foot_width_px"],
+                "mean_foot_confidence": s["mean_foot_confidence"],
+                "angle_mean_deg": s["angle_deg_mean"],
+                "angle_sd_deg": s["angle_deg_sd"],
+                "initial_contacts_kinematic":
+                    s["kinematic_initial_contacts"],
+                "angle_at_ic_median_deg": s["angle_at_ic_median_deg"],
+                "angle_at_ic_iqr_deg": s["angle_at_ic_iqr_deg"],
+            })
+    return rows
+
+
+def write_pdf(plt, runs, synthetic, figures: Path, pdf_path: Path):
+    """PDF report built entirely from the computed run data + graphs."""
+    from matplotlib.backends.backend_pdf import PdfPages
+    import matplotlib.image as mpimg
+    rows = summary_rows(runs)
+    with PdfPages(pdf_path) as pdf:
+        # Cover + computed performance table
+        fig, ax = plt.subplots(figsize=(11, 8.5))
+        ax.axis("off")
+        ax.text(0.5, 0.96, "CAI gait retraining — pose-model performance report",
+                ha="center", fontsize=16, fontweight="bold",
+                transform=ax.transAxes)
+        best_cov = max(rows, key=lambda r: r["quality_coverage"])
+        widest = max(rows, key=lambda r: r["median_shoe_width_px"] or 0)
+        intro = (
+            "Research only. Every value in this PDF was computed at "
+            "generation time\nfrom the per-run landmarks/angles CSVs "
+            "(scripts/make_report.py).\n"
+            "No Vicon/Bertec ground truth was available, so no accuracy "
+            "claims are made.\n\n"
+            f"Runs analysed: {len(runs)}  ·  "
+            f"frames detected per run: "
+            f"{sorted({r['frames_detected'] for r in rows})}\n"
+            f"Highest quality-gate coverage: {best_cov['run']} "
+            f"({best_cov['side']}) = {best_cov['quality_coverage']:.0%}\n"
+            f"Largest median shoe width: {widest['run']} "
+            f"({widest['side']}) = {widest['median_shoe_width_px']} px "
+            f"(closer-phone target >=100 px)")
+        ax.text(0.5, 0.88, intro, ha="center", va="top", fontsize=10.5,
+                transform=ax.transAxes, linespacing=1.6)
+        cols = ["run", "side", "frames", "coverage", "shoe px",
+                "foot conf", "angle mean", "angle SD", "ICs",
+                "IC median", "IC IQR"]
+        cells = [[r["run"], r["side"], r["frames_detected"],
+                  f"{r['quality_coverage']:.0%}",
+                  r["median_shoe_width_px"], r["mean_foot_confidence"],
+                  r["angle_mean_deg"], r["angle_sd_deg"],
+                  r["initial_contacts_kinematic"],
+                  r["angle_at_ic_median_deg"], r["angle_at_ic_iqr_deg"]]
+                 for r in rows]
+        table = ax.table(cellText=cells, colLabels=cols, loc="center",
+                         bbox=[0.02, 0.08, 0.96, 0.52])
+        table.auto_set_font_size(False)
+        table.set_fontsize(8)
+        ax.text(0.5, 0.03,
+                "Angles are the 2D projected frontal-plane proxy "
+                "(inversion +). At lab-video distance the shoe is only "
+                "~5-12 px wide,\nso angle values are noise-dominated; "
+                "MediaPipe coverage is 0% by design (no big/small-toe "
+                "separation).",
+                ha="center", fontsize=9, color="#991b1b",
+                transform=ax.transAxes)
+        pdf.savefig(fig)
+        plt.close(fig)
+        # Graph pages (the same figures written as SVG/PNG)
+        for stem, title in (
+                ("model_performance", "Model performance comparison"),
+                ("angle_timeseries", "Angle proxy over time"),
+                ("gross_motion", "Gross gait motion"),
+                ("gait_cycle_angle", "Gait-cycle-normalised angle"),
+                ("synthetic_error_vs_distance",
+                 "Synthetic recovery vs camera distance")):
+            png = figures / f"{stem}.png"
+            if not png.exists():
+                continue
+            img = mpimg.imread(png)
+            fig, ax = plt.subplots(figsize=(11, 8.5))
+            ax.axis("off")
+            ax.set_title(title, fontsize=14, fontweight="bold")
+            ax.imshow(img)
+            pdf.savefig(fig, bbox_inches="tight")
+            plt.close(fig)
+        if synthetic:
+            fig, ax = plt.subplots(figsize=(11, 8.5))
+            ax.axis("off")
+            ax.set_title("Synthetic recovery (known ground truth)",
+                         fontsize=14, fontweight="bold")
+            cols = list(synthetic[0].keys())
+            cells = [[d[c] for c in cols] for d in synthetic]
+            table = ax.table(cellText=cells, colLabels=cols, loc="center",
+                             bbox=[0.05, 0.1, 0.9, 0.8])
+            table.auto_set_font_size(False)
+            table.set_fontsize(9)
+            pdf.savefig(fig)
+            plt.close(fig)
+    return rows
+
+
+def verify_against_summary_csv(rows, data_dir: Path):
+    """Fail loudly if PDF/table rows disagree with summary_stats.csv."""
+    on_disk = read_csv(data_dir / "summary_stats.csv")
+    assert len(on_disk) == len(rows), "summary row count mismatch"
+    for disk, mine in zip(on_disk, rows):
+        for key, value in mine.items():
+            assert str(disk[key]) == str(value), (
+                f"summary mismatch {mine['run']}/{mine['side']} {key}: "
+                f"csv={disk[key]} computed={value}")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--outputs", default="outputs")
@@ -275,37 +450,28 @@ def main() -> int:
         for kind in ("landmarks", "angles"):
             shutil.copyfile(outputs / run.name / f"{kind}.csv",
                             data_dir / f"{run.name}_{kind}.csv")
+    rows_data = summary_rows(runs)
     with open(data_dir / "summary_stats.csv", "w", newline="") as fh:
-        w = csv.writer(fh)
-        w.writerow(["run", "model", "side", "frames_detected",
-                    "quality_coverage", "median_shoe_width_px",
-                    "mean_foot_confidence", "angle_mean_deg", "angle_sd_deg",
-                    "initial_contacts_kinematic", "angle_at_ic_median_deg",
-                    "angle_at_ic_iqr_deg"])
-        for run in runs:
-            for side in ("left", "right"):
-                s = run.stats["sides"][side]
-                w.writerow([run.name, run.stats["adapter"], side,
-                            run.stats["frames_detected"], s["quality_coverage"],
-                            s["median_foot_width_px"], s["mean_foot_confidence"],
-                            s["angle_deg_mean"], s["angle_deg_sd"],
-                            s["kinematic_initial_contacts"],
-                            s["angle_at_ic_median_deg"],
-                            s["angle_at_ic_iqr_deg"]])
+        w = csv.DictWriter(fh, fieldnames=list(rows_data[0].keys()))
+        w.writeheader()
+        w.writerows(rows_data)
     if synthetic:
         with open(data_dir / "synthetic_recovery.csv", "w", newline="") as fh:
             w = csv.DictWriter(fh, fieldnames=list(synthetic[0].keys()))
             w.writeheader()
             w.writerows(synthetic)
 
+    pdf_rows = write_pdf(plt, runs, synthetic, figures,
+                         results / "report.pdf")
+    verify_against_summary_csv(pdf_rows, data_dir)
     rows = "\n".join(
-        f"| {r.label} | {r.stats['frames_detected']} | "
-        f"{r.stats['sides']['left']['quality_coverage']:.0%} / "
-        f"{r.stats['sides']['right']['quality_coverage']:.0%} | "
-        f"{r.stats['sides']['left']['median_foot_width_px']} / "
-        f"{r.stats['sides']['right']['median_foot_width_px']} | "
-        f"{r.stats['sides']['left']['angle_at_ic_median_deg']} / "
-        f"{r.stats['sides']['right']['angle_at_ic_median_deg']} |"
+        f"| {r.label} | {r.summary['frames_detected']} | "
+        f"{r.summary['sides']['left']['quality_coverage']:.0%} / "
+        f"{r.summary['sides']['right']['quality_coverage']:.0%} | "
+        f"{r.summary['sides']['left']['median_foot_width_px']} / "
+        f"{r.summary['sides']['right']['median_foot_width_px']} | "
+        f"{r.summary['sides']['left']['angle_at_ic_median_deg']} / "
+        f"{r.summary['sides']['right']['angle_at_ic_median_deg']} |"
         for r in runs)
     csv_links = "\n".join(
         f"- [{r.name}_landmarks.csv](data/{r.name}_landmarks.csv) · "
@@ -319,7 +485,11 @@ lab-video distance the shoe spans only ~5–12 px, so angle values —
 especially the right foot's apparent +40–47° — are landmark-noise
 artefacts, not anatomy. A closer phone view (shoe ≳100 px) is required.
 
-Regenerate everything on this page after each run:
+**[Download the PDF report](report.pdf)** — generated from the actual
+model-performance data below (not a fixed document).
+
+Regenerate everything on this page (graphs, CSVs and PDF — all computed
+from the run outputs) after each run:
 
 ```bash
 python scripts/run_pose_test.py --adapter rtmpose_wholebody --video <video> \\
@@ -384,7 +554,7 @@ toe, both sides) for every processed frame: `frame_index, timestamp_s,
 landmark, x_px, y_px, confidence, visible`. Angle CSVs contain the
 per-frame angle proxy, shoe width and quality flag per side.
 """)
-    print(f"wrote {results}/README.md, figures and CSVs for "
+    print(f"wrote {results}/README.md, report.pdf, figures and CSVs for "
           f"{len(runs)} runs")
     return 0
 

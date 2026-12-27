@@ -37,6 +37,11 @@ clinically trustworthy measurements, not force one camera at all costs.
 
 ## Architecture
 
+![System architecture flowchart](docs/figures/architecture_flowchart.svg)
+
+<details>
+<summary>Same flowchart as Mermaid source (for editing)</summary>
+
 ```mermaid
 flowchart TD
     A1["A: 1 camera, 2D pose<br/>RTMPose WholeBody"] --> U
@@ -47,6 +52,38 @@ flowchart TD
     P --> R["Clinical retraining<br/>individualized targets,<br/>clinician-supervised feedback"]
     REF["Laboratory reference<br/>Vicon + Bertec + MotionMonitor"] -.->|validation on same strides| B
 ```
+
+</details>
+
+Regenerate the diagram images with `python scripts/make_diagrams.py`.
+
+## Camera positions — front, back, oblique or side
+
+The design is **not posterior-only**. Supported phone positions are
+rear (posterior), rear-oblique, front, front-oblique, and side
+(sagittal), on either side of the treadmill:
+
+![Supported camera positions](docs/figures/camera_positions.svg)
+
+Why posterior is still the **primary view for lab validation**: the
+participant faces a projection screen, so a phone behind the treadmill
+sees the frontal plane of the shank/shoe — the plane inversion lives
+in — without capturing the face, and without the screen occluding the
+legs. Rear-oblique is the pilot comparison and may reduce
+self-occlusion of the far foot.
+
+The other positions remain available by design, with honest trade-offs:
+
+| Position | Strength | Limitation |
+|---|---|---|
+| Rear / posterior | Frontal plane, no face, matches lab layout | Far foot can be occluded |
+| Rear-oblique | Frontal plane + depth cues, less occlusion | Projected angle needs view-specific calibration |
+| Front / front-oblique | Frontal plane | Face/privacy; projection screen occludes in the lab |
+| Side (sagittal) | Gait timing, dorsiflexion/plantarflexion | Weak for inversion roll — roll is nearly invisible from the side |
+
+**No view is assumed equally accurate.** Each camera position requires
+its own validation against the laboratory reference before its angles
+are trusted, and the active view is recorded in every run manifest.
 
 ## Laboratory reference setup
 
@@ -59,7 +96,9 @@ anterior shoe-mounted cluster** close to the ankle — the shoe is tracked as
 one rigid segment, with no separate rearfoot/forefoot clusters. The
 participant faces a projection screen, so a phone behind the treadmill sees
 the posterior view (frontal plane of shank/shoe, no face). Posterior is the
-primary phone view; rear-oblique is the pilot comparison.
+primary phone view for lab validation; front, oblique and side positions
+are also supported by design (see Camera positions above), each requiring
+view-specific validation.
 
 Lab photos and setup descriptions may be shared publicly; **participant
 MotionMonitor data/exports are never committed to this repository** (see
@@ -98,8 +137,10 @@ quality and MDC-comparison pipeline; it is not a validation result.
 ## Results — pose test on lab videos (graphs, videos, downloadable CSVs)
 
 Full results section: **[results/README.md](results/README.md)** — summary
-table, all graphs, and downloadable CSVs (every landmark and angle
-measurement, per frame). Regenerated after every run with
+table, all graphs, downloadable CSVs (every landmark and angle
+measurement, per frame) and a **[PDF report](results/report.pdf)**.
+Graphs, CSVs and the PDF are all computed from the actual run outputs
+(model performance), never fixed/static: regenerate after every run with
 `python scripts/make_report.py` + `python scripts/make_side_by_side.py`.
 
 Side-by-side — original walking | RTMPose overlay | live angle graph
@@ -133,7 +174,7 @@ MediaPipe CSVs and synthetic recovery in [results/data/](results/data/).
 
 ```
 configs/    measurement-convention configuration
-docs/       architecture, validation plan, roadmap
+docs/       architecture, validation plan, roadmap, figures/ (diagram images)
 src/cai_gait/
   convention.py   configurable sign/calibration/sequence/threshold
   landmarks.py    shared landmark schema for all adapters
@@ -148,8 +189,10 @@ src/cai_gait/
   manifest.py     reproducible run manifests
   cli.py          command-line interface + synthetic demo
 scripts/    run_pose_test.py (adapter -> CSV/stats/overlays), make_synthetic.py,
-            make_report.py (graphs + CSVs + results page), make_side_by_side.py
-results/    pose-test graphs (SVG/PNG), downloadable CSVs, results index
+            make_report.py (graphs + CSVs + PDF + results page, computed
+            from run data), make_side_by_side.py, make_diagrams.py
+            (architecture flowchart + camera-position images)
+results/    pose-test graphs (SVG/PNG), downloadable CSVs, PDF report, index
 examples/   public lab sample clips, side-by-side GIFs/clips, H.264 overlays
 tests/      unit tests (geometry sign/mirroring, events, MDC, quality, manifest)
 ```

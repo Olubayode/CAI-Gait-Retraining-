@@ -7,7 +7,11 @@ lab-video distance the shoe spans only ~5–12 px, so angle values —
 especially the right foot's apparent +40–47° — are landmark-noise
 artefacts, not anatomy. A closer phone view (shoe ≳100 px) is required.
 
-Regenerate everything on this page after each run:
+**[Download the PDF report](report.pdf)** — generated from the actual
+model-performance data below (not a fixed document).
+
+Regenerate everything on this page (graphs, CSVs and PDF — all computed
+from the run outputs) after each run:
 
 ```bash
 python scripts/run_pose_test.py --adapter rtmpose_wholebody --video <video> \
@@ -37,7 +41,7 @@ frame — all clips are now H.264/yuv420p and play everywhere.
 |---|---|---|---|---|
 | Video 1 · RTMPose WholeBody | 300 | 100% / 100% | 12.3 / 7.2 | 9.4 / 39.81 |
 | Video 1 · MediaPipe | 300 | 0% / 0% | 2.3 / 3.0 | -17.14 / 63.68 |
-| Video 2 · RTMPose WholeBody | 300 | 97% / 100% | 10.7 / 4.9 | -3.25 / 47.05 |
+| Video 2 · RTMPose WholeBody | 300 | 97% / 100% | 10.7 / 4.9 | -3.25 / 47.06 |
 | Video 2 · MediaPipe | 300 | 0% / 0% | 3.5 / 3.0 | 23.23 / 61.53 |
 
 MediaPipe has no big/small-toe separation (small toe derived, flagged

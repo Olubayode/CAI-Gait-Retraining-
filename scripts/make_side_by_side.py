@@ -170,9 +170,23 @@ def build_run(cv2, np, outputs: Path, clips: Path, out: Path, run: str):
                    crop[1] + (y - crop[1]) * scale)
                for k, (x, y) in by_frame[frame_index].items()}
         overlay = draw_landmarks(cv2, cropped.copy(), pts, crop)
-        for img, text in ((cropped, "original"), (overlay, model)):
-            cv2.putText(img, text, (10, 26), cv2.FONT_HERSHEY_SIMPLEX, 0.7,
-                        (255, 255, 255), 2, cv2.LINE_AA)
+        # Coloured panel labels on a dark banner for readability:
+        # "original" in blue, model name in purple (BGR order).
+        for img, text, colour in (
+                (cropped, "original", (255, 90, 0)),      # blue
+                (overlay, model, (230, 60, 200))):        # purple
+            (tw, th), _ = cv2.getTextSize(
+                text, cv2.FONT_HERSHEY_SIMPLEX, 0.75, 2)
+            banner = img.copy()
+            cv2.rectangle(banner, (4, 4), (tw + 20, th + 20),
+                          (20, 20, 20), -1)
+            cv2.addWeighted(banner, 0.55, img, 0.45, 0, img)
+            cv2.putText(img, text, (12, th + 12),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.75, (0, 0, 0), 4,
+                        cv2.LINE_AA)  # dark outline/shadow
+            cv2.putText(img, text, (12, th + 12),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.75, colour, 2,
+                        cv2.LINE_AA)
         graph = graph_panel(cv2, np, graph_w, panel_h, series, t, title)
         composite = np.hstack([cropped, overlay, graph])
         if composite.shape[1] < total_w:
