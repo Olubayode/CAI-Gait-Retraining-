@@ -1,4 +1,8 @@
 run,model,side,frames_detected,quality_coverage,median_shoe_width_px,mean_foot_confidence,angle_mean_deg,angle_sd_deg,initial_contacts_kinematic,angle_at_ic_median_deg,angle_at_ic_iqr_deg
+newvideo_rtmpose,rtmpose_wholebody,left,74,1.0,12.7,0.779,-4.92,13.21,2,10.93,
+newvideo_rtmpose,rtmpose_wholebody,right,74,1.0,6.3,0.793,34.18,14.82,3,31.83,
+newvideo_mediapipe,mediapipe_pose,left,74,0.0,2.6,0.829,17.01,30.06,3,29.93,
+newvideo_mediapipe,mediapipe_pose,right,74,0.0,2.2,0.829,54.87,23.96,2,71.51,
 video1_rtmpose,rtmpose_wholebody,left,300,1.0,12.3,0.725,-4.2,15.98,17,9.4,6.74
 video1_rtmpose,rtmpose_wholebody,right,300,1.0,7.2,0.769,29.33,18.11,17,39.81,15.65
 video1_mediapipe,mediapipe_pose,left,300,0.0,2.3,0.828,-5.29,43.79,18,-17.14,71.79

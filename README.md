@@ -110,6 +110,19 @@ validation; it is the baseline to replace view by view as real
 per-position data is validated against the laboratory reference.
 Regenerate with `python scripts/make_synthetic_views.py`.
 
+**Practical takeaway for the lab (based on the synthetic
+multi-position testing above): rear and front are the measurement
+positions; rear-oblique is usable with correction; front-oblique
+needs care; side is for timing/dorsiflexion only — never inversion.**
+Rear MAE 2.11° and front 1.68° at initial contact; rear-oblique
+5.50° improving to 3.89° with azimuth correction; front-oblique
+13.06° (9.45° corrected) — perspective error stays large; side 0%
+coverage because the shoe-width/quality gate rejects every stride
+(roll is nearly invisible sagittally), so no inversion angle is
+reported from a side position. Motion graphs per view (angle vs
+known ground truth and heel/ankle gross motion) are on the
+[results page](results/README.md).
+
 ## Laboratory reference setup
 
 Validation sessions use an 11-camera Vicon motion-capture system around a

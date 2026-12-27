@@ -26,10 +26,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from cai_gait.quality import assess_frame
 from cai_gait.synthetic import (
     SYNTHETIC_VIEWS,
     SyntheticViewConfig,
     project_point,
+    recover_inversion_deg,
     synthetic_3d_frame,
     synthetic_truth_deg,
     synthetic_view_experiment,
@@ -179,6 +181,123 @@ def make_graph(rows: list[dict], figures: Path) -> None:
     plt.close(fig)
 
 
+def synthetic_timeseries(cfg: SyntheticViewConfig, seconds: float = 3.15,
+                         seed: int = 7) -> list[dict]:
+    """Per-frame motion series per view, like the real-data report.
+
+    Three gait cycles (~1.05 s each) of known-truth inversion, the
+    production pipeline's recovered angle, and gross-motion heel/ankle
+    image trajectories, for every synthetic camera position.
+    """
+    import random as _random
+    rows: list[dict] = []
+    n = int(seconds * cfg.fps)
+    for view in SYNTHETIC_VIEWS:
+        rng = _random.Random(seed)
+        for i in range(n):
+            phase = 2 * math.pi * (i / cfg.fps) / 1.05
+            frame = synthetic_view_frame(i, phase, view, cfg, rng=rng)
+            for side in ("left", "right"):
+                pts = frame.side_points(side)
+                width = abs(pts["big_toe"].x - pts["small_toe"].x)
+                usable = bool(assess_frame(frame, side).usable
+                              and width >= cfg.min_shoe_width_px)
+                rows.append({
+                    "view": view, "frame_index": i,
+                    "timestamp_s": round(i / cfg.fps, 4), "side": side,
+                    "truth_inversion_deg": round(
+                        synthetic_truth_deg(phase, side), 3),
+                    "recovered_angle_deg": round(
+                        recover_inversion_deg(frame, side,
+                                              cfg.image_height), 3),
+                    "heel_y_px": round(pts["heel"].y, 2),
+                    "ankle_y_px": round(pts["ankle"].y, 2),
+                    "shoe_width_px": round(width, 2),
+                    "usable": usable,
+                })
+    return rows
+
+
+def _style(plt) -> None:
+    plt.rcParams.update({
+        "svg.fonttype": "none",
+        "font.family": "sans-serif",
+        "font.sans-serif": ["DejaVu Sans", "Arial", "Helvetica",
+                            "sans-serif"],
+        "font.size": 13,
+    })
+
+
+def make_motion_graphs(ts: list[dict], figures: Path) -> None:
+    """Angle-vs-truth and gross-motion graphs per synthetic view."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    _style(plt)
+    views = list(SYNTHETIC_VIEWS)
+    # Angle over time vs ground truth (left side), one panel per view.
+    fig, axes = plt.subplots(len(views), 1, figsize=(13, 15),
+                             sharex=True)
+    for ax, view in zip(axes, views):
+        rows = [r for r in ts if r["view"] == view and r["side"] == "left"]
+        t = [r["timestamp_s"] for r in rows]
+        ax.plot(t, [r["truth_inversion_deg"] for r in rows], "k--", lw=2,
+                label="Known ground truth")
+        ok = [r for r in rows if r["usable"]]
+        bad = [r for r in rows if not r["usable"]]
+        if ok:
+            ax.plot([r["timestamp_s"] for r in ok],
+                    [r["recovered_angle_deg"] for r in ok], lw=1.8,
+                    color="#1f77b4", label="Recovered (usable frames)")
+        if bad:
+            ax.plot([r["timestamp_s"] for r in bad],
+                    [r["recovered_angle_deg"] for r in bad], ".",
+                    color="#d62728", ms=4,
+                    label="Recovered (rejected by quality/shoe-width gate)")
+        ax.set_title(f"{view} view — left shoe angle over time",
+                     fontweight="bold", loc="left")
+        ax.set_ylabel("Inversion angle (°)", fontweight="bold")
+        ax.grid(alpha=0.3)
+        ax.legend(fontsize=9.5, loc="upper right", framealpha=0.9)
+    axes[-1].set_xlabel("Time (s) — three synthetic gait cycles",
+                        fontweight="bold")
+    fig.suptitle("Synthetic views: recovered angle vs known ground truth\n"
+                 "(1.5 px landmark noise; research only)",
+                 fontsize=16, fontweight="bold")
+    fig.tight_layout(rect=(0, 0, 1, 0.985))
+    figures.mkdir(parents=True, exist_ok=True)
+    fig.savefig(figures / "synthetic_views_angle_timeseries.svg")
+    fig.savefig(figures / "synthetic_views_angle_timeseries.png", dpi=150)
+    plt.close(fig)
+    # Gross motion: heel/ankle vertical trajectories per view.
+    fig, axes = plt.subplots(len(views), 1, figsize=(13, 15),
+                             sharex=True)
+    for ax, view in zip(axes, views):
+        for side, colour in (("left", "#1f77b4"), ("right", "#2ca02c")):
+            rows = [r for r in ts if r["view"] == view
+                    and r["side"] == side]
+            t = [r["timestamp_s"] for r in rows]
+            ax.plot(t, [r["heel_y_px"] for r in rows], color=colour,
+                    lw=2, label=f"{side} heel")
+            ax.plot(t, [r["ankle_y_px"] for r in rows], color=colour,
+                    lw=1.4, ls=":", label=f"{side} ankle")
+        ax.invert_yaxis()
+        ax.set_title(f"{view} view — heel/ankle vertical motion",
+                     fontweight="bold", loc="left")
+        ax.set_ylabel("Image y (px, up = higher)", fontweight="bold")
+        ax.grid(alpha=0.3)
+        ax.legend(fontsize=9.5, ncol=2, loc="upper right",
+                  framealpha=0.9)
+    axes[-1].set_xlabel("Time (s) — step rhythm visible as heel lift cycles",
+                        fontweight="bold")
+    fig.suptitle("Synthetic views: gross gait motion by camera position",
+                 fontsize=16, fontweight="bold")
+    fig.tight_layout(rect=(0, 0, 1, 0.985))
+    fig.savefig(figures / "synthetic_views_gross_motion.svg")
+    fig.savefig(figures / "synthetic_views_gross_motion.png", dpi=150)
+    plt.close(fig)
+
+
 def update_results_readme(rows: list[dict], results: Path) -> None:
     path = results / "README.md"
     if not path.exists():
@@ -205,7 +324,30 @@ per view are in `examples/` (`synthetic_<view>_view.mp4/.gif`).
 |---|---|---|---|---|---|---|
 {table}
 
-Download: [synthetic_views.csv](data/synthetic_views.csv)
+Download: [synthetic_views.csv](data/synthetic_views.csv) ·
+[synthetic_views_timeseries.csv](data/synthetic_views_timeseries.csv)
+(per-frame truth, recovered angle and heel/ankle motion per view)
+
+### Practical takeaway for the lab (from this synthetic testing)
+
+> **Rear and front are the measurement positions; rear-oblique is
+> usable with correction; front-oblique needs care; side is for
+> timing/dorsiflexion only — never inversion.**
+
+Rear (MAE 2.11°) and front (1.68°) recover the known angle best;
+rear-oblique improves from 5.50° to 3.89° with azimuth correction;
+front-oblique stays poor even corrected (13.06° → 9.45°); side
+reports nothing (0% coverage — the gate rejects every stride).
+
+### Synthetic motion graphs (like the real-data report)
+
+Angle over time vs known ground truth, per view:
+
+![Synthetic angle time series](figures/synthetic_views_angle_timeseries.svg)
+
+Gross gait motion — heel/ankle trajectories, per view:
+
+![Synthetic gross motion](figures/synthetic_views_gross_motion.svg)
 
 **Honest scope:** this is synthetic validation of geometry and view
 sensitivity only — it does **not** validate pose models against real
@@ -249,6 +391,12 @@ def main() -> int:
         w.writeheader()
         w.writerows(rows)
     make_graph(rows, repo / "results/figures")
+    ts = synthetic_timeseries(cfg)
+    with open(data / "synthetic_views_timeseries.csv", "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(ts[0].keys()))
+        w.writeheader()
+        w.writerows(ts)
+    make_motion_graphs(ts, repo / "results/figures")
     update_results_readme(rows, repo / "results")
     if not args.skip_videos:
         for dest in (repo / "examples", Path(args.your_files)):

@@ -44,3 +44,15 @@ show a synthetic walker with known inversion (-4..+12°) from each phone
 position; see the synthetic multi-position validation table in
 `../results/README.md`. Clearly labelled synthetic — not participant
 footage.
+
+## Featured real example — new short rear-view clip (~2.5 s)
+
+`newvideo_rear_short_clip.mp4` is the featured real-data example: a
+short (~2.5 s, 74-frame) rear-view clip, cropped to the participant,
+with `newvideo_rtmpose_side_by_side.mp4/.gif`,
+`newvideo_mediapipe_side_by_side.mp4/.gif` and matching
+`*_overlay_h264.mp4` clips. It replaces the Video 2 segment as the
+featured example (Video 2's 308-328 s segment is mostly
+standing/slow and looks static; its clips/data remain as secondary
+material). Video 1 is unchanged. Short duration = only ~2-3 initial
+contacts per side; angle summaries are illustrative only.

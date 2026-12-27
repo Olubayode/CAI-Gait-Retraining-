@@ -53,6 +53,17 @@ flowchart LR
   validation against the laboratory reference, and the active view is
   recorded in the run manifest. Exact height/distance are pilot-selected
   per view.
+
+  **Practical takeaway for the lab (synthetic multi-position testing,
+  known truth -4..+12° at initial contact, 1.5 px landmark noise):
+  rear and front are the measurement positions (MAE 2.11° / 1.68°);
+  rear-oblique is usable with azimuth correction (5.50° -> 3.89°);
+  front-oblique needs care (13.06° -> 9.45° corrected, perspective
+  error remains large); side is for timing/dorsiflexion only — never
+  inversion (0% coverage, gate rejects all strides).** Synthetic
+  geometry/view-sensitivity baseline only; replace view by view with
+  real per-position validation. Per-view motion graphs and CSVs:
+  `results/README.md`.
 - 1080p at 60 fps is the starting point; main lens, fixed tripod.
 - Ingest preserves real per-frame timestamps and flags dropped frames;
   timestamps are never synthesized from nominal fps.

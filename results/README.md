@@ -21,13 +21,27 @@ python scripts/make_report.py --outputs outputs --results results
 python scripts/make_side_by_side.py   # side-by-side videos + README GIFs
 ```
 
-## Side-by-side: walking | model overlay | live angle graph
+## Featured real example — new short rear-view clip (~2.5 s)
 
-Animated GIFs (files in `examples/`):
+Side-by-side: walking | model overlay | live angle graph. This short
+rear-view clip (74 frames, participant clearly walking) is the featured
+real-data example; its short duration means only ~2-3 initial contacts
+per side, so treat its angle summary as illustrative, not a stride
+average. Animated GIF (file in `examples/`):
+
+![New short clip RTMPose side-by-side](../examples/newvideo_rtmpose_side_by_side.gif)
+
+![New short clip MediaPipe side-by-side](../examples/newvideo_mediapipe_side_by_side.gif)
+
+Secondary example — Video 1 (20 s):
 
 ![Video 1 RTMPose side-by-side](../examples/video1_rtmpose_side_by_side.gif)
 
-![Video 2 RTMPose side-by-side](../examples/video2_rtmpose_side_by_side.gif)
+Video 2's 308-328 s segment is kept in the data tables below for
+completeness but is **not featured**: frame-difference checks confirm
+the composite moves (no frozen frames), yet the participant is mostly
+standing/slow in that segment, so it looks static. Its clips remain in
+`examples/` as secondary material.
 
 Full H.264 side-by-side clips and per-model overlay clips are in
 `examples/` (`*_side_by_side.mp4`, `*_overlay_h264.mp4`) alongside the
@@ -39,6 +53,8 @@ frame — all clips are now H.264/yuv420p and play everywhere.
 
 | Run | Frames detected | Quality coverage L/R | Median shoe width L/R (px) | Angle at IC median L/R (°) |
 |---|---|---|---|---|
+| New short clip (~2.5 s, rear) · RTMPose | 74 | 100% / 100% | 12.7 / 6.3 | 10.93 / 31.83 |
+| New short clip (~2.5 s, rear) · MediaPipe | 74 | 0% / 0% | 2.6 / 2.2 | 29.93 / 71.51 |
 | Video 1 · RTMPose WholeBody | 300 | 100% / 100% | 12.3 / 7.2 | 9.4 / 39.81 |
 | Video 1 · MediaPipe | 300 | 0% / 0% | 2.3 / 3.0 | -17.14 / 63.68 |
 | Video 2 · RTMPose WholeBody | 300 | 97% / 100% | 10.7 / 4.9 | -3.25 / 47.06 |
@@ -70,6 +86,8 @@ PNG versions of every graph are alongside the SVGs in `figures/`.
 ## Downloadable CSV data
 
 - [summary_stats.csv](data/summary_stats.csv) — one row per run/side
+- [newvideo_rtmpose_landmarks.csv](data/newvideo_rtmpose_landmarks.csv) · [newvideo_rtmpose_angles.csv](data/newvideo_rtmpose_angles.csv)
+- [newvideo_mediapipe_landmarks.csv](data/newvideo_mediapipe_landmarks.csv) · [newvideo_mediapipe_angles.csv](data/newvideo_mediapipe_angles.csv)
 - [video1_rtmpose_landmarks.csv](data/video1_rtmpose_landmarks.csv) · [video1_rtmpose_angles.csv](data/video1_rtmpose_angles.csv)
 - [video1_mediapipe_landmarks.csv](data/video1_mediapipe_landmarks.csv) · [video1_mediapipe_angles.csv](data/video1_mediapipe_angles.csv)
 - [video2_rtmpose_landmarks.csv](data/video2_rtmpose_landmarks.csv) · [video2_rtmpose_angles.csv](data/video2_rtmpose_angles.csv)
@@ -101,7 +119,30 @@ per view are in `examples/` (`synthetic_<view>_view.mp4/.gif`).
 | front-oblique-right | 135° | 100.0% | 48.9 | 2.56 | 13.06 | 9.45 |
 | front | 180° | 100.0% | 92.5 | -0.12 | 1.68 | 1.68 |
 
-Download: [synthetic_views.csv](data/synthetic_views.csv)
+Download: [synthetic_views.csv](data/synthetic_views.csv) ·
+[synthetic_views_timeseries.csv](data/synthetic_views_timeseries.csv)
+(per-frame truth, recovered angle and heel/ankle motion per view)
+
+### Practical takeaway for the lab (from this synthetic testing)
+
+> **Rear and front are the measurement positions; rear-oblique is
+> usable with correction; front-oblique needs care; side is for
+> timing/dorsiflexion only — never inversion.**
+
+Rear (MAE 2.11°) and front (1.68°) recover the known angle best;
+rear-oblique improves from 5.50° to 3.89° with azimuth correction;
+front-oblique stays poor even corrected (13.06° → 9.45°); side
+reports nothing (0% coverage — the gate rejects every stride).
+
+### Synthetic motion graphs (like the real-data report)
+
+Angle over time vs known ground truth, per view:
+
+![Synthetic angle time series](figures/synthetic_views_angle_timeseries.svg)
+
+Gross gait motion — heel/ankle trajectories, per view:
+
+![Synthetic gross motion](figures/synthetic_views_gross_motion.svg)
 
 **Honest scope:** this is synthetic validation of geometry and view
 sensitivity only — it does **not** validate pose models against real
