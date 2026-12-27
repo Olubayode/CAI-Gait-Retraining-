@@ -109,33 +109,109 @@
 
 ### Population
 
-- **Condition:** chronic ankle instability.
-- **Criteria:** International Ankle Consortium criteria.
+- **Condition:** chronic ankle instability (CAI).
+- **Criteria:** International Ankle Consortium (IAC) criteria,
+  including at least one significant lateral ankle sprain at least
+  12 months before enrolment, the most recent sprain more than
+  3 months before enrolment, a history of giving way / recurrent
+  sprain / perceived instability (including at least two giving-way
+  episodes in the previous six months in the IAC wording), and
+  questionnaire criteria such as CAIT < 24.
+- **Patient-reported outcomes discussed:** FAAM-ADL and FAAM-Sport,
+  recorded alongside — never as a substitute for — the measured
+  gait quantities.
 
 ### Walking protocol
 
-- **Surface:** treadmill walking.
-- **Speed:** 1.34 m/s.
-- **Familiarization:** included.
-- **Capture:** continuous.
-- **Strides:** multiple strides analysed.
-- **Speed matched strictly, because:**
-  - Inversion increases with speed in this population.
+- **Surface:** treadmill walking, clinician-supervised; this is an
+  assessment aid, not autonomous diagnosis or treatment.
+- **Speed:** standardized 1.34 m/s for the reference protocol.
+- **Familiarization:** 5 minutes before capture.
+- **Capture:** 1 minute of continuous gait data.
+- **Strides:** 10 consecutive strides analysed per condition in the
+  reference protocol.
+- **Speed matched strictly, because** inversion at initial contact
+  increases with walking speed in this population, so comparing a
+  baseline bout and a cued bout at different speeds could create or
+  hide an apparent change that is really a speed effect.
+- **Published effects are not targets:** the published group
+  differences and the 7.3° biofeedback-trial reduction in inversion
+  at initial contact are group-level research findings; they are not
+  individual target ranges and not pass/fail thresholds for one
+  patient, whose change is judged against their own baseline and the
+  measurement-noise (MDC) band.
 
 ### Shoe and markers
 
-- **Shoe:** standardized lab shoe.
-- **Marker cluster:** single anterior shoe marker cluster.
-- **Segment model:** shoe as one rigid segment.
-- **Pressure insole:** a separate stream.
+- **Shoe:** standardized, laboratory-provided shoe — confirmed
+  current practice, not the participant's own shoe.
+- **Marker cluster:** a single anterior shoe-mounted cluster close
+  to the ankle, with no separate rearfoot cluster and no separate
+  forefoot cluster; the shank cluster is on the lateral shin, the
+  thigh cluster at the back of the thigh, and the pelvis/sacrum
+  cluster at the center of the back.
+- **Segment model:** the shoe is tracked as one rigid segment, so
+  the operational laboratory reference is the whole-shoe segment
+  relative to the shank; this must be kept distinct from the
+  published rearfoot-relative-to-shank construct and from the phone
+  proxy until MotionMonitor naming/calibration is aligned.
+- **Pressure insole:** a Moticon pressure insole inside the shoe,
+  which is a separate tracker/data stream from the external Vicon
+  markers.
 
 ### Convention
 
-- **Force threshold:** provisionally 20 N (configurable).
-- **Sign:** inversion positive, provisionally.
-- **Alignment:** convention aligned with the laboratory configuration
-  before formal validation.
-  - Alignment uses a complete export package.
+- **Force threshold:** 20 N vertical-force threshold is the current
+  adjustable working value for Bertec initial contact; it is
+  configurable in code and is not frozen as a permanent
+  clinical/product specification.
+- **Sign:** inversion positive and eversion negative, provisionally;
+  the angle is whole shoe relative to shank, calibrated from a
+  static standing reference, in degrees, with a configurable
+  rotation sequence.
+- **Alignment:** the convention is aligned with the laboratory
+  configuration before formal validation, using a complete export
+  package (marker trajectories, static calibration trial, calculated
+  angle waveform, Bertec force data and event labels, timestamps and
+  sampling rates, and ideally the model/segment definition or a
+  MotionMonitor configuration screenshot).
+- **Why the complete package matters:** an export containing only the
+  final angle column shows what MotionMonitor reported but not how
+  it calculated it, so it cannot support axis realignment; with raw
+  marker trajectories the angle can be recomputed under assumed axes
+  and adjusted until it matches MotionMonitor, revealing the exact
+  convention.
+- **Not a development blocker:** because the convention is
+  configurable and raw/unconverted outputs are preserved, alignment
+  confirmation is required before formal validation, not before
+  building the offline prototype.
+
+### Camera-position rules
+
+- **Measurement positions:** rear and front see the frontal plane in
+  which inversion lives; rear is primary in the laboratory because
+  the participant faces the projection screen, so a phone behind the
+  treadmill sees the shank/shoe frontal plane without capturing the
+  face or being occluded by the screen.
+- **Oblique positions:** rear-oblique is usable with correction and
+  may reduce far-foot occlusion; front-oblique needs care because
+  perspective/foreshortening error remains large even after azimuth
+  correction.
+- **Side position — absolute rule:** a side/sagittal camera must
+  never report inversion, because frontal-plane roll is nearly
+  invisible from the side; the quality gate rejects inversion and
+  reports no inversion number. Side view instead reports gait timing
+  (initial-contact and toe-off estimates), dorsiflexion/
+  plantarflexion, and heel/ankle gross motion / step rhythm.
+- **Per-view validation:** “supported by design” means the pipeline
+  accepts and records a position; it does not mean that position is
+  equally accurate, and every view requires separate validation
+  before angle claims are made from it.
+- **Record more views than the product needs:** during validation,
+  record two (or, if occlusion requires it, three) synchronized phone
+  views in the same session, even though the product goal is one
+  phone, so the calibrated multi-camera fallback is preserved without
+  extra sessions.
 
 ### Robustness check
 
@@ -145,9 +221,16 @@
 
 **Why:**
 
-- Marker straps will not be present in ordinary clinic use.
-- The standardized shoe will not be present in ordinary clinic use.
-- The model must not depend on either.
+- Marker straps and white wraps will not be present in ordinary
+  clinic use, and neither will the standardized laboratory shoe.
+- The model must not secretly learn the white straps or reflective
+  markers in laboratory videos, because it could then look accurate
+  in validation and fail in the clinic.
+- Laboratory appearance also differs in other ways — for example a
+  black shoe against a black treadmill belt gives low visual
+  contrast for heel/toe tracking — so robustness must be demonstrated
+  in marker-free, clinic-like attire and ordinary footwear before
+  any clinic claim.
 
 ### Scope limits
 

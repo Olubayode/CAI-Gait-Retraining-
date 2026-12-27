@@ -715,19 +715,28 @@ EXPLANATION_MD = """
   | **Front-oblique** | +2.56° | **13.06°**, still **9.45°** corrected — poor | 100% | 48.9 px |
   | **Side** | — | — | **0% coverage** | 16.4 px |
 
-- **Side view — why nothing is reported:**
-  - Roll is nearly invisible from the side.
-  - The gate rejects every stride and reports nothing.
-  - That is the correct behaviour.
+- **Side view — why no inversion is reported:**
+  - **Side must never report inversion:** frontal-plane shoe roll is
+    nearly invisible from a side/sagittal camera.
+  - The quality gate therefore rejects inversion on every stride and
+    reports no inversion number, rather than inventing one from a
+    view that cannot see roll; that is the correct behaviour.
+  - **What side reports instead:** gait timing (initial-contact and
+    toe-off estimates), dorsiflexion/plantarflexion, and heel/ankle
+    gross motion / step rhythm, which remain visible from the side
+    even when roll is not.
 - **Plain meaning:**
   - *Rear and front are the measurement positions.*
   - *Rear-oblique is usable with correction.*
   - *Front-oblique needs care.*
-  - *Side is for timing/dorsiflexion only — never inversion.*
+  - *Side is for timing, dorsiflexion/plantarflexion and gross
+    motion only — it must never report inversion.*
 - **What the synthetic motion graphs show:**
   - Recovered angle tracks the dashed ground truth from rear/front.
   - Recovered angle drifts from oblique views.
-  - Recovered angle is gate-rejected from the side.
+  - Recovered inversion is gate-rejected from the side, because side
+    must never report inversion; the gross-motion panels still show
+    heel/ankle rhythm, timing and sagittal motion from that view.
   - Gross-motion panels confirm heel/ankle rhythm is visible from every view, even when roll is not.
 
 ### 3.6 What is and is not validated
@@ -747,7 +756,10 @@ EXPLANATION_MD = """
   - How error scales with camera position.
 - **Quality gate:**
   - Refuses MediaPipe angles instead of inventing numbers.
-  - Refuses side-view angles instead of inventing numbers.
+  - Refuses side-view inversion instead of inventing numbers,
+    because frontal-plane roll is nearly invisible sagittally; side
+    output is limited to timing, dorsiflexion/plantarflexion and
+    gross motion.
 
 #### ❌ Not yet validated
 
@@ -781,7 +793,9 @@ EXPLANATION_MD = """
    - Film from the rear.
    - Front also works synthetically.
    - Treat oblique views with correction and caution.
-   - Never report inversion from the side.
+   - Never report inversion from the side, because roll is nearly
+     invisible sagittally; use side only for timing,
+     dorsiflexion/plantarflexion and gross motion.
 4. **Collect longer bouts:**
    - Longer than Video 2's 2.5 s.
    - So stride averages and IQRs are meaningful.
@@ -993,8 +1007,18 @@ def main() -> int:
 > - **Accuracy:** **No accuracy claims** are made.
 > - **Angles:** The 2D projected frontal-plane proxy.
 >   - Whole shoe relative to shank.
->   - Inversion positive.
->   - Provisional convention.
+>   - Inversion positive, eversion negative.
+>   - Provisional, configurable convention (static standing
+>     calibration; 20 N working initial-contact threshold), to be
+>     aligned with the MotionMonitor segment definition, axis/
+>     calibration landmarks, rotation sequence and sign convention
+>     before formal validation.
+>   - Keep the labels distinct: the published construct was rearfoot
+>     relative to shank, the current laboratory operational reference
+>     is the whole-shoe segment relative to shank (single anterior
+>     shoe-mounted cluster, no separate rearfoot/forefoot cluster),
+>     and the phone output is a projected proxy until paired
+>     validation proves it reproduces the laboratory construct.
 
 ---
 
@@ -1014,7 +1038,12 @@ def main() -> int:
   - The maths is exact.
   - Error falls to **~0.59° MAE at 120 px** shoe width.
   - Rear/front are the measurement camera positions.
-  - Side must never report inversion.
+  - **Side must never report inversion:** frontal-plane roll is
+    nearly invisible from a side/sagittal camera, so the quality
+    gate rejects inversion rather than inventing a number; side
+    instead reports gait timing (initial-contact and toe-off
+    estimates), dorsiflexion/plantarflexion, and heel/ankle gross
+    motion / step rhythm.
 
 - ⏭️ **Next evidence step:**
   - A real closer recording (shoe ≥100 px).

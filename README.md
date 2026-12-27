@@ -57,16 +57,24 @@ Every panel is a live three-way view:
 ### 📷 Camera-position takeaway
 
 > **Rear and front are the measurement positions; rear-oblique is
-> usable with correction; front-oblique needs care; side is for
-> timing/dorsiflexion only — never inversion.**
+> usable with correction; front-oblique needs care; side must never
+> report inversion and instead reports timing,
+> dorsiflexion/plantarflexion and gross motion.**
 
 - **Source:** synthetic multi-position testing
 - **Rear:** MAE 2.11°
 - **Front:** MAE 1.68°
 - **Rear-oblique:** MAE 5.50° → 3.89° corrected
 - **Front-oblique:** MAE 13.06° → 9.45° corrected
-- **Side:** 0% coverage
-  - The quality gate correctly rejects every stride
+- **Side:** 0% inversion coverage
+  - **Side must never report inversion:** frontal-plane shoe roll is
+    nearly invisible from a sagittal (side) camera, so the quality
+    gate correctly rejects inversion on every stride rather than
+    inventing a number.
+  - **What side reports instead:** gait timing (initial-contact and
+    toe-off estimates), dorsiflexion/plantarflexion, and heel/ankle
+    gross motion / step rhythm — each still requiring its own
+    validation before it is trusted.
 - **More detail:** per-view motion graphs and synthetic side-by-side
   videos — [results page](results/README.md)
 
@@ -89,7 +97,7 @@ Every panel is a live three-way view:
 | **Front** | [![Front synthetic preview](examples/synthetic_front_side_by_side.gif)](examples/synthetic_front_side_by_side.mp4)<br>[▶ Watch MP4](examples/synthetic_front_side_by_side.mp4) | MAE 1.68° — measurement position |
 | **Rear-oblique (right)** | [![Rear-oblique (right) synthetic preview](examples/synthetic_rear-oblique-right_side_by_side.gif)](examples/synthetic_rear-oblique-right_side_by_side.mp4)<br>[▶ Watch MP4](examples/synthetic_rear-oblique-right_side_by_side.mp4) | MAE 5.50° → 3.89° corrected — usable with correction |
 | **Front-oblique (right)** | [![Front-oblique (right) synthetic preview](examples/synthetic_front-oblique-right_side_by_side.gif)](examples/synthetic_front-oblique-right_side_by_side.mp4)<br>[▶ Watch MP4](examples/synthetic_front-oblique-right_side_by_side.mp4) | MAE 13.06° → 9.45° corrected — needs care |
-| **Side (right)** | [![Side (right) synthetic preview](examples/synthetic_side-right_side_by_side.gif)](examples/synthetic_side-right_side_by_side.mp4)<br>[▶ Watch MP4](examples/synthetic_side-right_side_by_side.mp4) | 0% coverage, gate-rejected — timing/dorsiflexion only, never inversion |
+| **Side (right)** | [![Side (right) synthetic preview](examples/synthetic_side-right_side_by_side.gif)](examples/synthetic_side-right_side_by_side.mp4)<br>[▶ Watch MP4](examples/synthetic_side-right_side_by_side.mp4) | 0% inversion coverage, gate-rejected — **never reports inversion**; reports timing, dorsiflexion/plantarflexion and gross motion instead |
 
 ### How to read the synthetic videos
 
@@ -166,7 +174,11 @@ Every panel is a live three-way view:
 - **Error vs. distance:** falls from ~4.1° MAE at lab distance to
   0.59° with a closer phone
 - **Camera position:** rear / front are the measurement positions
-  - Side view correctly reports no inversion angle
+  - **Side view must never report inversion**, because frontal-plane
+    roll is nearly invisible from the side; the quality gate rejects
+    inversion instead of inventing a number, while side view can
+    report gait timing, dorsiflexion/plantarflexion, and heel/ankle
+    gross motion / step rhythm (subject to separate validation).
 
 **Full explanation:**
 [What each result means](results/README.md#what-each-result-means-plain-language)
@@ -184,6 +196,23 @@ Every panel is a live three-way view:
 - **Comparison:** between a baseline bout and a cued bout
   - For the same individual
 
+### Keeping three labels distinct
+
+- **Published construct:** the earlier published work described
+  rearfoot inversion relative to the shank at initial contact.
+- **Current laboratory operational construct:** because the current
+  setup uses one single anterior shoe-mounted cluster and tracks the
+  standardized shoe as one rigid segment, the laboratory reference is
+  operationally the **whole-shoe segment relative to the shank**.
+- **Phone estimate:** until paired validation and MotionMonitor
+  alignment are complete, the phone output is a **projected
+  frontal-plane proxy** for that construct, not automatically the
+  same anatomical quantity.
+- **Why this matters:** these labels must not be conflated, because
+  calling every number “rearfoot inversion” before the segment
+  definition, calibration landmarks, rotation sequence and sign
+  convention are aligned could hide a real measurement difference.
+
 ### How change is judged
 
 - **Against:** the individual's own baseline
@@ -200,8 +229,19 @@ Every panel is a live three-way view:
   - Heel
   - Big toe
   - Small toe
-- **What the AI does not estimate:** the laboratory markers
-  - Depending on markers would fail in ordinary clinic use
+- **What the AI does not estimate:** the laboratory reflective
+  markers themselves, because depending on markers (or on the white
+  marker straps) would fail in ordinary clinic use, where patients
+  will not be wearing them.
+- **Why heel-toe points alone are not enough:** a heel-to-toe line
+  does not by itself define shoe roll/inversion; from one camera the
+  system must infer the shoe's three-dimensional orientation from
+  visible shoe shape, shading and motion, and two shank points
+  (knee and ankle) do not by themselves define complete 3D shank
+  orientation.
+- **Honest output rule:** when the evidence is insufficient, the
+  system must output uncertainty/quality flags and an
+  **indeterminate** result rather than a confident but wrong angle.
 
 ---
 
@@ -287,7 +327,7 @@ The other positions remain available by design:
 | Rear / posterior | Frontal plane, no face, matches lab layout | Far foot can be occluded |
 | Rear-oblique | Frontal plane + depth cues, less occlusion | Projected angle needs view-specific calibration |
 | Front / front-oblique | Frontal plane | Face/privacy; projection screen occludes in the lab |
-| Side (sagittal) | Gait timing, dorsiflexion/plantarflexion | Weak for inversion roll — roll is nearly invisible from the side |
+| Side (sagittal) | Gait timing (initial contact / toe-off), dorsiflexion/plantarflexion, heel/ankle gross motion and step rhythm | **Must never report inversion:** frontal-plane roll is nearly invisible from the side, so the quality gate rejects inversion rather than inventing a number |
 
 ### What "supported" does — and does not — mean
 
@@ -315,8 +355,10 @@ The other positions remain available by design:
 - The chosen view
 - Its guidance
 - Any warnings, for example:
-  - Side view is weak for inversion roll
-  - Front view captures the face
+  - Side view must never report inversion, because frontal-plane
+    roll is nearly invisible sagittally; it reports timing,
+    dorsiflexion/plantarflexion and gross motion instead
+  - Front view captures the face, so privacy must be considered
 - **Where:** printed, and recorded in `stats.json` and `manifest.json`
 
 ### One camera or several? Leg assignment made simple
@@ -363,7 +405,7 @@ python scripts/run_pose_test.py \
 ### Synthetic validation per position (known ground truth)
 
 **Summary first:** rear and front recover the known angle best;
-oblique views need correction; side reports no usable strides.
+oblique views need correction; side reports no usable strides for inversion (it must never report inversion) and instead reports timing, dorsiflexion/plantarflexion and gross motion.
 
 | Position | MAE at initial contact | Reading |
 |---|---|---|
@@ -371,7 +413,7 @@ oblique views need correction; side reports no usable strides.
 | Front | 1.68° | Measurement position |
 | Rear-oblique | 5.50° (3.89° with azimuth correction) | Usable with correction |
 | Front-oblique | 13.06° (9.45° corrected) | Needs care |
-| Side | 0% usable strides | Shoe-width gate rejects — roll is nearly invisible sagittally |
+| Side | 0% usable strides **for inversion** | **Never reports inversion:** the shoe-width/quality gate rejects inversion because roll is nearly invisible sagittally; side instead reports timing, dorsiflexion/plantarflexion and gross motion |
 
 <details>
 <summary>How the synthetic validation was run, and what it does not prove</summary>
@@ -406,18 +448,23 @@ oblique views need correction; side reports no usable strides.
 **Based on the synthetic multi-position testing above:**
 
 > **Rear and front are the measurement positions; rear-oblique is
-> usable with correction; front-oblique needs care; side is for
-> timing/dorsiflexion only — never inversion.**
+> usable with correction; front-oblique needs care; side must never
+> report inversion and instead reports timing,
+> dorsiflexion/plantarflexion and gross motion.**
 
 - **Rear:** MAE 2.11° at initial contact
 - **Front:** MAE 1.68° at initial contact
 - **Rear-oblique:** 5.50°, improving to 3.89° with azimuth correction
 - **Front-oblique:** 13.06° (9.45° corrected)
   - Perspective error stays large
-- **Side:** 0% coverage
-  - The shoe-width / quality gate rejects every stride
-  - Roll is nearly invisible sagittally
-  - So no inversion angle is reported from a side position
+- **Side:** 0% coverage **for inversion**
+  - **Side must never report inversion:** the shoe-width / quality
+    gate rejects inversion on every stride because frontal-plane
+    roll is nearly invisible sagittally, so no inversion angle is
+    reported from a side position rather than inventing one.
+  - **What side reports instead:** gait timing (initial-contact and
+    toe-off estimates), dorsiflexion/plantarflexion, and heel/ankle
+    gross motion / step rhythm, each subject to its own validation.
 - **Motion graphs per view** — angle vs. known ground truth, and
   heel/ankle gross motion — are on the [results page](results/README.md)
 
@@ -435,15 +482,31 @@ oblique views need correction; side reports no usable strides.
 ### What the participant wears
 
 - **Shoe:** a standardized lab shoe
-- **Pressure insole:** inside the shoe
-  - A separate data stream
-- **Reflective marker clusters:**
+- **Pressure insole:** a Moticon pressure insole inside the shoe,
+  which is a separate tracker/data stream from the external Vicon
+  marker clusters and must not be confused with them.
+- **Reflective marker clusters:** every white strap carries a marker
+  cluster; the clusters are:
   - Lateral shank
   - Back of thigh
   - Center-back pelvis / sacrum
   - **Single anterior shoe-mounted cluster**, close to the ankle
     - The shoe is tracked as one rigid segment
     - No separate rearfoot / forefoot clusters
+
+### Appearance details that affect phone tracking
+
+- **Low contrast:** a black shoe against a black treadmill belt makes
+  heel/toe tracking harder, which is one reason distance and landmark
+  placement must be reported honestly rather than assumed.
+- **High-contrast straps/wraps:** the white marker straps and wraps
+  may help a model find body segments in lab footage, but they may
+  also distort landmark placement, and they will not be present in
+  ordinary clinic use.
+- **Transfer rule:** because laboratory clothing, the standardized
+  shoe and marker straps may not transfer to clinic clothing and
+  ordinary footwear, marker-free / clinic-attire robustness testing
+  is required before any clinic claim.
 
 ### Phone placement in the lab
 
@@ -480,6 +543,37 @@ oblique views need correction; side reports no usable strides.
 | Rotation sequence | Standard 3D sequence (configurable) |
 | Initial contact | 20 N vertical-force threshold (configurable) |
 | Unit | Degrees |
+
+### Why this convention is provisional, but not a development blocker
+
+- **What is already confirmed:** the physical laboratory setup —
+  standardized shoe, Moticon insole, lateral-shin cluster, and the
+  single anterior shoe-mounted cluster with no separate rearfoot or
+  forefoot cluster — is confirmed current practice, not an open
+  question.
+- **What still needs alignment:** only the MotionMonitor software
+  definition: segment name, axis/calibration landmarks, static-zero
+  procedure, rotation sequence, sign convention, and whether the
+  exported label should be shoe inversion or rearfoot inversion.
+- **Why development can proceed:** every convention parameter above
+  is implemented as named, versioned configuration rather than
+  hard-coded values, and raw segment orientations/unconverted angles
+  are preserved, so outputs can be re-derived after alignment
+  without necessarily re-running pose tracking.
+- **Simple case — sign only:** if this system reports inversion as
+  +8° and MotionMonitor reports the same movement as −8°, the sign
+  convention can be corrected in configuration without rebuilding
+  the algorithm.
+- **Simple case — zero offset only:** if the static calibration zero
+  differs by a constant amount, that calibration offset can be
+  subtracted in configuration.
+- **Harder case — rotated axes:** if the segment axes themselves are
+  defined from different landmarks, dorsiflexion/plantarflexion,
+  inversion/eversion and internal/external rotation can leak into
+  one another; that error varies with foot posture and stride phase,
+  so it cannot be fixed by merely reversing the sign or subtracting
+  a constant offset, and the axis definitions/rotation sequence
+  must be matched to MotionMonitor.
 
 ---
 
@@ -521,6 +615,17 @@ python -m unittest discover -s tests -v  # run tests
 ---
 
 ## Live display + automatic saving
+
+- **Current status, stated plainly:** this is still an offline
+  recorded-video prototype. You record with the phone in the selected
+  position, then run the model on a computer; `--display` shows the
+  live side-by-side window while the computer processes the video,
+  and the outputs are saved automatically when processing ends.
+- **Final-product goal:** a phone application would show the live
+  preview, overlay and angle graph on the phone while the person
+  walks, then save the video/GIF/graphs/CSVs/report automatically at
+  the end of the bout; that live-feedback stage comes only after
+  paired laboratory validation and a separate release decision.
 
 ### Watch it work live
 

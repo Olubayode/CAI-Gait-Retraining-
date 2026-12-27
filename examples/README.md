@@ -96,7 +96,7 @@ python scripts/run_pose_test.py --adapter rtmpose_wholebody \
 | **Front** | [![Front synthetic preview](synthetic_front_side_by_side.gif)](synthetic_front_side_by_side.mp4)<br>[▶ Watch MP4](synthetic_front_side_by_side.mp4) | MAE 1.68° — measurement position |
 | **Rear-oblique (right)** | [![Rear-oblique (right) synthetic preview](synthetic_rear-oblique-right_side_by_side.gif)](synthetic_rear-oblique-right_side_by_side.mp4)<br>[▶ Watch MP4](synthetic_rear-oblique-right_side_by_side.mp4) | MAE 5.50° → 3.89° corrected — usable with correction |
 | **Front-oblique (right)** | [![Front-oblique (right) synthetic preview](synthetic_front-oblique-right_side_by_side.gif)](synthetic_front-oblique-right_side_by_side.mp4)<br>[▶ Watch MP4](synthetic_front-oblique-right_side_by_side.mp4) | MAE 13.06° → 9.45° corrected — needs care |
-| **Side (right)** | [![Side (right) synthetic preview](synthetic_side-right_side_by_side.gif)](synthetic_side-right_side_by_side.mp4)<br>[▶ Watch MP4](synthetic_side-right_side_by_side.mp4) | 0% coverage, gate-rejected — timing/dorsiflexion only, never inversion |
+| **Side (right)** | [![Side (right) synthetic preview](synthetic_side-right_side_by_side.gif)](synthetic_side-right_side_by_side.mp4)<br>[▶ Watch MP4](synthetic_side-right_side_by_side.mp4) | 0% inversion coverage, gate-rejected — **never reports inversion**; reports timing, dorsiflexion/plantarflexion and gross motion instead |
 
 #### Closer-view synthetic clip
 
@@ -122,6 +122,22 @@ python scripts/run_pose_test.py --adapter rtmpose_wholebody \
 - **Previews:** *GIF previews above play inline; click any preview
   for the full MP4. (Previews display once the GIF files are uploaded
   to the repo.)*
+
+#### Side-view rule (read before using the side clips)
+
+- **Side must never report inversion:** frontal-plane shoe roll is
+  nearly invisible from a side/sagittal camera, so the quality gate
+  rejects inversion on every stride (0% inversion coverage in the
+  synthetic test) and no inversion number is reported.
+- **What the side clips do show instead:** gait timing
+  (initial-contact and toe-off estimates), dorsiflexion/
+  plantarflexion, and heel/ankle gross motion / step rhythm, which
+  remain visible from the side even when roll is not.
+- **Synthetic scope:** these clips validate geometry and
+  camera-position sensitivity against known ground truth; they do not
+  validate pose models against real anatomy, and every camera
+  position still needs real-data validation against the laboratory
+  reference.
 
 #### About the synthetic walker
 

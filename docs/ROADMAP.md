@@ -90,6 +90,27 @@ already validated.
 
 ---
 
+## Scope rules that apply to every phase
+
+- **Build order:** offline recorded-video prototype first, then paired
+  laboratory validation against Vicon/Bertec/MotionMonitor, then a
+  clinician-supervised workflow pilot, and only then live feedback.
+- **Research-only until validated:** phone outputs remain research-only
+  until paired validation passes agreement, repeatability, coverage
+  and quality gates; live cueing, home/overground use, running,
+  autonomous cue selection and clinical claims each require separate
+  evidence and a separate release decision.
+- **Side-camera rule:** a side/sagittal camera must never report
+  inversion, because frontal-plane roll is nearly invisible from the
+  side; it reports gait timing, dorsiflexion/plantarflexion and
+  heel/ankle gross motion instead, with the quality gate rejecting
+  inversion rather than inventing a number.
+- **Camera-count rule:** with a single camera the user selects only
+  the position and that camera tracks both legs, so no right/left
+  camera question is asked; leg assignment (which camera focuses on
+  the right leg and which on the left) applies only with multiple
+  cameras.
+
 ## Future directions
 
 **After CAI walking:**

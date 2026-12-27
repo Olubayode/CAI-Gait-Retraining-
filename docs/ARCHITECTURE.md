@@ -110,7 +110,7 @@ flowchart LR
 | **Rear (posterior)** | Primary **for lab validation** | — |
 | **Rear-oblique** | The pilot comparison | Less far-foot occlusion |
 | **Front / front-oblique** | Also see the frontal plane | Capture the face (privacy); occluded by the screen in the lab |
-| **Side (sagittal)** | Gait timing; dorsiflexion / plantarflexion | Weak for inversion roll, which is nearly invisible from the side |
+| **Side (sagittal)** | Gait timing (initial contact / toe-off); dorsiflexion / plantarflexion; heel/ankle gross motion and step rhythm | **Must never report inversion:** frontal-plane roll is nearly invisible from the side, so the quality gate rejects inversion rather than inventing a number |
 
 **Why posterior is primary for lab validation:**
 
@@ -125,7 +125,16 @@ flowchart LR
   - Each position requires its own validation
     against the laboratory reference.
 - **The active view is recorded** in the run manifest.
-- **Exact height / distance** are pilot-selected per view.
+- **Exact height / distance** are pilot-selected per view, not
+  invented from the literature, and the phone must fit between the
+  existing Vicon/Basler sightlines without blocking them.
+- **Side-view rule (applies everywhere):** a side/sagittal camera
+  must never report inversion/eversion or any frontal-plane roll
+  angle, because roll is nearly invisible from the side; the quality
+  gate rejects inversion and reports no inversion number. What a
+  side camera reports instead is gait timing (initial-contact and
+  toe-off estimates), dorsiflexion/plantarflexion, and heel/ankle
+  gross motion / step rhythm, each requiring its own validation.
 
 #### Practical takeaway for the lab
 
@@ -140,7 +149,7 @@ flowchart LR
 | **Front** | MAE 1.68° | Measurement position |
 | **Rear-oblique** | 5.50° -> 3.89° with azimuth correction | Usable, with azimuth correction |
 | **Front-oblique** | 13.06° -> 9.45° corrected | Needs care — perspective error remains large |
-| **Side** | 0% coverage; the gate rejects all strides | Timing / dorsiflexion only — **never inversion** |
+| **Side** | 0% coverage **for inversion**; the gate rejects inversion on all strides | **Never reports inversion;** reports timing, dorsiflexion/plantarflexion and gross motion instead |
 
 **How far to take this:**
 
@@ -191,10 +200,17 @@ flowchart LR
 
 #### Synchronization with the laboratory system
 
-1. Start phone recording when laboratory recording starts.
-2. Include a brief visible sync event before walking.
-3. Measure and correct the exact offset.
-4. Cross-check foot strikes against force data.
+1. Start phone recording when laboratory recording starts, so the
+   two recordings begin at approximately the same moment.
+2. Include a brief visible sync event (for example a flash, clap or
+   small jump) before walking, because simultaneous start alone
+   still leaves unknown human/device latency that can amount to a
+   few hundred milliseconds.
+3. Measure and correct the exact offset afterwards, because at
+   initial contact even a 2–3 phone-frame timing error can change
+   the angle being compared.
+4. Cross-check the foot-strike pattern against the Bertec force data
+   as an independent alignment check.
 
 ---
 
@@ -354,12 +370,28 @@ flowchart LR
 
 **Axis alignment is not optional:**
 
-- Axis definitions must match the laboratory model.
-- Mismatched axes leak rotation between:
-  - dorsiflexion
-  - inversion
-  - internal rotation
-- That leakage cannot be fixed by a sign flip or a constant offset.
+- **Only an axis direction flipped:** the same movement may read
+  +8° in one convention and −8° in the other, and reversing the sign
+  in configuration fixes it.
+- **Only the zero/calibration position different:** the angles may be
+  consistently offset (for example by 3°), and subtracting the
+  calibration offset in configuration fixes it.
+- **Axes themselves rotated relative to each other:** if segment axes
+  are defined from different landmarks, rotations leak/mix between
+  dorsiflexion/plantarflexion, inversion/eversion and
+  internal/external rotation; for example, true 8° inversion with
+  20° plantarflexion and a 10°-tilted inversion axis could appear as
+  roughly 11–12° of inversion.
+- **Why that matters:** axis-leakage error varies with foot posture
+  and stride phase, so it is not a constant offset and cannot be
+  fixed by a sign flip; the axis definitions and rotation sequence
+  must match the laboratory model, or the angle must be recomputed
+  from raw marker trajectories/segment orientations using the
+  laboratory convention.
+- **Plain-language version:** the axes are the directions for the
+  foot nodding up/down, the sole tilting in/out, and the toes
+  turning in/out; if those directions are misaligned, the movements
+  leak into each other.
 
 ---
 
@@ -387,8 +419,18 @@ flowchart LR
 - **Per-frame gating** on:
   - landmark visibility / confidence
   - frame gaps
+  - shoe width in pixels, because a shoe spanning only a few pixels
+    cannot support a trustworthy frontal-plane angle even when the
+    model is confident
 - **Coverage** — the fraction of usable strides —
-  is a required metric.
+  is a required metric, because silently dropping difficult strides
+  would make accuracy look better than it is.
+- **Side-view gating is absolute for inversion:** from a side camera
+  the gate rejects inversion on every stride and the system reports
+  no inversion number; side output is limited to timing,
+  dorsiflexion/plantarflexion and gross motion.
+- **Uncertainty rule:** insufficient evidence produces quality flags
+  and an indeterminate verdict, never a confident wrong angle.
 
 #### Baseline vs cue
 
