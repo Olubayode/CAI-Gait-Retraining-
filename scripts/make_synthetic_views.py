@@ -513,12 +513,20 @@ def update_results_readme(rows: list[dict], results: Path) -> None:
 Synthetic walking videos were rendered from five phone positions with
 known inversion (-4..+12° at initial contact); synthetic 3D landmarks
 were projected into each view, landmark noise (1.5 px) added, and the
-production geometry/quality pipeline run per view. Sample videos/GIFs
-per view are in `examples/` (`synthetic_<view>_view.mp4/.gif`), plus
-side-by-side composites (`synthetic_<view>_side_by_side.mp4/.gif`):
-original synthetic walking | landmark/segment overlay | live angle
-graph of recovered angle vs known ground truth with a moving cursor
-(side view shows gate-rejected throughout).
+production geometry/quality pipeline run per view.
+
+### Synthetic video library
+
+| Camera position | Side-by-side MP4 | Synthetic result |
+|---|---|---|
+| **Rear** | [▶ Watch](../examples/synthetic_rear_side_by_side.mp4) | MAE 2.11° — measurement position |
+| **Front** | [▶ Watch](../examples/synthetic_front_side_by_side.mp4) | MAE 1.68° — measurement position |
+| **Rear-oblique (right)** | [▶ Watch](../examples/synthetic_rear-oblique-right_side_by_side.mp4) | MAE 5.50° → 3.89° corrected — usable with correction |
+| **Front-oblique (right)** | [▶ Watch](../examples/synthetic_front-oblique-right_side_by_side.mp4) | MAE 13.06° → 9.45° corrected — needs care |
+| **Side (right)** | [▶ Watch](../examples/synthetic_side-right_side_by_side.mp4) | 0% coverage, gate-rejected — timing/dorsiflexion only, never inversion |
+
+Each synthetic side-by-side shows original synthetic walking | landmark/segment overlay | live graph of recovered angle vs known ground truth. Plain synthetic view clips are also available for [front](../examples/synthetic_front_view.mp4) and [side](../examples/synthetic_side-right_view.mp4). *Synthetic GIF versions are generated but pending upload — MP4s above are the current watchable versions.* The side view shows gate-rejected
+throughout.
 
 ![Synthetic view validation](figures/synthetic_views.svg)
 

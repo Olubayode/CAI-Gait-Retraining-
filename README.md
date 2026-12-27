@@ -26,12 +26,13 @@ purple = model.
 
 |  | **RTMPose WholeBody** | **MediaPipe Pose** |
 |---|---|---|
-| **Video 1**<br>20 s lab bout | ![Video 1 RTMPose side by side](examples/video1_rtmpose_side_by_side.gif) | ![Video 1 MediaPipe side by side](examples/video1_mediapipe_side_by_side.gif) |
-| **Video 2**<br>rear-view clip | ![Video 2 RTMPose side by side](examples/video2_rtmpose_side_by_side.gif) | ![Video 2 MediaPipe side by side](examples/video2_mediapipe_side_by_side.gif) |
+| **Video 1**<br>rear view · 20 s lab bout | ![Video 1 RTMPose side by side](examples/video1_rtmpose_side_by_side.gif) | ![Video 1 MediaPipe side by side](examples/video1_mediapipe_side_by_side.gif) |
+| **Video 2**<br>rear view · ~2.5 s clip | ![Video 2 RTMPose side by side](examples/video2_rtmpose_side_by_side.gif) | ![Video 2 MediaPipe side by side](examples/video2_mediapipe_side_by_side.gif) |
 
-*Video 1: across-the-room lab footage. Video 2: short rear-view clip
-behind the treadmill. Full graphs, motion plots, per-frame CSVs and the
-PDF report: **[results page →](results/README.md)***
+*Both videos are **rear-view** footage: Video 1 is a 20 s lab bout
+filmed across the room; Video 2 is a short ~2.5 s clip from behind the
+treadmill. Full graphs, motion plots, per-frame CSVs and the PDF
+report: **[results page →](results/README.md)***
 
 > 📷 **Camera-position takeaway (synthetic multi-position testing):**
 > **Rear and front are the measurement positions; rear-oblique is usable
@@ -41,6 +42,27 @@ PDF report: **[results page →](results/README.md)***
 > front-oblique 13.06° → 9.45° corrected, side 0% coverage (quality
 > gate correctly rejects every stride). Per-view motion graphs and
 > synthetic side-by-side videos: [results page](results/README.md).
+
+## 🎥 Video library
+
+### Real lab videos (both rear view)
+
+| Video | Original clip | RTMPose side-by-side | MediaPipe side-by-side |
+|---|---|---|---|
+| **Video 1** — rear view, 20 s lab bout (across the room) | [▶ MP4](examples/lab_video1_walking_88-108s.mp4) | [▶ MP4](examples/video1_rtmpose_side_by_side.mp4) · [GIF](examples/video1_rtmpose_side_by_side.gif) | [▶ MP4](examples/video1_mediapipe_side_by_side.mp4) · [GIF](examples/video1_mediapipe_side_by_side.gif) |
+| **Video 2** — rear view, short ~2.5 s clip (behind the treadmill) | [▶ MP4](examples/video2_rear_short_clip.mp4) | [▶ MP4](examples/video2_rtmpose_side_by_side.mp4) · [GIF](examples/video2_rtmpose_side_by_side.gif) | [▶ MP4](examples/video2_mediapipe_side_by_side.mp4) · [GIF](examples/video2_mediapipe_side_by_side.gif) |
+
+### Synthetic camera-position videos (known ground truth)
+
+| Camera position | Side-by-side MP4 | Synthetic result |
+|---|---|---|
+| **Rear** | [▶ Watch](examples/synthetic_rear_side_by_side.mp4) | MAE 2.11° — measurement position |
+| **Front** | [▶ Watch](examples/synthetic_front_side_by_side.mp4) | MAE 1.68° — measurement position |
+| **Rear-oblique (right)** | [▶ Watch](examples/synthetic_rear-oblique-right_side_by_side.mp4) | MAE 5.50° → 3.89° corrected — usable with correction |
+| **Front-oblique (right)** | [▶ Watch](examples/synthetic_front-oblique-right_side_by_side.mp4) | MAE 13.06° → 9.45° corrected — needs care |
+| **Side (right)** | [▶ Watch](examples/synthetic_side-right_side_by_side.mp4) | 0% coverage, gate-rejected — timing/dorsiflexion only, never inversion |
+
+Each synthetic side-by-side shows original synthetic walking | landmark/segment overlay | live graph of recovered angle vs known ground truth. Plain synthetic view clips are also available for [front](examples/synthetic_front_view.mp4) and [side](examples/synthetic_side-right_view.mp4). *Synthetic GIF versions are generated but pending upload — MP4s above are the current watchable versions.*
 
 ## 📈 Key results snapshot
 

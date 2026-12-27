@@ -43,8 +43,8 @@ RUNS = ["video2_rtmpose", "video2_mediapipe",
         "video1_rtmpose", "video1_mediapipe"]
 LABELS = {"video2_rtmpose": "Video 2 (~2.5 s, rear) · RTMPose",
           "video2_mediapipe": "Video 2 (~2.5 s, rear) · MediaPipe",
-          "video1_rtmpose": "Video 1 · RTMPose WholeBody",
-          "video1_mediapipe": "Video 1 · MediaPipe"}
+          "video1_rtmpose": "Video 1 (20 s, rear) · RTMPose WholeBody",
+          "video1_mediapipe": "Video 1 (20 s, rear) · MediaPipe"}
 SIDE_COLOUR = {"left": "#1f77b4", "right": "#2ca02c"}
 
 
@@ -526,20 +526,23 @@ python scripts/make_report.py --outputs outputs --results results
 python scripts/make_side_by_side.py   # side-by-side videos + README GIFs
 ```
 
-## Featured real example — Video 2, short rear-view clip (~2.5 s)
+## Real examples — Video 1 & Video 2 (both rear view)
 
-Side-by-side: walking | model overlay | live angle graph. **Video 2
-is this short rear-view clip** (74 frames, participant clearly walking);
-it is the featured
-real-data example; its short duration means only ~2-3 initial contacts
+Side-by-side: walking | model overlay | live angle graph. **Both
+real videos are rear-view footage.** Video 2 (short ~2.5 s clip from
+behind the treadmill, 74 frames, participant clearly walking) is the
+featured example; its short duration means only ~2-3 initial contacts
 per side, so treat its angle summary as illustrative, not a stride
-average. Animated GIF (file in `examples/`):
+average. Video 1 is a 20 s rear-view lab bout filmed across the room.
+Animated GIFs (files in `examples/`):
+
+**Video 2 — rear view, ~2.5 s:**
 
 ![Video 2 RTMPose side-by-side](../examples/video2_rtmpose_side_by_side.gif)
 
 ![Video 2 MediaPipe side-by-side](../examples/video2_mediapipe_side_by_side.gif)
 
-Secondary example — Video 1 (20 s; GIFs are 8 s real-time loops):
+**Video 1 — rear view, 20 s lab bout** (GIFs are 8 s real-time loops):
 
 ![Video 1 RTMPose side-by-side](../examples/video1_rtmpose_side_by_side.gif)
 
@@ -550,11 +553,15 @@ static) is **retired**: it is no longer called Video 2, is not featured
 and is not in the tables below. Its data/clips are archived locally as
 `retired_video2_long_*` for provenance only.
 
-Full H.264 side-by-side clips and per-model overlay clips are in
-`examples/` (`*_side_by_side.mp4`, `*_overlay_h264.mp4`) alongside the
-20 s public lab sample clips. Note: earlier overlay clips used the old
-MPEG-4 Part 2 (`mp4v`) codec, which iPhones show as a static poster
-frame — all clips are now H.264/yuv420p and play everywhere.
+### Real video library (both rear view)
+
+| Video | Original clip | RTMPose side-by-side | MediaPipe side-by-side |
+|---|---|---|---|
+| **Video 1** — rear view, 20 s lab bout (across the room) | [▶ MP4](../examples/lab_video1_walking_88-108s.mp4) | [▶ MP4](../examples/video1_rtmpose_side_by_side.mp4) · [GIF](../examples/video1_rtmpose_side_by_side.gif) | [▶ MP4](../examples/video1_mediapipe_side_by_side.mp4) · [GIF](../examples/video1_mediapipe_side_by_side.gif) |
+| **Video 2** — rear view, short ~2.5 s clip (behind the treadmill) | [▶ MP4](../examples/video2_rear_short_clip.mp4) | [▶ MP4](../examples/video2_rtmpose_side_by_side.mp4) · [GIF](../examples/video2_rtmpose_side_by_side.gif) | [▶ MP4](../examples/video2_mediapipe_side_by_side.mp4) · [GIF](../examples/video2_mediapipe_side_by_side.gif) |
+
+All MP4s are H.264/yuv420p and play on phones (earlier overlay clips
+used MPEG-4 Part 2 `mp4v`, which iOS shows as a static poster frame).
 
 ## Summary
 

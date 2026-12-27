@@ -21,20 +21,23 @@ python scripts/make_report.py --outputs outputs --results results
 python scripts/make_side_by_side.py   # side-by-side videos + README GIFs
 ```
 
-## Featured real example — Video 2, short rear-view clip (~2.5 s)
+## Real examples — Video 1 & Video 2 (both rear view)
 
-Side-by-side: walking | model overlay | live angle graph. **Video 2
-is this short rear-view clip** (74 frames, participant clearly walking);
-it is the featured
-real-data example; its short duration means only ~2-3 initial contacts
+Side-by-side: walking | model overlay | live angle graph. **Both
+real videos are rear-view footage.** Video 2 (short ~2.5 s clip from
+behind the treadmill, 74 frames, participant clearly walking) is the
+featured example; its short duration means only ~2-3 initial contacts
 per side, so treat its angle summary as illustrative, not a stride
-average. Animated GIF (file in `examples/`):
+average. Video 1 is a 20 s rear-view lab bout filmed across the room.
+Animated GIFs (files in `examples/`):
+
+**Video 2 — rear view, ~2.5 s:**
 
 ![Video 2 RTMPose side-by-side](../examples/video2_rtmpose_side_by_side.gif)
 
 ![Video 2 MediaPipe side-by-side](../examples/video2_mediapipe_side_by_side.gif)
 
-Secondary example — Video 1 (20 s; GIFs are 8 s real-time loops):
+**Video 1 — rear view, 20 s lab bout** (GIFs are 8 s real-time loops):
 
 ![Video 1 RTMPose side-by-side](../examples/video1_rtmpose_side_by_side.gif)
 
@@ -45,11 +48,15 @@ static) is **retired**: it is no longer called Video 2, is not featured
 and is not in the tables below. Its data/clips are archived locally as
 `retired_video2_long_*` for provenance only.
 
-Full H.264 side-by-side clips and per-model overlay clips are in
-`examples/` (`*_side_by_side.mp4`, `*_overlay_h264.mp4`) alongside the
-20 s public lab sample clips. Note: earlier overlay clips used the old
-MPEG-4 Part 2 (`mp4v`) codec, which iPhones show as a static poster
-frame — all clips are now H.264/yuv420p and play everywhere.
+### Real video library (both rear view)
+
+| Video | Original clip | RTMPose side-by-side | MediaPipe side-by-side |
+|---|---|---|---|
+| **Video 1** — rear view, 20 s lab bout (across the room) | [▶ MP4](../examples/lab_video1_walking_88-108s.mp4) | [▶ MP4](../examples/video1_rtmpose_side_by_side.mp4) · [GIF](../examples/video1_rtmpose_side_by_side.gif) | [▶ MP4](../examples/video1_mediapipe_side_by_side.mp4) · [GIF](../examples/video1_mediapipe_side_by_side.gif) |
+| **Video 2** — rear view, short ~2.5 s clip (behind the treadmill) | [▶ MP4](../examples/video2_rear_short_clip.mp4) | [▶ MP4](../examples/video2_rtmpose_side_by_side.mp4) · [GIF](../examples/video2_rtmpose_side_by_side.gif) | [▶ MP4](../examples/video2_mediapipe_side_by_side.mp4) · [GIF](../examples/video2_mediapipe_side_by_side.gif) |
+
+All MP4s are H.264/yuv420p and play on phones (earlier overlay clips
+used MPEG-4 Part 2 `mp4v`, which iOS shows as a static poster frame).
 
 ## Summary
 
@@ -57,8 +64,8 @@ frame — all clips are now H.264/yuv420p and play everywhere.
 |---|---|---|---|---|
 | Video 2 (~2.5 s, rear) · RTMPose | 74 | 100% / 100% | 12.7 / 6.3 | 10.93 / 31.83 |
 | Video 2 (~2.5 s, rear) · MediaPipe | 74 | 0% / 0% | 2.6 / 2.2 | 29.93 / 71.51 |
-| Video 1 · RTMPose WholeBody | 300 | 100% / 100% | 12.3 / 7.2 | 9.4 / 39.81 |
-| Video 1 · MediaPipe | 300 | 0% / 0% | 2.3 / 3.0 | -17.14 / 63.68 |
+| Video 1 (20 s, rear) · RTMPose WholeBody | 300 | 100% / 100% | 12.3 / 7.2 | 9.4 / 39.81 |
+| Video 1 (20 s, rear) · MediaPipe | 300 | 0% / 0% | 2.3 / 3.0 | -17.14 / 63.68 |
 
 MediaPipe has no big/small-toe separation (small toe derived, flagged
 not-visible), so its quality coverage is 0% by design — it is a
@@ -104,12 +111,20 @@ per-frame angle proxy, shoe width and quality flag per side.
 Synthetic walking videos were rendered from five phone positions with
 known inversion (-4..+12° at initial contact); synthetic 3D landmarks
 were projected into each view, landmark noise (1.5 px) added, and the
-production geometry/quality pipeline run per view. Sample videos/GIFs
-per view are in `examples/` (`synthetic_<view>_view.mp4/.gif`), plus
-side-by-side composites (`synthetic_<view>_side_by_side.mp4/.gif`):
-original synthetic walking | landmark/segment overlay | live angle
-graph of recovered angle vs known ground truth with a moving cursor
-(side view shows gate-rejected throughout).
+production geometry/quality pipeline run per view.
+
+### Synthetic video library
+
+| Camera position | Side-by-side MP4 | Synthetic result |
+|---|---|---|
+| **Rear** | [▶ Watch](../examples/synthetic_rear_side_by_side.mp4) | MAE 2.11° — measurement position |
+| **Front** | [▶ Watch](../examples/synthetic_front_side_by_side.mp4) | MAE 1.68° — measurement position |
+| **Rear-oblique (right)** | [▶ Watch](../examples/synthetic_rear-oblique-right_side_by_side.mp4) | MAE 5.50° → 3.89° corrected — usable with correction |
+| **Front-oblique (right)** | [▶ Watch](../examples/synthetic_front-oblique-right_side_by_side.mp4) | MAE 13.06° → 9.45° corrected — needs care |
+| **Side (right)** | [▶ Watch](../examples/synthetic_side-right_side_by_side.mp4) | 0% coverage, gate-rejected — timing/dorsiflexion only, never inversion |
+
+Each synthetic side-by-side shows original synthetic walking | landmark/segment overlay | live graph of recovered angle vs known ground truth. Plain synthetic view clips are also available for [front](../examples/synthetic_front_view.mp4) and [side](../examples/synthetic_side-right_view.mp4). *Synthetic GIF versions are generated but pending upload — MP4s above are the current watchable versions.* The side view shows gate-rejected
+throughout.
 
 ![Synthetic view validation](figures/synthetic_views.svg)
 
