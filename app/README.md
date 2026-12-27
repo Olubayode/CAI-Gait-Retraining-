@@ -41,6 +41,34 @@ for saving.
 
 ---
 
+## 🧠 Model selector — what actually runs where
+
+| Selection | Runs live in iPhone browser? | What it means |
+|---|---|---|
+| **MediaPipe Pose** | ✅ Yes | 33 landmarks, heel + one foot-index, **no big/small-toe separation**. Preview/timing/framing only; frontal value is an unvalidated proxy. |
+| **RTMPose WholeBody** | ❌ No — offline | 133 keypoints including heel, big toe, small toe. The measurement model. Record here, save the video, run RTMPose on a computer. Live overlay stays MediaPipe preview and is labelled as such. |
+| **RTMW3D** | ❌ Not yet wired | Approach B monocular-3D candidate. Needs the heavier MMPose stack and foot-landmark accuracy validation. Selecting it records intent only; no 3D model runs. |
+
+**Why RTMPose is not faked as live:** publicly hosted RTMW WholeBody
+ONNX files are roughly **129 MB (m) to 229 MB (l)** before adding a
+person detector, and iOS Safari has no WebGPU execution path in
+ONNX Runtime Web (WASM CPU only). That combination is not a reliable
+live phone-browser measurement today. A future quantized/distilled
+foot-focused model, native app, or server/offline route can revisit
+this — with validation, not by relabelling MediaPipe output.
+
+**RTMPose export flow:**
+
+1. Select **RTMPose WholeBody** in the app.
+2. Record the bout; save the video + CSV downloads on stop.
+3. Copy the video to the computer with this repository.
+4. Copy the offline command shown in the app (position and leg
+   assignment filled in), e.g.
+   `python scripts/run_pose_test.py --video YOUR_SAVED_VIDEO.mp4 --adapter rtmpose_wholebody --view rear --display`
+5. Compare against Vicon/Bertec on the same strides.
+
+---
+
 ## 🎥 How to record a bout
 
 1. **Choose how many cameras:**
@@ -84,7 +112,7 @@ for saving.
 
 **What the live demo does:**
 
-- **Detection/tracking:** MediaPipe Pose Landmarker in the browser.
+- **Detection/tracking (live):** MediaPipe Pose Landmarker in the browser — the only live model. RTMPose is offline; RTMW3D is not yet wired (see model selector above).
 - **Graph:** frontal-plane **proxy** from heel → foot-index relative
   to the shank (inversion-positive sign convention), or a
   dorsiflexion proxy in side mode.

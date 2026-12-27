@@ -632,6 +632,15 @@ python -m unittest discover -s tests -v  # run tests
   - Demo mode with a synthetic walker if camera/model are unavailable
 - **Side view rule:** side must **never report inversion**; the app
   switches to timing + dorsiflexion/plantarflexion proxy instead.
+- **Model selector in the app:**
+  - **MediaPipe Pose:** runs **live in the browser now** (preview/timing).
+  - **RTMPose WholeBody:** measurement model, runs **offline** on the
+    recorded video; the app shows the export flow and copyable command.
+    In-browser RTMW ONNX is ~129–229 MB before a detector and iOS
+    Safari has no WebGPU path in ONNX Runtime Web, so it is not
+    presented as live.
+  - **RTMW3D:** Approach B monocular-3D candidate, **not yet wired**;
+    needs MMPose stack + foot-accuracy validation.
 - **Honest limitation:** live MediaPipe has no big/small-toe separation,
   so the frontal value is an **unvalidated proxy for preview/timing only**.
   Measurement-grade analysis still uses the offline RTMPose pipeline and
