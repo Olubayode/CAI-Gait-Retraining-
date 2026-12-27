@@ -81,9 +81,20 @@ The other positions remain available by design, with honest trade-offs:
 | Front / front-oblique | Frontal plane | Face/privacy; projection screen occludes in the lab |
 | Side (sagittal) | Gait timing, dorsiflexion/plantarflexion | Weak for inversion roll — roll is nearly invisible from the side |
 
-**No view is assumed equally accurate.** Each camera position requires
-its own validation against the laboratory reference before its angles
-are trusted, and the active view is recorded in every run manifest.
+**No view is assumed equally accurate.** "Supported by design" means
+the pipeline *accepts and records* that phone position — it does not
+mean the angles from that position are already validated. Posterior
+(rear) is the primary view for lab validation; each other position
+requires its own validation against the laboratory reference before
+its angles are trusted.
+
+**You select the position when you run the model.** Pass
+`--view rear|rear-oblique-left|rear-oblique-right|front|front-oblique-left|front-oblique-right|side-left|side-right`,
+or omit it in an interactive terminal and the runner asks you to pick
+from a numbered menu (Enter = rear). The chosen view, its guidance and
+any warnings (e.g. side view is weak for inversion roll; front view
+captures the face) are printed and recorded in `stats.json` and
+`manifest.json` for every run.
 
 ## Laboratory reference setup
 
@@ -133,6 +144,29 @@ python -m unittest discover -s tests -v  # run tests
 The demo uses **synthetic data only** and writes `report.json`,
 `strides.csv`, and `manifest.json`. It demonstrates the geometry, force-event,
 quality and MDC-comparison pipeline; it is not a validation result.
+
+## Live display + automatic saving
+
+Add `--display` to watch the model work in real time — a live window
+shows **original walking | model overlay | live angle graph** updating
+as frames are processed (press `q` to stop the display; the run
+continues). If no display is available (headless), it warns and
+continues saving outputs.
+
+After every run the runner **automatically saves** `side_by_side.mp4`,
+`side_by_side.gif` and `overlay_h264.mp4` in the output folder
+(smooth, full source frame rate with interpolated landmarks), plus
+`landmarks.csv`, `angles.csv`, `stats.json` and `manifest.json`.
+Use `--no-save-media` to skip the videos. Then regenerate the
+graphs/CSVs/PDF/results page with `make_report.py` (see below).
+
+```bash
+python scripts/run_pose_test.py --adapter rtmpose_wholebody \
+    --video lab.mp4 --label video1 --start 88 --end 108 \
+    --crop 250,0,620,460 --view rear --display \
+    --out outputs/video1_rtmpose
+python scripts/make_report.py --outputs outputs --results results
+```
 
 ## Results
 

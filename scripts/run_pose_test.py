@@ -27,7 +27,11 @@ from cai_gait.adapters import MediaPipeAdapter, RTMPoseWholeBodyAdapter
 from cai_gait.events import kinematic_initial_contacts
 from cai_gait.geometry import frontal_plane_angle_deg
 from cai_gait.landmarks import LANDMARKS_PER_SIDE, SIDES, FrameLandmarks
+from cai_gait.composite import build_composite, composite_frame
+from cai_gait.convention import Convention
+from cai_gait.manifest import build_manifest, write_manifest
 from cai_gait.quality import assess_frame, coverage
+from cai_gait.views import CAMERA_VIEWS, VIEW_GUIDANCE, resolve_view, view_warnings
 
 COLOURS = {"left": (60, 200, 255), "right": (80, 255, 120)}  # BGR
 
@@ -96,7 +100,24 @@ def main() -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--overlay-count", type=int, default=6)
     ap.add_argument("--no-clip", action="store_true")
+    ap.add_argument("--view", choices=list(CAMERA_VIEWS), default=None,
+                    help="phone camera position; if omitted and run in an "
+                         "interactive terminal you will be asked to select; "
+                         "otherwise defaults to rear (posterior, primary "
+                         "for lab validation)")
+    ap.add_argument("--display", action="store_true",
+                    help="show a live OpenCV window (original | overlay | "
+                         "live angle graph) while the model runs; press q "
+                         "to stop the display. Headless-safe: warns and "
+                         "continues if no display is available")
+    ap.add_argument("--no-save-media", action="store_true",
+                    help="do not auto-save side-by-side MP4/GIF + overlay "
+                         "clip after the run (auto-save is the default)")
     args = ap.parse_args()
+    args.view = resolve_view(args.view, interactive=sys.stdin.isatty())
+    print(f"Camera view: {args.view} — {VIEW_GUIDANCE[args.view]}")
+    for warning in view_warnings(args.view):
+        print(f"WARNING: {warning}")
 
     import cv2
 
@@ -109,8 +130,47 @@ def main() -> int:
     out = Path(args.out)
     (out / "overlays").mkdir(parents=True, exist_ok=True)
 
-    frames = list(adapter.estimate(args.video, crop=crop, start_s=args.start,
-                                   end_s=args.end, frame_stride=args.stride))
+    frames = []
+    cap_live = cv2.VideoCapture(args.video) if args.display else None
+    display_ok = args.display
+    live_series = {"left": ([], []), "right": ([], [])}
+    model_name = ("RTMPose WholeBody" if args.adapter == "rtmpose_wholebody"
+                  else "MediaPipe")
+    for f in adapter.estimate(args.video, crop=crop, start_s=args.start,
+                              end_s=args.end, frame_stride=args.stride):
+        frames.append(f)
+        if display_ok:
+            try:
+                height = int(cap_live.get(cv2.CAP_PROP_FRAME_HEIGHT))
+                for side in SIDES:
+                    live_series[side][0].append(f.timestamp_s - args.start)
+                    live_series[side][1].append(angle_for(f, side, height))
+                cap_live.set(cv2.CAP_PROP_POS_FRAMES, f.frame_index)
+                ok, image = cap_live.read()
+                if ok:
+                    pts = {lm.name: (lm.x, lm.y) for lm in f.landmarks}
+                    use_crop = crop or (0, 0, image.shape[1], image.shape[0])
+                    composite, _ = composite_frame(
+                        cv2, __import__("numpy"), image, pts, use_crop,
+                        live_series, f.timestamp_s - args.start,
+                        f"{args.label} - {model_name} - view: {args.view}",
+                        model_name)
+                    cv2.imshow("CAI gait - original | overlay | live graph "
+                               "(q to stop display)", composite)
+                    if cv2.waitKey(1) & 0xFF == ord("q"):
+                        display_ok = False
+                        cv2.destroyAllWindows()
+            except Exception as exc:  # headless / no GUI: warn, keep saving
+                print(f"WARNING: live display unavailable ({exc}); "
+                      "continuing without display, outputs still saved.",
+                      file=sys.stderr)
+                display_ok = False
+    if cap_live is not None:
+        cap_live.release()
+        try:
+            cv2.destroyAllWindows()
+        except Exception:
+            pass
     if not frames:
         print("no frames detected", file=sys.stderr)
         return 1
@@ -134,6 +194,10 @@ def main() -> int:
     rows: list[dict] = []
     stats: dict = {
         "label": args.label, "adapter": args.adapter,
+        "camera_view": args.view,
+        "camera_view_guidance": VIEW_GUIDANCE[args.view],
+        "camera_view_warnings": view_warnings(args.view),
+        "camera_view_validated": args.view == "rear",
         "segment_s": [args.start, args.end], "crop": crop,
         "person_box": args.person_box, "frame_stride": args.stride,
         "frames_processed_estimate": int(
@@ -194,6 +258,51 @@ def main() -> int:
         w.writeheader()
         w.writerows(rows)
     (out / "stats.json").write_text(json.dumps(stats, indent=2))
+    write_manifest(out / "manifest.json", build_manifest(
+        Convention(), args.adapter,
+        inputs={"video": str(args.video), "label": args.label,
+                "segment_s": [args.start, args.end], "crop": crop,
+                "camera_view": args.view,
+                "camera_view_guidance": VIEW_GUIDANCE[args.view],
+                "camera_view_warnings": view_warnings(args.view)},
+        outputs={"landmarks_csv": "landmarks.csv",
+                 "angles_csv": "angles.csv", "stats_json": "stats.json"}))
+
+    # Auto-save side-by-side MP4 + GIF + overlay clip (smooth, full fps).
+    if not args.no_save_media and crop:
+        import numpy as np
+        sampled = [(f.timestamp_s - args.start,
+                    {lm.name: (lm.x, lm.y) for lm in f.landmarks})
+                   for f in frames]
+        series = {}
+        for side in SIDES:
+            srows = [r for r in rows if r["side"] == side]
+            series[side] = ([r["timestamp_s"] - args.start for r in srows],
+                            [r["angle_deg"] for r in srows])
+        # Composite needs a clip starting at the segment; use a temp
+        # segment file when start > 0 via ffmpeg trim.
+        seg_video = Path(args.video)
+        if args.start > 0:
+            seg_video = out / "_segment.mp4"
+            import subprocess
+            dur = (args.end - args.start) if args.end else None
+            cmd = ["ffmpeg", "-y", "-v", "error", "-ss", str(args.start),
+                   "-i", str(args.video)]
+            if dur:
+                cmd += ["-t", str(dur)]
+            cmd += ["-an", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                    str(seg_video)]
+            subprocess.run(cmd, check=True)
+        media = build_composite(
+            cv2, np, seg_video, sampled, series, crop,
+            title=f"{args.label} - {model_name} - view: {args.view}",
+            model=model_name,
+            mp4_path=out / "side_by_side.mp4",
+            gif_path=out / "side_by_side.gif",
+            overlay_path=out / "overlay_h264.mp4")
+        print("Auto-saved media:", json.dumps(media, indent=2))
+        stats["media"] = media
+        (out / "stats.json").write_text(json.dumps(stats, indent=2))
 
     # Overlay stills at evenly spaced detected frames.
     picks = [frames[int(i * (len(frames) - 1) / max(args.overlay_count - 1, 1))]

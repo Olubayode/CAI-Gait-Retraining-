@@ -104,6 +104,8 @@ def graph_panel(cv2, np, width, height, series, t_now, title):
 
 
 def build_run(cv2, np, outputs: Path, clips: Path, out: Path, run: str):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+    from cai_gait.composite import build_composite
     video_key = run.split("_")[0]
     sample_name, seg_start = SAMPLES[video_key]
     sample = clips / sample_name
@@ -114,111 +116,29 @@ def build_run(cv2, np, outputs: Path, clips: Path, out: Path, run: str):
     crop = stats["crop"]
     landmarks = read_csv(outputs / run / "landmarks.csv")
     angles = read_csv(outputs / run / "angles.csv")
-    by_frame: dict[int, dict] = {}
+    by_time: dict[float, dict] = {}
     for r in landmarks:
-        by_frame.setdefault(int(r["frame_index"]), {})[r["landmark"]] = (
+        t = float(r["timestamp_s"]) - seg_start
+        by_time.setdefault(t, {})[r["landmark"]] = (
             float(r["x_px"]), float(r["y_px"]))
+    sampled = sorted(by_time.items())
     series = {}
     for side in ("left", "right"):
         rows = [r for r in angles if r["side"] == side]
         series[side] = ([float(r["timestamp_s"]) - seg_start for r in rows],
                         [float(r["angle_deg"]) if r["angle_deg"] else None
                          for r in rows])
-    frame_times = {}
-    for r in landmarks:
-        frame_times[int(r["frame_index"])] = float(r["timestamp_s"]) - seg_start
-
-    cap = cv2.VideoCapture(str(sample))
-    fps_src = cap.get(cv2.CAP_PROP_FPS) or 29.97
-    panel_h = 460
-    crop_w, crop_h = crop[2] - crop[0], crop[3] - crop[1]
-    panel_w = int(crop_w * panel_h / crop_h)
-    graph_w = 520
-    total_w = panel_w * 2 + graph_w
-    total_w += total_w % 2
-    out_fps = fps_src / stats.get("frame_stride", 2)
     model = "RTMPose WholeBody" if "rtmpose" in run else "MediaPipe"
-    title = f"{video_key} - {model}"
-
-    mp4_path = out / f"{run}_side_by_side.mp4"
-    writer = ffmpeg_writer(mp4_path, total_w, panel_h, out_fps)
-    gif_frames = []
-    overlay_writer = ffmpeg_writer(out / f"{run}_overlay_h264.mp4",
-                                   panel_w + panel_w % 2, panel_h, out_fps)
-    written = 0
-    # Sequential decode (seeking per frame is very slow); landmark frames
-    # are every `frame_stride` source frames from the segment start.
-    stride = stats.get("frame_stride", 2)
-    wanted = {i: fi for i, fi in enumerate(sorted(by_frame))}
-    src_idx = -1
-    while written < len(by_frame):
-        ok, frame = cap.read()
-        if not ok:
-            break
-        src_idx += 1
-        if src_idx % stride != 0:
-            continue
-        order = src_idx // stride
-        if order not in wanted:
-            break
-        frame_index = wanted[order]
-        t = frame_times[frame_index]
-        cropped = frame[crop[1]:crop[3], crop[0]:crop[2]]
-        cropped = cv2.resize(cropped, (panel_w, panel_h))
-        scale = panel_h / crop_h
-        pts = {k: (crop[0] + (x - crop[0]) * scale,
-                   crop[1] + (y - crop[1]) * scale)
-               for k, (x, y) in by_frame[frame_index].items()}
-        overlay = draw_landmarks(cv2, cropped.copy(), pts, crop)
-        # Coloured panel labels on a dark banner for readability:
-        # "original" in blue, model name in purple (BGR order).
-        for img, text, colour in (
-                (cropped, "original", (255, 90, 0)),      # blue
-                (overlay, model, (230, 60, 200))):        # purple
-            (tw, th), _ = cv2.getTextSize(
-                text, cv2.FONT_HERSHEY_SIMPLEX, 0.75, 2)
-            banner = img.copy()
-            cv2.rectangle(banner, (4, 4), (tw + 20, th + 20),
-                          (20, 20, 20), -1)
-            cv2.addWeighted(banner, 0.55, img, 0.45, 0, img)
-            cv2.putText(img, text, (12, th + 12),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.75, (0, 0, 0), 4,
-                        cv2.LINE_AA)  # dark outline/shadow
-            cv2.putText(img, text, (12, th + 12),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.75, colour, 2,
-                        cv2.LINE_AA)
-        graph = graph_panel(cv2, np, graph_w, panel_h, series, t, title)
-        composite = np.hstack([cropped, overlay, graph])
-        if composite.shape[1] < total_w:
-            composite = np.pad(composite,
-                               ((0, 0), (0, total_w - composite.shape[1]),
-                                (0, 0)), mode="edge")
-        writer.stdin.write(composite.tobytes())
-        ov = overlay
-        if ov.shape[1] % 2:
-            ov = np.pad(ov, ((0, 0), (0, 1), (0, 0)), mode="edge")
-        overlay_writer.stdin.write(ov.tobytes())
-        if written % 3 == 0 and t <= 10.0:  # GIF: first 10 s, ~5 fps
-            gif_frames.append(cv2.resize(composite, (900, int(900 * panel_h / total_w))))
-        written += 1
-    writer.stdin.close(); writer.wait()
-    overlay_writer.stdin.close(); overlay_writer.wait()
-    cap.release()
-
-    gif_path = out / f"{run}_side_by_side.gif"
-    if gif_frames:
-        h, w = gif_frames[0].shape[:2]
-        proc = subprocess.Popen(
-            ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo",
-             "-pix_fmt", "bgr24", "-s", f"{w}x{h}", "-r", "5", "-i", "-",
-             "-vf", "split[s0][s1];[s0]palettegen=max_colors=128[p];"
-                    "[s1][p]paletteuse=dither=bayer", str(gif_path)],
-            stdin=subprocess.PIPE)
-        for fr in gif_frames:
-            proc.stdin.write(fr.tobytes())
-        proc.stdin.close(); proc.wait()
-    print(run, "frames", written, "->", mp4_path, gif_path)
-    return mp4_path
+    # Full source fps with interpolated landmarks = smooth motion
+    # (sampled-frames-only encoding at fps/stride dragged/stuttered).
+    result = build_composite(
+        cv2, np, sample, sampled, series, crop,
+        title=f"{video_key} - {model}", model=model,
+        mp4_path=out / f"{run}_side_by_side.mp4",
+        gif_path=out / f"{run}_side_by_side.gif",
+        overlay_path=out / f"{run}_overlay_h264.mp4")
+    print(run, result)
+    return result["mp4"]
 
 
 def main() -> int:
