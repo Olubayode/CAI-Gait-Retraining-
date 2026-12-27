@@ -13,8 +13,11 @@ dependencies = []
 
 [project.optional-dependencies]
 # Optional pose integrations; the core package is stdlib-only.
-pose = ["numpy", "onnxruntime"]
-mediapipe = ["mediapipe"]
+# pose: RTMPose/RTMW WholeBody (Approach A) via rtmlib + ONNX Runtime.
+# mediapipe: MediaPipe Pose Landmarker baseline (also needs the
+# pose_landmarker_heavy.task model bundle; see adapters.py).
+pose = ["numpy", "opencv-python-headless", "onnxruntime", "rtmlib"]
+mediapipe = ["numpy", "opencv-python-headless", "mediapipe"]
 
 [project.scripts]
 cai-gait = "cai_gait.cli:main"
