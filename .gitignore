@@ -9,6 +9,8 @@ demo_output/
 # Research data must never be committed
 data/
 *.mp4
+!examples/*.mp4
+!examples/*.gif
 *.mov
 *.avi
 *.mkv
@@ -18,3 +20,4 @@ outputs/
 models/
 *.task
 *.onnx
+!results/data/*.csv
