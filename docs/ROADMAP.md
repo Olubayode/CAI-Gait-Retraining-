@@ -6,9 +6,10 @@
       quality gating, MDC comparison, run manifests
 - [x] Synthetic demo and unit tests; CI
 - [ ] Video ingest probing (real frame timestamps) integration
-- [ ] RTMPose WholeBody adapter (Approach A) and MediaPipe baseline
-- [ ] Skeleton/landmark overlay for visual verification
-- [ ] Verify RTMW3D availability, licence, runtime, foot landmarks
+- [x] RTMPose WholeBody adapter (Approach A) and MediaPipe baseline
+- [x] Skeleton/landmark overlay for visual verification
+- [x] Verify RTMW3D availability/licence/foot landmarks (exists, Apache-2.0,
+      133 keypoints incl. feet; integration still pending)
 
 ## Phase 2 — Laboratory alignment
 - [ ] Confirm measurement convention with the laboratory configuration
