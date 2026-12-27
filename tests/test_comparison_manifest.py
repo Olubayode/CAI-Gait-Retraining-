@@ -59,9 +59,38 @@ class TestManifestAndConfig(unittest.TestCase):
 
 class TestAdaptersAndIngest(unittest.TestCase):
     def test_stubs_raise_informative(self):
-        for adapter_cls in ADAPTERS.values():
+        # RTMW3D and triangulation are still stubs.
+        for name in ("rtmw3d", "calibrated_triangulation"):
             with self.assertRaises(NotImplementedError):
-                list(adapter_cls().estimate("video.mp4"))
+                list(ADAPTERS[name]().estimate("video.mp4"))
+
+    def test_real_adapters_fail_informatively_without_deps_or_video(self):
+        # With optional deps installed this raises FileNotFoundError for
+        # the missing video/model; without them, ImportError guidance.
+        for name in ("rtmpose_wholebody", "mediapipe_pose"):
+            with self.assertRaises((ImportError, FileNotFoundError, ValueError)):
+                list(ADAPTERS[name]().estimate("does_not_exist.mp4"))
+
+    def test_mediapipe_small_toe_is_derived_and_flagged(self):
+        from cai_gait.adapters import _mediapipe_landmarks
+
+        class P:
+            def __init__(self, x, y):
+                self.x, self.y = x, y
+                self.visibility = 0.9
+                self.presence = 0.9
+
+        pose = [P(0.5, 0.5)] * 33
+        pose[25], pose[26] = P(0.45, 0.6), P(0.55, 0.6)   # knees
+        pose[27], pose[28] = P(0.44, 0.85), P(0.56, 0.85)  # ankles
+        pose[29], pose[30] = P(0.44, 0.92), P(0.56, 0.92)  # heels
+        pose[31], pose[32] = P(0.45, 0.95), P(0.55, 0.95)  # foot index
+        landmarks = {lm.name: lm for lm in _mediapipe_landmarks(pose, 1000, 1000, 0, 0)}
+        self.assertEqual(len(landmarks), 10)
+        for side in ("left", "right"):
+            small = landmarks[f"{side}_small_toe"]
+            self.assertFalse(small.visible)
+            self.assertLessEqual(small.confidence, 0.49)
 
     def test_dropped_frames(self):
         meta = VideoMetadata(
