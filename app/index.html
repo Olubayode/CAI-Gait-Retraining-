@@ -49,7 +49,7 @@
   .readout .val{font-size:27px;font-weight:850;margin-top:2px}
   .readout .note{color:var(--muted);font-size:13px;line-height:1.35}
   label{display:block;font-weight:750;margin:13px 0 7px;font-size:15px}
-  select,input[type=text]{width:100%;min-height:54px;border-radius:13px;border:1px solid var(--line);
+  select,input[type=text],input[type=number]{width:100%;min-height:54px;border-radius:13px;border:1px solid var(--line);
     background:#0d1628;color:var(--text);font-size:17px;padding:0 13px}
   .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#0d1628;padding:6px;
     border-radius:15px;border:1px solid var(--line)}
@@ -218,6 +218,7 @@
       <div>
         <label for="boutType">Bout type</label>
         <select id="boutType">
+          <option value="static">Static calibration</option>
           <option value="baseline">Baseline</option>
           <option value="cued">Cued</option>
           <option value="practice">Practice</option>
@@ -230,6 +231,30 @@
       </div>
     </div>
     <p class="small">Use a code, not a name or other identifying information.</p>
+    <label for="protocolSpeed">Protocol treadmill speed (m/s)</label>
+    <input id="protocolSpeed" type="number" min="0.1" max="3" step="0.01" value="1.34" inputmode="decimal">
+    <p class="hint" id="speedHint"></p>
+  </section>
+
+  <section class="card" aria-label="Protocol workflow">
+    <h2>🧭 Protocol workflow</h2>
+    <p class="hint" id="protocolStatus">Set the treadmill to the protocol speed, then run Static → Familiarization → Baseline → Cued. The speed is shown for every phase and saved with each bout.</p>
+    <div class="readouts">
+      <div class="readout"><div class="lab">Current phase</div><div class="val" id="phaseName">Ready</div><div class="note" id="phaseNote">No timer running.</div></div>
+      <div class="readout"><div class="lab">Protocol speed</div><div class="val" id="phaseSpeed">1.34 m/s</div><div class="note">≈3.0 mph · same speed for baseline and cued</div></div>
+    </div>
+    <button class="action secondary" id="staticBtn" type="button">🧍 Static calibration — record 10 s, stop anytime</button>
+    <label for="familiarMinutes">Familiarization timer (minutes)</label>
+    <input id="familiarMinutes" type="number" min="0" max="30" step="0.5" value="5" inputmode="decimal">
+    <p class="hint">Default is 5 minutes from the published protocol. Change it when flexibility is needed; the actual timer used is shown during the phase.</p>
+    <button class="action secondary" id="familiarBtn" type="button">🚶 Start familiarization timer</button>
+    <button class="action record hidden" id="endFamiliarBtn" type="button">⏺️ Start baseline now — end familiarization early</button>
+    <div class="grid2">
+      <button class="action record" id="baselineBtn" type="button">⏺️ Baseline — record 60 s, no cue</button>
+      <button class="action record" id="cuedBtn" type="button">⏺️ Cued — record 60 s</button>
+    </div>
+    <button class="action secondary hidden" id="cancelTimerBtn" type="button">✖️ Cancel protocol timer</button>
+    <p class="hint">Familiarization is a timer only and is not analysed. Set its duration above. You may start baseline immediately before the countdown finishes; if the countdown completes, baseline starts automatically after a 3-second transition. Baseline and cued recordings stop automatically at 60 seconds, and can also be stopped early with the bout button below.</p>
   </section>
 
   <section class="card" aria-label="Recording">
@@ -247,7 +272,7 @@
         <li>For an upload, scrub/pause to inspect it, then tap <strong>Process full uploaded video &amp; auto-save</strong>. MediaPipe Pose processes it in the browser; RTMPose WholeBody and RTMW3D run offline on the recorded video.</li>
         <li>Put the phone on a tripod. <strong>Rear or front</strong> are the measurement positions; rear-oblique is usable with correction; front-oblique needs care.</li>
         <li><strong>Side view must never report inversion.</strong> In side mode this app switches to timing + dorsiflexion/plantarflexion instead.</li>
-        <li>Move closer until the shoe-width indicator reaches <strong>≥100 px</strong>, while keeping both legs and the treadmill belt in frame.</li>
+        <li>Move closer until each shoe is large in frame and verify the offline big-toe-to-small-toe width reaches <strong>≥100 px</strong>; the live MediaPipe meter is only a heel-to-foot-index scale proxy because MediaPipe cannot separate the toes. Keep both legs and the treadmill belt in frame.</li>
         <li>Record a baseline bout, then a cued bout. Save the downloads from each bout.</li>
         <li>For measurement-grade analysis, run the saved video through the offline RTMPose WholeBody pipeline (<strong>--adapter rtmpose_wholebody</strong>) or the offline RTMW3D pipeline (<strong>--adapter rtmw3d</strong>, wired via rtmlib community ONNX) and validate against Vicon/Bertec on the same strides.</li>
       </ol>
@@ -307,7 +332,11 @@ const els = {
   uploadBtn:$("uploadBtn"), videoFile:$("videoFile"), uploadControls:$("uploadControls"),
   uploadInfo:$("uploadInfo"), uploadPlay:$("uploadPlayBtn"), uploadRestart:$("uploadRestartBtn"),
   uploadScrub:$("uploadScrub"), uploadCurrent:$("uploadCurrent"), uploadDuration:$("uploadDuration"),
-  processUpload:$("processUploadBtn")
+  processUpload:$("processUploadBtn"), protocolSpeed:$("protocolSpeed"),
+  speedHint:$("speedHint"), protocolStatus:$("protocolStatus"), phaseName:$("phaseName"),
+  phaseNote:$("phaseNote"), phaseSpeed:$("phaseSpeed"), staticBtn:$("staticBtn"),
+  familiarBtn:$("familiarBtn"), endFamiliarBtn:$("endFamiliarBtn"), baselineBtn:$("baselineBtn"),
+  cuedBtn:$("cuedBtn"), cancelTimerBtn:$("cancelTimerBtn"), familiarMinutes:$("familiarMinutes")
 };
 
 const VIEWS = [
@@ -346,7 +375,7 @@ const state = {
   recordCanvas:document.createElement("canvas"), boutStartedAt:null,
   events:[], heelHistory:{left:[],right:[]}, lastEventAt:{left:0,right:0},
   downloadUrls:[], source:"none", uploadedFile:null, uploadedUrl:null,
-  uploadedName:"", processingUpload:false
+  uploadedName:"", processingUpload:false, protocolTimer:null, protocolPhase:"ready", protocolEndsAt:0, autoStopTimer:null
 };
 
 function fillViewSelect(select, value){
@@ -366,11 +395,73 @@ function focusLeg(){
 }
 function isSide(view){ return view.startsWith("side"); }
 function setStatus(msg){ els.status.textContent = msg; }
+function protocolSpeed(){
+  const v=Number(els.protocolSpeed.value);
+  return Number.isFinite(v)&&v>0 ? v : 1.34;
+}
+function speedLabel(){ const v=protocolSpeed(); return `${v.toFixed(2)} m/s (≈${(v*2.23694).toFixed(1)} mph)`; }
+function refreshSpeed(){
+  els.phaseSpeed.textContent=speedLabel();
+  els.speedHint.innerHTML=`Protocol default is <strong>1.34 m/s (≈3.0 mph)</strong>. Set the treadmill to this speed and show/confirm it before each phase. If a participant cannot safely use 1.34 m/s, change it here and use the same actual speed for baseline and cued; the saved summary records it.`;
+}
+function setPhase(name,note){
+  state.protocolPhase=name.toLowerCase();
+  els.phaseName.textContent=name; els.phaseNote.textContent=note; refreshSpeed();
+}
+function clearProtocolTimer(){
+  if(state.protocolTimer){clearInterval(state.protocolTimer);state.protocolTimer=null;}
+  els.endFamiliarBtn.classList.add("hidden"); els.cancelTimerBtn.classList.add("hidden");
+}
+function countdown(seconds,onDone,label){
+  clearProtocolTimer(); state.protocolEndsAt=Date.now()+seconds*1000;
+  els.cancelTimerBtn.classList.remove("hidden");
+  const tick=()=>{
+    const left=Math.max(0,Math.ceil((state.protocolEndsAt-Date.now())/1000));
+    els.phaseNote.textContent=`${label} · ${fmtTime(left)} remaining · speed ${speedLabel()}`;
+    if(left<=0){clearProtocolTimer();onDone();}
+  };
+  tick(); state.protocolTimer=setInterval(tick,250);
+}
+async function startProtocolBout(type,seconds){
+  if(state.recording){setStatus("Stop the current bout before starting another protocol phase.");return;}
+  if(state.source==="none"){setStatus("Start the camera, upload a video, or use demo mode before starting a protocol recording.");return;}
+  els.boutType.value=type; refreshSetup();
+  setPhase(type==="static"?"Static calibration":type==="baseline"?"Baseline":"Cued",
+    `${seconds} s recording · speed ${speedLabel()}${type==="baseline"?" · no cue":type==="cued"?" · cue given":" · stand still"}`);
+  els.protocolStatus.textContent=`Recording ${type} for ${seconds} seconds at protocol speed ${speedLabel()}. It will stop and save automatically.`;
+  await startRecording();
+  if(state.autoStopTimer) clearTimeout(state.autoStopTimer);
+  state.autoStopTimer=setTimeout(()=>{if(state.recording)stopRecording();},seconds*1000);
+}
+function familiarizationSeconds(){
+  const mins=Number(els.familiarMinutes.value);
+  return Number.isFinite(mins)&&mins>=0 ? Math.round(mins*60) : 300;
+}
+function startFamiliarization(){
+  if(state.recording){setStatus("Stop the current bout before familiarization.");return;}
+  const secs=familiarizationSeconds();
+  if(secs===0){finishFamiliarization();return;}
+  setPhase("Familiarization",`${fmtTime(secs)} timer · not recorded/analysed`);
+  els.protocolStatus.textContent=`Familiarization at ${speedLabel()} for ${fmtTime(secs)}. Start baseline now if ready, or let the countdown finish and baseline will start automatically.`;
+  countdown(secs,finishFamiliarization,"Familiarization");
+  els.endFamiliarBtn.classList.remove("hidden");
+}
+function startBaselineNow(){
+  clearProtocolTimer();
+  els.protocolStatus.textContent=`Familiarization ended early by operator. Baseline recording starts now at ${speedLabel()}, no cue.`;
+  startProtocolBout("baseline",60);
+}
+function finishFamiliarization(){
+  clearProtocolTimer();
+  setPhase("Transition","Baseline starts in 3 seconds · no cue");
+  els.protocolStatus.textContent=`Familiarization complete. Baseline starts in 3 seconds at ${speedLabel()}, no cue.`;
+  countdown(3,()=>startProtocolBout("baseline",60),"Transition to baseline");
+}
 
 const MODELS = {
   mediapipe:{tag:"🟣 MediaPipe model", live:"MediaPipe Pose Landmarker (browser, live)",
     banner:"MediaPipe runs live in this browser for preview/timing. It does not separate big toe from small toe, so the frontal-plane value is an <strong>unvalidated proxy</strong>, not a clinical inversion measurement.",
-    status:"<strong>✅ Runs live now.</strong> 33 landmarks, heel + one foot-index per foot, no big/small-toe separation. Use for preview, timing, framing and shoe-width guidance — not measurement."},
+    status:"<strong>✅ Runs live now.</strong> 33 landmarks, heel + one foot-index per foot, no big/small-toe separation. Use for preview, timing, framing and shoe-width guidance — not measurement. Its live shoe-width proxy is heel-to-foot-index distance, not the offline big-toe-to-small-toe shoe width."},
   rtmpose:{tag:"🟣 MediaPipe preview · RTMPose offline", live:"MediaPipe preview only; RTMPose WholeBody offline on recorded video",
     banner:"<strong>RTMPose WholeBody is an offline 2D measurement candidate and runs offline</strong> on the recorded video (RTMW3D is the other offline candidate, wired via rtmlib community ONNX). The live overlay on this phone is still MediaPipe Pose preview only — RTMPose WholeBody is <strong>not</strong> running in this browser. In-browser RTMW WholeBody ONNX files are ~129–229 MB before a person detector, and iOS Safari has no WebGPU path in ONNX Runtime Web, so live phone-browser RTMPose WholeBody is not reliable today.",
     status:"<strong>🖥️ Offline measurement workflow.</strong> 133 whole-body keypoints including heel, big toe and small toe. Record here, save the video, then run RTMPose WholeBody on a computer with the <strong>--adapter rtmpose_wholebody</strong> command below (or select RTMW3D for the <strong>--adapter rtmw3d</strong> workflow). Live overlay remains MediaPipe Pose preview and is labelled as such."},
@@ -455,6 +546,15 @@ els.copyCommand.addEventListener("click",async()=>{
       : "📋 Offline RTMPose WholeBody command copied (--adapter rtmpose_wholebody).");}
   catch(e){setStatus("Copy failed — long-press the command text to copy it manually.");}
 });
+
+els.protocolSpeed.addEventListener("input",refreshSpeed);
+els.staticBtn.addEventListener("click",()=>startProtocolBout("static",10));
+els.familiarBtn.addEventListener("click",startFamiliarization);
+els.endFamiliarBtn.addEventListener("click",startBaselineNow);
+els.baselineBtn.addEventListener("click",()=>startProtocolBout("baseline",60));
+els.cuedBtn.addEventListener("click",()=>startProtocolBout("cued",60));
+els.cancelTimerBtn.addEventListener("click",()=>{clearProtocolTimer();setPhase("Ready","Protocol timer cancelled.");els.protocolStatus.textContent="Protocol timer cancelled. No recording was started by the timer.";});
+refreshSpeed();
 
 /* ---------- geometry (mirrors src/cai_gait/geometry.py convention) ---------- */
 function frontalProxyDeg(knee, ankle, heel, foot, widthPx, heightPx){
@@ -960,7 +1060,7 @@ function drawRecordFrame(landmarks,analyses,videoW,videoH){
   ctx.font="700 23px -apple-system,sans-serif";
   ctx.fillStyle="rgba(0,0,0,.72)";ctx.fillRect(0,H-42,W,42);
   ctx.fillStyle="#fff";
-  ctx.fillText(`${state.source==="upload"?state.uploadedName+" · ":""}${currentView()} · ${els.boutType.value} · research only`,16,H-14);
+  ctx.fillText(`${state.source==="upload"?state.uploadedName+" · ":""}${currentView()} · ${els.boutType.value} · ${speedLabel()} · research only`,16,H-14);
 }
 function recordRow(landmarks,analyses,now,videoW,videoH){
   const t=(now-state.recordStartedAt)/1000;
@@ -1043,7 +1143,7 @@ function buildSummary(durationS){
     research_only:true,
     warning:"Live values are MediaPipe Pose proxy only; no big/small-toe separation. RTMPose WholeBody (--adapter rtmpose_wholebody) and RTMW3D (--adapter rtmw3d, wired offline via rtmlib community ONNX) run offline on the recorded video; RTMW3D exploratory 3D angle was very noisy at lab distance in Video 1 and Video 2. Not a clinical inversion measurement. Validate against Vicon/Bertec on the same strides.",
     started_at:state.boutStartedAt?.toISOString()||null,
-    duration_s:+durationS.toFixed(2),bout_type:els.boutType.value,
+    duration_s:+durationS.toFixed(2),bout_type:els.boutType.value,protocol_speed_mps:+protocolSpeed().toFixed(2),protocol_speed_label:speedLabel(),
     session_code:els.sessionCode.value.trim()||null,
     demo_mode:state.demo,selected_model:state.model,
     input_source:state.source,
@@ -1090,7 +1190,7 @@ function reportText(summary){
   const lines=[
     "CAI Gait — phone bout report","RESEARCH ONLY — not a clinical measurement","",
     `Started: ${summary.started_at}`,`Duration: ${summary.duration_s} s`,
-    `Bout: ${summary.bout_type}`,`Input source: ${summary.input_source}`+
+    `Bout: ${summary.bout_type}`,`Protocol speed: ${summary.protocol_speed_label}`,`Input source: ${summary.input_source}`+
       (summary.uploaded_video?` (${summary.uploaded_video.filename})`:""),
     `Camera: ${JSON.stringify(summary.camera_setup)}`,
     `Metric: ${summary.metric}`,`Selected model/workflow: ${summary.selected_model} — ${summary.measurement_model}`,
@@ -1103,7 +1203,7 @@ function reportText(summary){
     lines.push(`${sideName.toUpperCase()} leg`,
       `  Frames: ${s.frames}`,
       `  Angle mean/SD/median: ${s.angle.mean??"—"} / ${s.angle.sd??"—"} / ${s.angle.median??"—"} deg`,
-      `  Shoe width median: ${s.shoe_width_px.median??"—"} px (target >=100 px)`,
+      `  Shoe width median (MediaPipe heel-to-foot-index proxy, not offline toe-to-toe width): ${s.shoe_width_px.median??"—"} px (target >=100 px)`,
       `  Good-quality fraction: ${s.good_quality_fraction}`,
       `  Initial-contact estimates: ${s.initial_contact_estimates}`,"");
   }
@@ -1128,7 +1228,7 @@ function addDownload(blob,filename,label,auto=true){
 }
 async function stopRecording(){
   if(!state.recording) return;
-  state.recording=false; state.processingUpload=false;
+  state.recording=false; state.processingUpload=false; if(state.autoStopTimer){clearTimeout(state.autoStopTimer);state.autoStopTimer=null;}
   const durationS=(performance.now()-state.recordStartedAt)/1000;
   els.recBadge.classList.remove("on");
   els.record.textContent="⏺️ Start bout";

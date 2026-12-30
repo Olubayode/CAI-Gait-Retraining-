@@ -146,13 +146,25 @@ this — with validation, not by relabelling MediaPipe Pose output.
 4. **Tap “Start camera”** and allow access.
    - 🔵 **Original** label = camera view.
    - 🟣 **MediaPipe model** label = live pose overlay.
-5. **Move closer** until the shoe-width indicator reaches
+5. **Move closer** until each shoe is large in frame; verify offline big-toe-to-small-toe width reaches
    **≥100 px**, keeping both legs in frame.
    - Distance is the dominant error term.
    - Below 100 px the app flags caution/poor quality.
-6. **Choose Baseline or Cued**, add an optional session code
-   (a code, not a name), then tap **Start bout**.
-7. **Tap “Stop bout & save automatically.”**
+6. **Confirm protocol speed.** The default is **1.34 m/s (≈3.0 mph)**.
+   Set the treadmill to that speed. If a participant cannot safely use
+   it, change the speed in the app and use the same actual speed for
+   baseline and cued; the speed is shown for every phase and saved in
+   the summary/report.
+7. **Run the protocol workflow** or record manually:
+   - **Static calibration:** records 10 seconds standing still and can be stopped anytime.
+   - **Familiarization:** adjustable timer, default 5:00, not analysed.
+     Baseline can be started immediately before the countdown finishes;
+     if the countdown completes, baseline starts automatically after a
+     3-second transition.
+   - **Baseline:** records 60 seconds, no cue, auto-stops/saves.
+   - **Cued:** preset 60-second recording after the cue, auto-stops/saves.
+   Manual Baseline/Cued bout recording remains available below.
+8. **Tap “Stop bout & save automatically”** if stopping early.
    - The app prepares downloads immediately.
    - If Safari blocks multiple automatic downloads, tap each
      saved-file link shown on the page.
@@ -162,7 +174,7 @@ this — with validation, not by relabelling MediaPipe Pose output.
 | File | Contents |
 |---|---|
 | `*_video.mp4` (or `.webm`) | Composite side-by-side recording: 🔵 original \| 🟣 model overlay + live graph, where supported |
-| `*_landmarks-angles.csv` | Per-frame, per-leg landmarks, angle proxy, shoe width, visibility, quality, camera setup |
+| `*_landmarks-angles.csv` | Per-frame, per-leg landmarks, angle proxy, shoe-width proxy, visibility, quality, camera setup |
 | `*_summary.json` | Bout metadata, camera/leg assignment, per-leg statistics, timing-event estimates |
 | `*_report.txt` | Plain-language summary with the research-only caveats |
 
@@ -177,7 +189,7 @@ this — with validation, not by relabelling MediaPipe Pose output.
   to the shank (inversion-positive sign convention), or a
   dorsiflexion proxy in side mode.
 - **Timing:** heel-height minima as initial-contact estimates.
-- **Quality:** landmark visibility + shoe width in pixels, with the
+- **Quality:** landmark visibility + heel-to-foot-index shoe-width proxy in pixels (not the offline big-toe-to-small-toe width), with the
   ≥100 px target shown live.
 - **Privacy:** processing is on-device; files exist only when you
   save the downloads.
@@ -226,7 +238,7 @@ noisy at lab distance in Video 1 and Video 2 and on the synthetic closer-view ma
   - Some Safari versions limit `MediaRecorder`/canvas capture.
   - The data files still save; screen-record as a fallback if needed.
 - **Angles look wild:**
-  - Check the shoe-width indicator first — move closer (≥100 px).
+  - Check framing first and move closer; verify ≥100 px using the offline big-toe-to-small-toe width, not MediaPipe heel-to-foot-index scale alone.
   - Confirm the selected position matches where the phone actually is.
   - Remember: MediaPipe Pose frontal output is a proxy, not a
     measurement; RTMPose WholeBody and RTMW3D offline angles are
