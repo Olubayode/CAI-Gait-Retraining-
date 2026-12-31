@@ -119,6 +119,8 @@ def main() -> int:
     ap.add_argument("--person-box", type=parse_box, default=None,
                     help="RTMPose/RTMW3D: fixed person box in cropped pixels")
     ap.add_argument("--stride", type=int, default=2)
+    ap.add_argument("--device", choices=["cpu","cuda"], default="cpu",
+                    help="RTMPose/RTMW3D inference device (default cpu; cuda needs onnxruntime-gpu)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--overlay-count", type=int, default=6)
     ap.add_argument("--no-clip", action="store_true")
@@ -188,9 +190,9 @@ def main() -> int:
 
     crop = tuple(int(v) for v in args.crop) if args.crop else None
     if args.adapter == "rtmpose_wholebody":
-        adapter = RTMPoseWholeBodyAdapter(person_box=args.person_box)
+        adapter = RTMPoseWholeBodyAdapter(person_box=args.person_box, device=args.device)
     elif args.adapter == "rtmw3d":
-        adapter = RTMW3DAdapter(person_box=args.person_box)
+        adapter = RTMW3DAdapter(person_box=args.person_box, device=args.device)
     else:
         adapter = MediaPipeAdapter(upscale=2.0)
 
@@ -380,13 +382,17 @@ def main() -> int:
             cmd += ["-an", "-c:v", "libx264", "-pix_fmt", "yuv420p",
                     str(seg_video)]
             subprocess.run(cmd, check=True)
-        media = build_composite(
-            cv2, np, seg_video, sampled, series, crop,
-            title=f"{args.label} - {model_name} - view: {args.view}",
-            model=model_name,
-            mp4_path=out / "side_by_side.mp4",
-            gif_path=out / "side_by_side.gif",
-            overlay_path=out / "overlay_h264.mp4")
+        try:
+            media = build_composite(
+                cv2, np, seg_video, sampled, series, crop,
+                title=f"{args.label} - {model_name} - view: {args.view}",
+                model=model_name,
+                mp4_path=out / "side_by_side.mp4",
+                gif_path=out / "side_by_side.gif",
+                overlay_path=out / "overlay_h264.mp4")
+        except Exception as exc:  # e.g. ffmpeg missing on Windows
+            media = {"error": f"side-by-side media unavailable: {exc}"}
+            print(f"WARNING: {media['error']}", file=sys.stderr)
         print("Auto-saved media:", json.dumps(media, indent=2))
         stats["media"] = media
         (out / "stats.json").write_text(json.dumps(stats, indent=2))

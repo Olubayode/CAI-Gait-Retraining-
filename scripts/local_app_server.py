@@ -149,6 +149,8 @@ class Handler(BaseHTTPRequestHandler):
             p = out_dir / name
             if p.exists():
                 files[name] = f"/outputs/app_runs/{label}/{name}"
+        for png in sorted((out_dir / "overlays").glob("*.png")):
+            files[f"overlays/{png.name}"] = f"/outputs/app_runs/{label}/overlays/{png.name}"
         return self.send_json({
             "ok": True, "label": label, "model": model,
             "adapter": ADAPTERS[model], "view": view, "bout": bout,

@@ -804,11 +804,14 @@ function renderLocalResult(j){
     return `<li><strong>${side}:</strong> quality coverage ${fmtVal(Math.round((x.quality_coverage||0)*100),"%")}, median shoe width ${fmtVal(x.median_foot_width_px," px")}, foot confidence ${fmtVal(x.mean_foot_confidence)}, IC median ${fmtVal(x.angle_at_ic_median_deg,"°")} (IQR ${fmtVal(x.angle_at_ic_iqr_deg,"°")})${x.angle_3d_at_ic_median_deg!==undefined?`, 3D IC median ${fmtVal(x.angle_3d_at_ic_median_deg,"°")}`:""}</li>`;
   }).join("");
   const links=Object.entries(j.files||{}).map(([name,url])=>`<a href="${url}" target="_blank" rel="noopener">${name}</a>`).join(" · ");
-  const video=j.files?.["side_by_side.mp4"]||j.files?.["overlay_h264.mp4"]||j.files?.["overlay.mp4"];
+  const video=j.files?.["side_by_side.mp4"]||j.files?.["overlay_h264.mp4"];
+  const gif=j.files?.["side_by_side.gif"];
+  const firstOverlay=Object.entries(j.files||{}).find(([name])=>name.startsWith("overlays/"))?.[1];
+  const overlayDownload=j.files?.["overlay.mp4"];
   els.localResult.classList.remove("hidden");
   els.modelTag.textContent=`✅ ${j.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody"} local result below`;
   els.graphTitle.textContent=`📈 ${j.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody"} local result — see stats/video below Process button (preview graph above was MediaPipe)`;
-  els.localResult.innerHTML=`<strong>✅ ${j.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody"} finished locally.</strong> Frames detected: ${fmtVal(st.frames_detected)}. Output folder: ${j.output_dir}<ul>${rows}</ul>${video?`<video controls playsinline style="width:100%;border-radius:12px" src="${video}"></video>`:""}<p>${links}</p><p>Research only: if quality coverage is low or shoe width is far below 100 px, treat angles as unreliable.</p>`;
+  els.localResult.innerHTML=`<strong>✅ ${j.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody"} finished locally.</strong> Frames detected: ${fmtVal(st.frames_detected)}. Output folder: ${j.output_dir}<ul>${rows}</ul>${video?`<video controls playsinline style="width:100%;border-radius:12px" src="${video}"></video>`:gif?`<img alt="Local model side-by-side preview" style="width:100%;border-radius:12px" src="${gif}">`:firstOverlay?`<img alt="Local model overlay frame" style="width:100%;border-radius:12px" src="${firstOverlay}">`:""}${!video&&overlayDownload?`<p>Browser-playable side-by-side video was not generated (often ffmpeg missing); overlay.mp4 is still available as a download link below.</p>`:""}<p>${links}</p><p>Research only: if quality coverage is low or shoe width is far below 100 px, treat angles as unreliable.</p>`;
 }
 async function runLocalModel(){
   if(!state.uploadedFile){setStatus("Upload a prerecorded video first.");return;}
