@@ -17,14 +17,13 @@ COLOURS = {"left": (255, 200, 60), "right": (120, 255, 80)}  # BGR-ish
 
 
 def ffmpeg_exe():
-    exe = shutil.which("ffmpeg")
-    if exe:
-        return exe
+    # Prefer the bundled static binary when available; conda ffmpeg on
+    # Windows can be broken by a corrupt fontconfig DLL.
     try:
         import imageio_ffmpeg
         return imageio_ffmpeg.get_ffmpeg_exe()
     except Exception:
-        return "ffmpeg"
+        return shutil.which("ffmpeg") or "ffmpeg"
 
 
 def ffmpeg_writer(path, width, height, fps):
