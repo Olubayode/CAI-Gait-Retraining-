@@ -9,14 +9,26 @@ stutter compared with the original.
 """
 from __future__ import annotations
 
+import shutil
 import subprocess
 from pathlib import Path
 
 COLOURS = {"left": (255, 200, 60), "right": (120, 255, 80)}  # BGR-ish
 
 
+def ffmpeg_exe():
+    exe = shutil.which("ffmpeg")
+    if exe:
+        return exe
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        return "ffmpeg"
+
+
 def ffmpeg_writer(path, width, height, fps):
-    cmd = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo",
+    cmd = [ffmpeg_exe(), "-y", "-v", "error", "-f", "rawvideo",
            "-pix_fmt", "bgr24", "-s", f"{width}x{height}", "-r", str(fps),
            "-i", "-", "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p",
            "-crf", "23", "-movflags", "+faststart", str(path)]
@@ -183,7 +195,7 @@ def build_composite(cv2, np, video_path, sampled, series, crop, title,
     if gif_path and gif_frames:
         h, w = gif_frames[0].shape[:2]
         proc = subprocess.Popen(
-            ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo",
+            [ffmpeg_exe(), "-y", "-v", "error", "-f", "rawvideo",
              "-pix_fmt", "bgr24", "-s", f"{w}x{h}", "-r", str(fps / gif_every),
              "-i", "-", "-vf",
              "split[s0][s1];[s0]palettegen=max_colors=64[p];"

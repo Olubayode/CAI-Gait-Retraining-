@@ -28,7 +28,7 @@ from cai_gait.adapters import (MediaPipeAdapter, RTMPoseWholeBodyAdapter,
 from cai_gait.events import kinematic_initial_contacts
 from cai_gait.geometry import frontal_plane_angle_deg, frontal_roll_3d_deg
 from cai_gait.landmarks import LANDMARKS_PER_SIDE, SIDES, FrameLandmarks
-from cai_gait.composite import build_composite, composite_frame
+from cai_gait.composite import build_composite, composite_frame, ffmpeg_exe
 from cai_gait.convention import Convention
 from cai_gait.manifest import build_manifest, write_manifest
 from cai_gait.quality import assess_frame, coverage
@@ -375,7 +375,7 @@ def main() -> int:
             seg_video = out / "_segment.mp4"
             import subprocess
             dur = (args.end - args.start) if args.end else None
-            cmd = ["ffmpeg", "-y", "-v", "error", "-ss", str(args.start),
+            cmd = [ffmpeg_exe(), "-y", "-v", "error", "-ss", str(args.start),
                    "-i", str(args.video)]
             if dur:
                 cmd += ["-t", str(dur)]
