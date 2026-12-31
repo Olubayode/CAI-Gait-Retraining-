@@ -257,11 +257,11 @@
       <div class="readout"><div class="lab">Current phase</div><div class="val" id="phaseName">Ready</div><div class="note" id="phaseNote">No timer running.</div></div>
       <div class="readout"><div class="lab">Protocol speed</div><div class="val" id="phaseSpeed">1.34 m/s</div><div class="note">≈3.0 mph · same speed for baseline and cued</div></div>
     </div>
-    <button class="action secondary" id="staticBtn" type="button">🧍 Static calibration — record 10 s, stop anytime</button>
+    <button class="action static" id="staticBtn" type="button">🧍 Static calibration — record 10 s, stop anytime</button>
     <label for="familiarMinutes">Familiarization timer (minutes)</label>
     <input id="familiarMinutes" type="number" min="0" max="30" step="0.5" value="5" inputmode="decimal">
     <p class="hint">Default is 5 minutes from the published protocol. Change it when flexibility is needed; the actual timer used is shown during the phase.</p>
-    <button class="action secondary" id="familiarBtn" type="button">🚶 Start familiarization timer</button>
+    <button class="action familiar" id="familiarBtn" type="button">🚶 Start familiarization timer</button>
     <button class="action record hidden" id="endFamiliarBtn" type="button">⏺️ Start baseline now — end familiarization early</button>
     <div class="grid2">
       <button class="action record" id="baselineBtn" type="button">⏺️ Baseline — record 60 s, no cue</button>
