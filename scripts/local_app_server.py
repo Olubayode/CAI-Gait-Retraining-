@@ -190,7 +190,7 @@ def main():
     ap.add_argument("--port", type=int, default=8000)
     args = ap.parse_args()
     server = ThreadingHTTPServer((args.host, args.port), Handler)
-    print(f"CAI gait local app: http://{args.host}:{args.port}/app/")
+    print(f"CAI GaitLab Capture: http://localhost:{args.port}")
     print("Upload a video, select RTMPose WholeBody or RTMW3D, then Process.")
     print("The selected model runs locally in Python and results return to the app.")
     server.serve_forever()

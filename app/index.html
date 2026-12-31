@@ -125,7 +125,7 @@
 <div class="wrap">
   <header>
     <h1>🦶 CAI GaitLab Capture</h1>
-    <p class="sub">Computer + phone capture: live camera, external USB cameras, prerecorded upload, pose overlay, angle graph, local RTMPose/RTMW3D runs and automatic saving.</p><span class="device-badge" id="deviceBadge">Responsive design · layout v7</span>
+    <p class="sub">Computer + phone capture: live camera, external USB cameras, prerecorded upload, pose overlay, angle graph, local RTMPose/RTMW3D runs and automatic saving.</p><span class="device-badge" id="deviceBadge">Responsive design</span>
   </header>
 
   <div class="banner" role="note" id="modelBanner">
@@ -623,7 +623,7 @@ els.detectCameras?.addEventListener("click",detectCameras);
 els.startMultiCameras?.addEventListener("click",startMultiCameras);
 function refreshDeviceBadge(){
   const badge=$("deviceBadge");
-  if(badge) badge.textContent=(window.innerWidth>=980 ? "💻 Computer / web version" : "📱 Phone / app version")+" · layout v7";
+  if(badge) badge.textContent=(window.innerWidth>=980 ? "💻 Computer / web version" : "📱 Phone / app version");
 }
 window.addEventListener("resize",refreshDeviceBadge);refreshDeviceBadge();
 els.protocolSpeed.addEventListener("input",refreshSpeed);
