@@ -794,7 +794,13 @@ async function checkLocalBackend(){
     state.localBackend=!!j.local_backend;
   }catch(e){state.localBackend=false;}
   refreshModel();
-  if(state.localBackend) setStatus("🖥️ Local backend connected. Upload a video, select RTMPose WholeBody or RTMW3D, then Process — it runs locally on this computer and shows the result here.");
+  if(state.localBackend){
+    setStatus("🖥️ Local backend connected. Upload a video, select RTMPose WholeBody or RTMW3D, then Process — it runs locally on this computer and shows the result here.");
+    try{
+      const lr=await fetch("/api/latest",{cache:"no-store"});
+      if(lr.ok){const lj=await lr.json(); if(lj.ok) renderLocalResult(lj);}
+    }catch(e){}
+  }
 }
 function fmtVal(v,suffix=""){return v===null||v===undefined||Number.isNaN(v)?"—":`${v}${suffix}`;}
 function renderLocalResult(j){
@@ -803,7 +809,7 @@ function renderLocalResult(j){
     const x=sides[side]||{};
     return `<li><strong>${side}:</strong> quality coverage ${fmtVal(Math.round((x.quality_coverage||0)*100),"%")}, median shoe width ${fmtVal(x.median_foot_width_px," px")}, foot confidence ${fmtVal(x.mean_foot_confidence)}, IC median ${fmtVal(x.angle_at_ic_median_deg,"°")} (IQR ${fmtVal(x.angle_at_ic_iqr_deg,"°")})${x.angle_3d_at_ic_median_deg!==undefined?`, 3D IC median ${fmtVal(x.angle_3d_at_ic_median_deg,"°")}`:""}</li>`;
   }).join("");
-  const links=Object.entries(j.files||{}).map(([name,url])=>`<a href="${url}" target="_blank" rel="noopener">${name}</a>`).join(" · ");
+  const links=Object.entries(j.files||{}).map(([name,url])=>`<a href="${url}" download target="_blank" rel="noopener">⬇️ ${name}</a>`).join("<br>");
   const video=j.files?.["side_by_side.mp4"]||j.files?.["overlay_h264.mp4"];
   const gif=j.files?.["side_by_side.gif"];
   const firstOverlay=Object.entries(j.files||{}).find(([name])=>name.startsWith("overlays/"))?.[1];
@@ -811,7 +817,7 @@ function renderLocalResult(j){
   els.localResult.classList.remove("hidden");
   els.modelTag.textContent=`✅ ${j.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody"} local result below`;
   els.graphTitle.textContent=`📈 ${j.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody"} local result — see stats/video below Process button (preview graph above was MediaPipe)`;
-  els.localResult.innerHTML=`<strong>✅ ${j.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody"} finished locally.</strong> Frames detected: ${fmtVal(st.frames_detected)}. Output folder: ${j.output_dir}<ul>${rows}</ul>${video?`<video controls playsinline style="width:100%;border-radius:12px" src="${video}"></video>`:gif?`<img alt="Local model side-by-side preview" style="width:100%;border-radius:12px" src="${gif}">`:firstOverlay?`<img alt="Local model overlay frame" style="width:100%;border-radius:12px" src="${firstOverlay}">`:""}${!video&&overlayDownload?`<p>Browser-playable side-by-side video was not generated (often ffmpeg missing); overlay.mp4 is still available as a download link below.</p>`:""}<p>${links}</p><p>Research only: if quality coverage is low or shoe width is far below 100 px, treat angles as unreliable.</p>`;
+  els.localResult.innerHTML=`<strong>✅ ${j.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody"} finished locally.</strong> Frames detected: ${fmtVal(st.frames_detected)}. Output folder: ${j.output_dir}<ul>${rows}</ul>${video?`<video controls playsinline style="width:100%;border-radius:12px" src="${video}"></video>`:gif?`<img alt="Local model side-by-side preview" style="width:100%;border-radius:12px" src="${gif}">`:firstOverlay?`<img alt="Local model overlay frame" style="width:100%;border-radius:12px" src="${firstOverlay}">`:""}${!video&&overlayDownload?`<p>Browser-playable side-by-side video was not generated (often ffmpeg missing); overlay.mp4 is still available as a download link below.</p>`:""}<p><strong>Download local model outputs:</strong><br>${links}</p><p>Research only: if quality coverage is low or shoe width is far below 100 px, treat angles as unreliable.</p>`;
 }
 async function runLocalModel(fileOverride=null,filenameOverride=null){
   const localFile=fileOverride||state.uploadedFile;

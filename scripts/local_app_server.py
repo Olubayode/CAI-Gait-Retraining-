@@ -63,6 +63,28 @@ class Handler(BaseHTTPRequestHandler):
         if parsed.path == "/api/health":
             return self.send_json({"ok": True, "local_backend": True,
                                    "models": ["rtmpose", "rtmw3d"]})
+        if parsed.path == "/api/latest":
+            runs = sorted([d for d in OUTPUTS.glob("*") if (d / "stats.json").exists()],
+                          key=lambda d: d.stat().st_mtime, reverse=True) if OUTPUTS.exists() else []
+            if not runs:
+                return self.send_json({"ok": False, "error": "no local model runs yet"}, 404)
+            out_dir = runs[0]
+            label = out_dir.name
+            stats = json.loads((out_dir / "stats.json").read_text())
+            files = {}
+            for name in ("side_by_side.mp4", "side_by_side.gif", "overlay_h264.mp4",
+                         "overlay.mp4", "angles.csv", "landmarks.csv",
+                         "stats.json", "manifest.json"):
+                if (out_dir / name).exists():
+                    files[name] = f"/outputs/app_runs/{label}/{name}"
+            for png in sorted((out_dir / "overlays").glob("*.png")):
+                files[f"overlays/{png.name}"] = f"/outputs/app_runs/{label}/overlays/{png.name}"
+            adapter = stats.get("adapter", "")
+            model = "rtmw3d" if adapter == "rtmw3d" else "rtmpose"
+            return self.send_json({"ok": True, "label": label, "model": model,
+                                   "adapter": adapter, "view": stats.get("camera_view"),
+                                   "stats": stats, "files": files,
+                                   "output_dir": str(out_dir)})
         if parsed.path in ("/", "/app", "/app/"):
             return self.serve_file(ROOT / "app" / "index.html")
         if parsed.path.startswith("/outputs/"):
