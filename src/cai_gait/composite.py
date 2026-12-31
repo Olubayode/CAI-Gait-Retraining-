@@ -61,8 +61,8 @@ def graph_panel(cv2, np, width, height, series, t_now, title):
                 cv2.FONT_HERSHEY_SIMPLEX, 0.45, (90, 90, 90), 1, cv2.LINE_AA)
     left, right, top, bottom = 45, width - 15, 60, height - 70
     all_a = [a for s in series.values() for a in s[1] if a is not None]
-    lo, hi = min(-20.0, min(all_a)), max(60.0, max(all_a))
-    t_max = max(s[0][-1] for s in series.values())
+    lo, hi = (min(-20.0, min(all_a)), max(60.0, max(all_a))) if all_a else (-20.0, 60.0)
+    t_max = max([s[0][-1] for s in series.values() if s[0]] + [1.0])
 
     def xy(t, a):
         return (int(left + (right - left) * t / t_max),
