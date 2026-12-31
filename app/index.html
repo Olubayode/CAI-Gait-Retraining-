@@ -96,16 +96,16 @@
   @media (min-width:980px){
     body{padding:18px 22px 32px}
     .wrap{width:100%;max-width:none;margin:0;display:grid;grid-template-columns:minmax(400px,520px) minmax(0,1fr);
-      gap:18px;align-items:start}
+      gap:18px;align-items:start;grid-auto-flow:dense}
     header,.banner{grid-column:1/-1}
     header{padding:6px 2px 0} h1{font-size:38px} .sub{font-size:17px;max-width:980px}
     .card{margin:0;padding:20px}
     section[aria-label="Model selection"]{grid-column:1}
     section[aria-label="Camera preview"]{grid-column:2;grid-row:span 2}
     section[aria-label="Live graph"]{grid-column:2}
-    section[aria-label="Setup"]{grid-column:1}
-    section[aria-label="Protocol workflow"]{grid-column:1}
-    section[aria-label="Recording"]{grid-column:1}
+    section[aria-label="Setup"],section[aria-label="Protocol workflow"],
+    section[aria-label="Recording"]{grid-column:auto;width:100%}
+    .wrap>section:last-of-type{grid-column:auto;width:100%}
     .stage{aspect-ratio:16/9;max-height:68vh}
     canvas#graph{height:240px}
     button.action{min-height:54px;font-size:17px}
