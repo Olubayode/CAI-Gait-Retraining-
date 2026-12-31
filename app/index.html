@@ -260,7 +260,7 @@
 
   <section class="card" aria-label="Recording">
     <h2>⏺️ Record a bout</h2>
-    <p class="hint">Start the camera, upload a prerecorded video, or use demo mode first. When you stop the bout, this page automatically prepares downloads of the video, landmarks/angles CSV, summary JSON, and a plain-language report. If Safari blocks multiple automatic downloads, tap each saved-file link below.</p>
+    <p class="hint">Start the camera, upload a prerecorded video, or use demo mode first. When you stop the bout, this page automatically prepares downloads of the composite video, original camera video for live-camera bouts, landmarks/angles CSV, summary JSON, and a plain-language report. If the local backend is connected and RTMPose WholeBody/RTMW3D is selected, the original live-camera video is then sent to Python on this computer and the model result appears in the app. If Safari blocks multiple automatic downloads, tap each saved-file link below.</p>
     <button class="action record" id="recordBtn" type="button" disabled>⏺️ Start bout</button>
     <div class="downloads" id="downloads" aria-live="polite"></div>
   </section>
@@ -372,7 +372,7 @@ const state = {
   mode:"single", model:"mediapipe", stream:null, facing:"environment", landmarker:null,
   modelReady:false, modelFailed:false, demo:false, running:false,
   lastVideoTime:-1, lastFrameAt:0, frames:[], graph:[],
-  recording:false, recorder:null, chunks:[], recordStartedAt:0,
+  recording:false, recorder:null, chunks:[], originalRecorder:null, originalChunks:[], lastOriginalVideo:null, recordStartedAt:0,
   recordCanvas:document.createElement("canvas"), boutStartedAt:null,
   events:[], heelHistory:{left:[],right:[]}, lastEventAt:{left:0,right:0},
   downloadUrls:[], source:"none", uploadedFile:null, uploadedUrl:null,
@@ -813,8 +813,9 @@ function renderLocalResult(j){
   els.graphTitle.textContent=`📈 ${j.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody"} local result — see stats/video below Process button (preview graph above was MediaPipe)`;
   els.localResult.innerHTML=`<strong>✅ ${j.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody"} finished locally.</strong> Frames detected: ${fmtVal(st.frames_detected)}. Output folder: ${j.output_dir}<ul>${rows}</ul>${video?`<video controls playsinline style="width:100%;border-radius:12px" src="${video}"></video>`:gif?`<img alt="Local model side-by-side preview" style="width:100%;border-radius:12px" src="${gif}">`:firstOverlay?`<img alt="Local model overlay frame" style="width:100%;border-radius:12px" src="${firstOverlay}">`:""}${!video&&overlayDownload?`<p>Browser-playable side-by-side video was not generated (often ffmpeg missing); overlay.mp4 is still available as a download link below.</p>`:""}<p>${links}</p><p>Research only: if quality coverage is low or shoe width is far below 100 px, treat angles as unreliable.</p>`;
 }
-async function runLocalModel(){
-  if(!state.uploadedFile){setStatus("Upload a prerecorded video first.");return;}
+async function runLocalModel(fileOverride=null,filenameOverride=null){
+  const localFile=fileOverride||state.uploadedFile;
+  if(!localFile){setStatus("Upload a prerecorded video first, or record a live-camera bout.");return;}
   if(state.localRunning){setStatus("Local model is already running — wait for it to finish.");return;}
   state.localRunning=true; els.processUpload.disabled=true;
   const modelName=state.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody";
@@ -823,7 +824,7 @@ async function runLocalModel(){
   els.localResult.innerHTML=`<strong>Running ${modelName} locally…</strong> The result, overlay video, CSVs and stats will appear here when Python finishes.`;
   try{
     const params=new URLSearchParams({model:state.model,view:currentView(),bout:els.boutType.value,device:"cpu"});
-    const r=await fetch(`/api/run?${params}`,{method:"POST",headers:{"X-Filename":state.uploadedFile.name,"Content-Type":state.uploadedFile.type||"application/octet-stream"},body:state.uploadedFile});
+    const r=await fetch(`/api/run?${params}`,{method:"POST",headers:{"X-Filename":filenameOverride||localFile.name||"live-camera-original.mp4","Content-Type":localFile.type||"application/octet-stream"},body:localFile});
     const j=await r.json();
     if(!r.ok||!j.ok) throw new Error(j.error||`HTTP ${r.status}`);
     renderLocalResult(j);
@@ -1164,7 +1165,7 @@ function pickMime(){
 }
 async function startRecording(){
   if(state.recording) return stopRecording();
-  state.frames=[];state.events=[];state.chunks=[];
+  state.frames=[];state.events=[];state.chunks=[];state.originalChunks=[];state.lastOriginalVideo=null;
   state.boutStartedAt=new Date();
   setupRecordCanvas();
   let stream=null,source="composite canvas";
@@ -1187,6 +1188,15 @@ async function startRecording(){
       state.recorder.ondataavailable=(e)=>{if(e.data?.size)state.chunks.push(e.data);};
       state.recorder.start(500);
     }catch(err){console.error(err);state.recorder=null;}
+  }
+  if(state.source==="camera" && state.stream && window.MediaRecorder){
+    const mime=pickMime();
+    try{
+      state.originalRecorder=new MediaRecorder(state.stream,mime?{mimeType:mime}:undefined);
+      state.originalRecorder.ondataavailable=(e)=>{if(e.data?.size)state.originalChunks.push(e.data);};
+      state.originalRecorder.start(500);
+      source += " + original camera video";
+    }catch(err){console.error(err);state.originalRecorder=null;}
   }
   setStatus(state.model==="mediapipe" ? `⏺️ Recording ${els.boutType.value} bout (${source}) with live MediaPipe. Tap Stop when finished.` : `⏺️ Recording ${els.boutType.value} MediaPipe preview/export bout (${source}). Selected ${state.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody"} result must be generated offline afterwards; this browser result is not ${state.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody"}.`);
 }
@@ -1320,21 +1330,36 @@ async function stopRecording(){
     addDownload(new Blob([reportText(summary)],{type:"text/plain"}),
       `${base}_report.txt`,"Plain-language report");
     setStatus(`✅ Bout saved: ${durationS.toFixed(1)} s, ${state.frames.length} landmark rows. ` +
-      `Downloads are listed below. Research only — validate offline before trusting angles.`);
+      `Downloads are listed below, including original camera video when live camera was used. Research only — validate offline before trusting angles.`);
+    if(state.localBackend && state.model!=="mediapipe" && state.source==="camera" && state.lastOriginalVideo){
+      setStatus(`✅ Bout saved. Now running ${state.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody"} locally on the original live-camera video…`);
+      runLocalModel(state.lastOriginalVideo,state.lastOriginalVideo.name);
+    }
   };
-  if(state.recorder && state.recorder.state!=="inactive"){
-    state.recorder.onstop=()=>{
-      const type=state.recorder.mimeType||"video/mp4";
+  const stopOne=(recorder,chunks,label,suffix,isOriginal=false)=>new Promise(resolve=>{
+    if(!recorder || recorder.state==="inactive"){resolve();return;}
+    recorder.onstop=()=>{
+      const type=recorder.mimeType||"video/mp4";
       const ext=type.includes("webm")?"webm":"mp4";
-      if(state.chunks.length){
-        addDownload(new Blob(state.chunks,{type}),`${base}_video.${ext}`,"Recorded video");
+      if(chunks.length){
+        const blob=new Blob(chunks,{type});
+        const filename=`${base}_${suffix}.${ext}`;
+        addDownload(blob,filename,label);
+        if(isOriginal){
+          try{state.lastOriginalVideo=new File([blob],filename,{type});}
+          catch(e){blob.name=filename;state.lastOriginalVideo=blob;}
+        }
       }
-      state.recorder=null;finish();
+      resolve();
     };
-    state.recorder.stop();
-  }else{
-    finish();
-  }
+    recorder.stop();
+  });
+  await Promise.all([
+    stopOne(state.recorder,state.chunks,"Composite recorded video","video"),
+    stopOne(state.originalRecorder,state.originalChunks,"Original camera video","original",true)
+  ]);
+  state.recorder=null;state.originalRecorder=null;
+  finish();
 }
 els.record.addEventListener("click",()=>{
   if(state.recording) stopRecording(); else startRecording();
