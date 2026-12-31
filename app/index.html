@@ -107,6 +107,11 @@
     section[aria-label="Protocol workflow"],section[aria-label="Recording"],
     .wrap>section:last-of-type{grid-column:1/-1;width:100%}
     .stage{aspect-ratio:16/9;max-height:68vh}
+    section[aria-label="Camera preview"]{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    section[aria-label="Camera preview"] .stage,
+    section[aria-label="Camera preview"] .status,
+    section[aria-label="Camera preview"] .upload-controls{grid-column:1/-1}
+    section[aria-label="Camera preview"] button.action{margin-top:0}
     canvas#graph{height:340px}
     button.action{min-height:54px;font-size:17px}
     select,input[type=text],input[type=number]{min-height:50px;font-size:16px}
