@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#111827">
-<title>CAI Gait — iPhone Web Demo (Research Only)</title>
+<title>CAI GaitLab Capture — Computer & Phone (Research Only)</title>
 <style>
   :root{
     --bg:#0b1220; --panel:#162033; --panel2:#1d2a44; --text:#f3f6fc;
@@ -92,8 +92,8 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>🦶 CAI Gait — Phone Demo</h1>
-    <p class="sub">Live camera <strong>or a prerecorded video upload</strong>, pose overlay, angle graph, bout processing and automatic saving — right in Safari.</p>
+    <h1>🦶 CAI GaitLab Capture</h1>
+    <p class="sub">Computer + phone capture: live camera, external USB cameras, prerecorded upload, pose overlay, angle graph, local RTMPose/RTMW3D runs and automatic saving.</p>
   </header>
 
   <div class="banner" role="note" id="modelBanner">
@@ -157,7 +157,7 @@
       <div id="localResult" class="hint hidden"></div>
     </div>
     <button class="action secondary" id="demoBtn" type="button">▶️ Try demo mode (no camera)</button>
-    <button class="action secondary hidden" id="switchCameraBtn" type="button">🔄 Switch front / back phone camera</button>
+    <button class="action secondary hidden" id="switchCameraBtn" type="button">🔄 Switch front / back camera</button>
   </section>
 
   <section class="card" aria-label="Live graph">
@@ -177,7 +177,7 @@
     </div>
     <label for="qualityMeter">Shoe size on screen — target ≥100 px</label>
     <div class="meter" id="qualityMeter"><div id="qualityFill"></div></div>
-    <p class="hint" id="qualityText">Move the phone closer until the shoe fills more of the frame. Distance is the dominant error term.</p>
+    <p class="hint" id="qualityText">Move the camera closer until the shoe fills more of the frame. Distance is the dominant error term.</p>
   </section>
 
   <section class="card" aria-label="Setup">
@@ -207,12 +207,23 @@
           <select id="leftViewSelect"></select>
         </div>
       </div>
-      <label for="thisPhoneRole">This phone is which camera?</label>
+      <label for="thisPhoneRole">Primary preview camera role</label>
       <select id="thisPhoneRole">
         <option value="right">Right-leg camera</option>
         <option value="left">Left-leg camera</option>
       </select>
       <p class="hint" id="multiHint"></p>
+      <button class="action secondary" id="detectCamerasBtn" type="button">🔎 Detect cameras on this computer/phone</button>
+      <div class="grid2">
+        <div><label for="rightDeviceSelect">RIGHT-leg camera device</label><select id="rightDeviceSelect"><option value="">Detect cameras first</option></select></div>
+        <div><label for="leftDeviceSelect">LEFT-leg camera device</label><select id="leftDeviceSelect"><option value="">Detect cameras first</option></select></div>
+      </div>
+      <button class="action" id="startMultiCamerasBtn" type="button">🎥 Start both selected cameras</button>
+      <div class="grid2">
+        <div><p class="hint"><strong>Right-leg preview</strong></p><video id="rightCamPreview" playsinline muted autoplay style="width:100%;border-radius:12px;background:#000"></video></div>
+        <div><p class="hint"><strong>Left-leg preview</strong></p><video id="leftCamPreview" playsinline muted autoplay style="width:100%;border-radius:12px;background:#000"></video></div>
+      </div>
+      <p class="hint" id="multiCameraStatus">Connect external USB webcam(s), tap Detect cameras, assign right/left devices, then Start both selected cameras. Recording a bout saves original video from both cameras and, with the local backend, runs the selected model on each.</p>
     </div>
 
     <div class="grid2">
@@ -267,11 +278,11 @@
 
   <section class="card">
     <details>
-      <summary>📱 How to use it on iPhone</summary>
+      <summary>📱 How to use it on computer or phone</summary>
       <ol>
-        <li>Open this page over <strong>HTTPS</strong> in Safari. Either allow camera access <strong>or tap Upload prerecorded video</strong> and choose an MP4/MOV/WebM from Files/Photos; no camera is needed for an upload.</li>
+        <li>Open this page over <strong>HTTPS</strong> or localhost in a browser. Either allow camera access <strong>or tap Upload prerecorded video</strong> and choose an MP4/MOV/WebM from Files/Photos; no camera is needed for an upload.</li>
         <li>For an upload, scrub/pause to inspect it, then tap <strong>Process full uploaded video &amp; auto-save</strong>. MediaPipe Pose processes it in the browser; RTMPose WholeBody and RTMW3D run offline on the recorded video.</li>
-        <li>Put the phone on a tripod. <strong>Rear or front</strong> are the measurement positions; rear-oblique is usable with correction; front-oblique needs care.</li>
+        <li>Put the camera/phone on a tripod. <strong>Rear or front</strong> are the measurement positions; rear-oblique is usable with correction; front-oblique needs care.</li>
         <li><strong>Side view must never report inversion.</strong> In side mode this app switches to timing + dorsiflexion/plantarflexion instead.</li>
         <li>Move closer until each shoe is large in frame and verify the offline big-toe-to-small-toe width reaches <strong>≥100 px</strong>; the live MediaPipe meter is only a heel-to-foot-index scale proxy because MediaPipe cannot separate the toes. Keep both legs and the treadmill belt in frame.</li>
         <li>Record a baseline bout, then a cued bout. Save the downloads from each bout.</li>
@@ -281,7 +292,7 @@
     <details>
       <summary>🔬 What is — and is not — being measured?</summary>
       <ul>
-        <li><strong>Live model:</strong> MediaPipe Pose Landmarker in the browser — the only model running live on this phone today.</li>
+        <li><strong>Live model:</strong> MediaPipe Pose Landmarker in the browser — the only model running live in the browser preview today.</li>
         <li><strong>RTMPose WholeBody:</strong> offline 2D measurement candidate (133 keypoints, heel/big toe/small toe), runs <strong>offline</strong> on the recorded video (<strong>--adapter rtmpose_wholebody</strong>); RTMW3D is the other offline candidate (<strong>--adapter rtmw3d</strong>). In-browser ONNX is ~129–229 MB before a detector and iOS Safari lacks a WebGPU path in ONNX Runtime Web, so neither is faked as live.</li>
         <li><strong>RTMW3D:</strong> Approach B monocular 3D, <strong>wired and run offline</strong> on Video 1 and Video 2 via rtmlib community ONNX (~369 MB, CPU; <strong>--adapter rtmw3d</strong>); not live in Safari. Video 1 (300 frames): 100% detection, quality coverage 100% / 97% (left / right), median shoe width 16.4 / 8.2 px, 2D initial-contact median +3.71° / +34.06°, exploratory 3D initial-contact median −3.09° / +48.13°. Video 2 (74 frames): 100% detection, quality coverage 100% / 97%, median shoe width 15.2 / 7.6 px, 2D initial-contact median +0.23° / +30.30°, exploratory 3D initial-contact median −14.75° / +40.30°. Its 3D angle was very noisy at lab distance (SD 23.0–40.8°) and needs closer-range + Vicon/Bertec validation.</li>
         <li><strong>Limitation:</strong> no big/small-toe separation, so frontal-plane output is a heel-to-foot-index proxy only.</li>
@@ -295,7 +306,7 @@
 
 <script type="module">
 "use strict";
-/* CAI Gait iPhone web demo — single file, no build step.
+/* CAI GaitLab Capture web app — single file, no build step.
    Live preview uses MediaPipe Tasks Vision PoseLandmarker from CDN.
    IMPORTANT: MediaPipe has heel + one foot-index point per foot, but no
    big/small-toe separation. The frontal value below is therefore an
@@ -336,7 +347,7 @@ const els = {
   processUpload:$("processUploadBtn"), processUploadHint:$("processUploadHint"), localResult:$("localResult"), protocolSpeed:$("protocolSpeed"),
   speedHint:$("speedHint"), protocolStatus:$("protocolStatus"), phaseName:$("phaseName"),
   phaseNote:$("phaseNote"), phaseSpeed:$("phaseSpeed"), staticBtn:$("staticBtn"),
-  familiarBtn:$("familiarBtn"), endFamiliarBtn:$("endFamiliarBtn"), baselineBtn:$("baselineBtn"),
+  familiarBtn:$("familiarBtn"), endFamiliarBtn:$("endFamiliarBtn"), baselineBtn:$("baselineBtn"), detectCameras:$("detectCamerasBtn"), startMultiCameras:$("startMultiCamerasBtn"), rightDevice:$("rightDeviceSelect"), leftDevice:$("leftDeviceSelect"), rightPreview:$("rightCamPreview"), leftPreview:$("leftCamPreview"), multiCameraStatus:$("multiCameraStatus"),
   cuedBtn:$("cuedBtn"), cancelTimerBtn:$("cancelTimerBtn"), familiarMinutes:$("familiarMinutes")
 };
 
@@ -376,7 +387,7 @@ const state = {
   recordCanvas:document.createElement("canvas"), boutStartedAt:null,
   events:[], heelHistory:{left:[],right:[]}, lastEventAt:{left:0,right:0},
   downloadUrls:[], source:"none", uploadedFile:null, uploadedUrl:null,
-  uploadedName:"", processingUpload:false, protocolTimer:null, protocolPhase:"ready", protocolEndsAt:0, autoStopTimer:null, localBackend:false, localRunning:false
+  uploadedName:"", processingUpload:false, protocolTimer:null, protocolPhase:"ready", protocolEndsAt:0, autoStopTimer:null, localBackend:false, localRunning:false, multiStreams:{right:null,left:null}, multiRecorders:{right:null,left:null}, multiChunks:{right:[],left:[]}, multiFiles:{right:null,left:null}
 };
 
 function fillViewSelect(select, value){
@@ -473,7 +484,7 @@ const MODELS = {
     banner:"MediaPipe runs live in this browser for preview/timing. It does not separate big toe from small toe, so the frontal-plane value is an <strong>unvalidated proxy</strong>, not a clinical inversion measurement.",
     status:"<strong>✅ Runs live now.</strong> 33 landmarks, heel + one foot-index per foot, no big/small-toe separation. Use for preview, timing, framing and shoe-width guidance — not measurement. Its live shoe-width proxy is heel-to-foot-index distance, not the offline big-toe-to-small-toe shoe width."},
   rtmpose:{tag:"🟣 MediaPipe preview · RTMPose offline", live:"MediaPipe preview only; RTMPose WholeBody offline on recorded video",
-    banner:"<strong>RTMPose WholeBody is an offline 2D measurement candidate and runs offline</strong> on the recorded video (RTMW3D is the other offline candidate, wired via rtmlib community ONNX). The live overlay on this phone is still MediaPipe Pose preview only — RTMPose WholeBody is <strong>not</strong> running in this browser. In-browser RTMW WholeBody ONNX files are ~129–229 MB before a person detector, and iOS Safari has no WebGPU path in ONNX Runtime Web, so live phone-browser RTMPose WholeBody is not reliable today.",
+    banner:"<strong>RTMPose WholeBody is an offline 2D measurement candidate and runs offline</strong> on the recorded video (RTMW3D is the other offline candidate, wired via rtmlib community ONNX). The live overlay on this phone is still MediaPipe Pose preview only — RTMPose WholeBody is <strong>not</strong> running in this browser. In-browser RTMW WholeBody ONNX files are ~129–229 MB before a person detector, and iOS Safari has no WebGPU path in ONNX Runtime Web, so live browser RTMPose WholeBody is not reliable today.",
     status:"<strong>🖥️ Offline measurement workflow.</strong> 133 whole-body keypoints including heel, big toe and small toe. Record here, save the video, then run RTMPose WholeBody on a computer with the <strong>--adapter rtmpose_wholebody</strong> command below (or select RTMW3D for the <strong>--adapter rtmw3d</strong> workflow). Live overlay remains MediaPipe Pose preview and is labelled as such."},
   rtmw3d:{tag:"🟣 MediaPipe preview · RTMW3D offline", live:"MediaPipe preview only; RTMW3D runs offline on the recorded video",
     banner:"<strong>RTMW3D (Approach B monocular 3D) is wired and runs offline</strong> on recorded video via rtmlib community ONNX — it is not running live in this browser (~369 MB, CPU-only). The live overlay is MediaPipe Pose preview only; use the export flow below for RTMW3D (<strong>--adapter rtmw3d</strong>).",
@@ -525,12 +536,12 @@ function refreshSetup(){
   els.singleSetup.classList.toggle("hidden", multi);
   els.multiSetup.classList.toggle("hidden", !multi);
   els.modeHint.innerHTML = multi
-    ? "Multiple cameras: assign which camera focuses on the <strong>right</strong> leg and which on the <strong>left</strong> leg. This phone records its assigned leg as the focus leg."
+    ? "Multiple cameras: assign which camera focuses on the <strong>right</strong> leg and which on the <strong>left</strong> leg. Selected right/left camera devices record simultaneously when started below."
     : "Single camera tracks <strong>both legs</strong>. You only choose its position — no right/left assignment is asked.";
   els.viewHint.textContent = VIEW_HINTS[els.view.value] || "";
   els.multiHint.textContent =
     `Right-leg camera: ${els.rightView.value}. Left-leg camera: ${els.leftView.value}. ` +
-    `This phone: ${els.role.value}-leg camera at ${currentView()}.`;
+    `Primary preview: ${els.role.value}-leg camera at ${currentView()}.`;
   const side = isSide(currentView());
   els.graphTitle.textContent = side
     ? "📈 Live timing + dorsiflexion proxy (side — never inversion)"
@@ -574,6 +585,8 @@ els.copyCommand.addEventListener("click",async()=>{
   catch(e){setStatus("Copy failed — long-press the command text to copy it manually.");}
 });
 
+els.detectCameras?.addEventListener("click",detectCameras);
+els.startMultiCameras?.addEventListener("click",startMultiCameras);
 els.protocolSpeed.addEventListener("input",refreshSpeed);
 els.staticBtn.addEventListener("click",()=>startProtocolBout("static",10));
 els.familiarBtn.addEventListener("click",startFamiliarization);
@@ -665,6 +678,52 @@ async function loadModel(){
 }
 
 /* ---------- camera ---------- */
+async function detectCameras(){
+  if(!navigator.mediaDevices?.enumerateDevices){els.multiCameraStatus.textContent="Camera detection is not supported in this browser.";return;}
+  try{
+    // Permission first so device labels are visible where the browser allows it.
+    const temp=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+    temp.getTracks().forEach(t=>t.stop());
+  }catch(e){}
+  const devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput");
+  const opts=devices.map((d,i)=>`<option value="${d.deviceId}">${d.label||`Camera ${i+1}`}</option>`).join("");
+  els.rightDevice.innerHTML=opts||'<option value="">No cameras found</option>';
+  els.leftDevice.innerHTML=opts||'<option value="">No cameras found</option>';
+  if(devices.length>1) els.leftDevice.selectedIndex=1;
+  els.multiCameraStatus.textContent=devices.length
+    ? `Detected ${devices.length} camera(s). Assign right/left devices, then Start both selected cameras.`
+    : "No cameras detected. Connect a USB webcam, allow camera permission, then detect again.";
+}
+async function startMultiCameras(){
+  if(!navigator.mediaDevices?.getUserMedia){setStatus("⚠️ Camera needs HTTPS or localhost.");return;}
+  const rightId=els.rightDevice.value,leftId=els.leftDevice.value;
+  if(!rightId||!leftId){els.multiCameraStatus.textContent="Detect cameras and select right/left devices first.";return;}
+  if(rightId===leftId){els.multiCameraStatus.textContent="Choose two different camera devices for simultaneous right/left recording, or use Single camera mode.";return;}
+  stopStream();
+  for(const leg of ["right","left"]){
+    if(state.multiStreams[leg]) state.multiStreams[leg].getTracks().forEach(t=>t.stop());
+  }
+  try{
+    const constraints=id=>({audio:false,video:{deviceId:{exact:id},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60,max:60}}});
+    state.multiStreams.right=await navigator.mediaDevices.getUserMedia(constraints(rightId));
+    state.multiStreams.left=await navigator.mediaDevices.getUserMedia(constraints(leftId));
+    els.rightPreview.srcObject=state.multiStreams.right;
+    els.leftPreview.srcObject=state.multiStreams.left;
+    await Promise.all([els.rightPreview.play(),els.leftPreview.play()]);
+    state.stream=els.role.value==="right"?state.multiStreams.right:state.multiStreams.left;
+    clearUpload(false);
+    els.video.removeAttribute("src");els.video.srcObject=state.stream;els.video.style.objectFit="cover";
+    await els.video.play();
+    state.demo=false;state.source="camera";els.placeholder.classList.add("hidden");
+    els.record.disabled=false;els.switchCamera.classList.add("hidden");
+    els.multiCameraStatus.textContent="Both cameras are running. Record a bout to save original right/left videos; with local backend + RTMPose/RTMW3D selected, each original is sent to Python after the bout.";
+    setStatus("🎥 Multiple cameras running: right and left originals will record simultaneously during a bout.");
+    startLoop();loadModel();
+  }catch(err){
+    console.error(err);
+    els.multiCameraStatus.textContent="Could not start both cameras. Check USB connection, browser permission, and whether another app is using a camera.";
+  }
+}
 async function startCamera(){
   if(!window.isSecureContext || !navigator.mediaDevices?.getUserMedia){
     setStatus("⚠️ Camera needs HTTPS (GitHub Pages) or localhost in Safari. Demo mode is available below.");
@@ -819,7 +878,7 @@ function renderLocalResult(j){
   els.graphTitle.textContent=`📈 ${j.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody"} local result — see stats/video below Process button (preview graph above was MediaPipe)`;
   els.localResult.innerHTML=`<strong>✅ ${j.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody"} finished locally.</strong> Frames detected: ${fmtVal(st.frames_detected)}. Output folder: ${j.output_dir}<ul>${rows}</ul>${video?`<video controls playsinline style="width:100%;border-radius:12px" src="${video}"></video>`:gif?`<img alt="Local model side-by-side preview" style="width:100%;border-radius:12px" src="${gif}">`:firstOverlay?`<img alt="Local model overlay frame" style="width:100%;border-radius:12px" src="${firstOverlay}">`:""}${!video&&overlayDownload?`<p>Browser-playable side-by-side video was not generated (often ffmpeg missing); overlay.mp4 is still available as a download link below.</p>`:""}<p><strong>Download local model outputs:</strong><br>${links}</p><p>Research only: if quality coverage is low or shoe width is far below 100 px, treat angles as unreliable.</p>`;
 }
-async function runLocalModel(fileOverride=null,filenameOverride=null){
+async function runLocalModel(fileOverride=null,filenameOverride=null,viewOverride=null,boutOverride=null){
   const localFile=fileOverride||state.uploadedFile;
   if(!localFile){setStatus("Upload a prerecorded video first, or record a live-camera bout.");return;}
   if(state.localRunning){setStatus("Local model is already running — wait for it to finish.");return;}
@@ -829,7 +888,7 @@ async function runLocalModel(fileOverride=null,filenameOverride=null){
   els.localResult.classList.remove("hidden");
   els.localResult.innerHTML=`<strong>Running ${modelName} locally…</strong> The result, overlay video, CSVs and stats will appear here when Python finishes.`;
   try{
-    const params=new URLSearchParams({model:state.model,view:currentView(),bout:els.boutType.value,device:"cpu"});
+    const params=new URLSearchParams({model:state.model,view:viewOverride||currentView(),bout:boutOverride||els.boutType.value,device:"cpu"});
     const r=await fetch(`/api/run?${params}`,{method:"POST",headers:{"X-Filename":filenameOverride||localFile.name||"live-camera-original.mp4","Content-Type":localFile.type||"application/octet-stream"},body:localFile});
     const j=await r.json();
     if(!r.ok||!j.ok) throw new Error(j.error||`HTTP ${r.status}`);
@@ -1171,7 +1230,7 @@ function pickMime(){
 }
 async function startRecording(){
   if(state.recording) return stopRecording();
-  state.frames=[];state.events=[];state.chunks=[];state.originalChunks=[];state.lastOriginalVideo=null;
+  state.frames=[];state.events=[];state.chunks=[];state.originalChunks=[];state.lastOriginalVideo=null;state.multiChunks={right:[],left:[]};state.multiFiles={right:null,left:null};
   state.boutStartedAt=new Date();
   setupRecordCanvas();
   let stream=null,source="composite canvas";
@@ -1203,6 +1262,19 @@ async function startRecording(){
       state.originalRecorder.start(500);
       source += " + original camera video";
     }catch(err){console.error(err);state.originalRecorder=null;}
+  }
+  if(state.mode==="multi" && window.MediaRecorder){
+    const mime=pickMime();
+    for(const leg of ["right","left"]){
+      const stream=state.multiStreams[leg];
+      if(!stream) continue;
+      try{
+        state.multiRecorders[leg]=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
+        state.multiRecorders[leg].ondataavailable=(e)=>{if(e.data?.size)state.multiChunks[leg].push(e.data);};
+        state.multiRecorders[leg].start(500);
+      }catch(err){console.error(err);state.multiRecorders[leg]=null;}
+    }
+    if(state.multiRecorders.right||state.multiRecorders.left) source += " + simultaneous right/left originals";
   }
   setStatus(state.model==="mediapipe" ? `⏺️ Recording ${els.boutType.value} bout (${source}) with live MediaPipe. Tap Stop when finished.` : `⏺️ Recording ${els.boutType.value} MediaPipe preview/export bout (${source}). Selected ${state.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody"} result must be generated offline afterwards; this browser result is not ${state.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody"}.`);
 }
@@ -1338,7 +1410,17 @@ async function stopRecording(){
       `${base}_report.txt`,"Plain-language report");
     setStatus(`✅ Bout saved: ${durationS.toFixed(1)} s, ${state.frames.length} landmark rows. ` +
       `Downloads are listed below, including original camera video when live camera was used. Research only — validate offline before trusting angles.`);
-    if(state.localBackend && state.model!=="mediapipe" && state.source==="camera" && state.lastOriginalVideo){
+    if(state.localBackend && state.model!=="mediapipe" && state.source==="camera" && (state.multiFiles.right||state.multiFiles.left)){
+      (async()=>{
+        for(const leg of ["right","left"]){
+          const file=state.multiFiles[leg];
+          if(!file) continue;
+          const view=leg==="right"?els.rightView.value:els.leftView.value;
+          setStatus(`✅ Bout saved. Running ${state.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody"} locally on ${leg}-leg original (${view})…`);
+          await runLocalModel(file,file.name,view,`${els.boutType.value}-${leg}leg`);
+        }
+      })();
+    }else if(state.localBackend && state.model!=="mediapipe" && state.source==="camera" && state.lastOriginalVideo){
       setStatus(`✅ Bout saved. Now running ${state.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody"} locally on the original live-camera video…`);
       runLocalModel(state.lastOriginalVideo,state.lastOriginalVideo.name);
     }
@@ -1361,11 +1443,30 @@ async function stopRecording(){
     };
     recorder.stop();
   });
+  const multiStop=(leg)=>new Promise(resolve=>{
+    const recorder=state.multiRecorders[leg];
+    if(!recorder||recorder.state==="inactive"){resolve();return;}
+    recorder.onstop=()=>{
+      const type=recorder.mimeType||"video/mp4";
+      const ext=type.includes("webm")?"webm":"mp4";
+      const view=leg==="right"?els.rightView.value:els.leftView.value;
+      if(state.multiChunks[leg].length){
+        const blob=new Blob(state.multiChunks[leg],{type});
+        const filename=`${base}_${leg}leg_${view}_original.${ext}`;
+        addDownload(blob,filename,`Original ${leg}-leg camera video`);
+        try{state.multiFiles[leg]=new File([blob],filename,{type});}
+        catch(e){blob.name=filename;state.multiFiles[leg]=blob;}
+      }
+      resolve();
+    };
+    recorder.stop();
+  });
   await Promise.all([
     stopOne(state.recorder,state.chunks,"Composite recorded video","video"),
-    stopOne(state.originalRecorder,state.originalChunks,"Original camera video","original",true)
+    stopOne(state.originalRecorder,state.originalChunks,"Original camera video","original",true),
+    multiStop("right"),multiStop("left")
   ]);
-  state.recorder=null;state.originalRecorder=null;
+  state.recorder=null;state.originalRecorder=null;state.multiRecorders={right:null,left:null};
   finish();
 }
 els.record.addEventListener("click",()=>{
