@@ -3,106 +3,141 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#111827">
+<meta name="theme-color" content="#de4589">
 <title>CAI GaitLab Capture — Computer & Phone (Research Only)</title>
 <style>
+  /* CAI GaitLab Capture — Rehbox-inspired design system (31 Dec 2026)
+     White workspace · navy #0D1A2E · pink #DE4589 · powder blue #A4C9FF.
+     Pink = current step / main action only. Recording = red, quality =
+     green/amber/red with text, never colour alone. */
   :root{
-    --bg:#0b1220; --panel:#162033; --panel2:#1d2a44; --text:#f3f6fc;
-    --muted:#aebbd2; --blue:#2f7bff; --purple:#9b5cff; --green:#2fbf71;
-    --amber:#ffb020; --red:#ff5470; --line:#2b3a59; --radius:18px;
+    --bg:#f8faff; --panel:#ffffff; --panel2:#eaf2ff; --pink-tint:#fdeef5;
+    --text:#0d1a2e; --muted:#64748b; --navy:#0d1a2e; --pink:#de4589;
+    --pink-dark:#b42363; --powder:#a4c9ff; --blue:#4a7fd4; --purple:#7c3aed;
+    --green:#16a34a; --amber:#f59e0b; --red:#e11d48; --line:#e6edf7;
+    --radius:20px; --shadow:0 8px 28px rgba(13,26,46,.07);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
   html,body{margin:0;background:var(--bg);color:var(--text);
-    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-  body{padding:env(safe-area-inset-top) 12px calc(20px + env(safe-area-inset-bottom))}
+    font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  body{padding:env(safe-area-inset-top) 12px calc(24px + env(safe-area-inset-bottom))}
   .wrap{max-width:760px;margin:0 auto}
-  header{padding:14px 2px 10px}
-  h1{font-size:26px;line-height:1.15;margin:0 0 6px}
-  .sub{color:var(--muted);font-size:15px;line-height:1.45;margin:0}
-  .banner{margin:12px 0;padding:13px 15px;border:1px solid #7a5a12;border-radius:var(--radius);
-    background:#2a2110;color:#ffe2a1;font-size:15px;line-height:1.45}
-  .banner strong{color:#fff}
+  header{padding:16px 2px 6px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  h1{font-size:29px;line-height:1.12;margin:0;font-weight:900;letter-spacing:-.02em}
+  h1 .brand-pink{color:var(--pink)}
+  h1 .brand-sub{color:var(--muted);font-weight:700;font-size:.62em}
+  .topnav{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+  .topnav a{color:#475569;text-decoration:none;font-weight:750;font-size:14.5px;
+    padding:9px 13px;border-radius:999px}
+  .topnav a:hover{background:var(--panel2);color:var(--navy)}
+  .topnav a.active{color:var(--pink-dark)}
+  .topnav a.cta{background:var(--pink);color:#fff;box-shadow:0 8px 20px rgba(222,69,137,.32)}
+  .topnav a.cta:hover{background:var(--pink-dark);color:#fff}
+  .sub{color:var(--muted);font-size:15px;line-height:1.5;margin:8px 0 0;max-width:900px}
+  .banner{margin:14px 0;padding:13px 16px;border:1px solid #f5d48a;border-radius:var(--radius);
+    background:#fff7e6;color:#6b4e12;font-size:14.5px;line-height:1.5}
+  .banner strong{color:var(--navy)}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
-    padding:14px;margin:12px 0}
-  .card h2{font-size:18px;margin:0 0 10px}
+    padding:16px;margin:14px 0;box-shadow:var(--shadow)}
+  .card h2{font-size:18.5px;margin:0 0 12px;font-weight:850;display:flex;align-items:center;gap:10px}
+  .card h2::before{content:"";width:8px;height:22px;border-radius:99px;background:var(--pink);flex:none}
   .stage{position:relative;width:100%;aspect-ratio:3/4;max-height:72vh;overflow:hidden;
-    border-radius:var(--radius);background:#05080f;border:1px solid var(--line)}
+    border-radius:var(--radius);background:var(--navy);border:1px solid var(--line)}
   @media (min-width:700px){.stage{aspect-ratio:16/10}}
   video#cam,canvas#overlay{position:absolute;inset:0;width:100%;height:100%}
-  video#cam{object-fit:cover;background:#05080f}
+  video#cam{object-fit:cover;background:var(--navy)}
   canvas#overlay{pointer-events:none}
-  .tag{position:absolute;top:10px;padding:7px 11px;border-radius:999px;font-weight:800;
-    font-size:14px;color:#fff;box-shadow:0 2px 12px rgba(0,0,0,.45);z-index:3}
-  .tag.original{left:10px;background:var(--blue)}
-  .tag.model{right:10px;background:var(--purple)}
-  .rec{position:absolute;left:10px;bottom:10px;z-index:3;display:none;align-items:center;gap:8px;
-    background:rgba(0,0,0,.62);padding:8px 11px;border-radius:999px;font-weight:800}
-  .rec.on{display:flex}.dot{width:11px;height:11px;border-radius:50%;background:var(--red);
+  .tag{position:absolute;top:12px;padding:7px 13px;border-radius:999px;font-weight:800;
+    font-size:13.5px;box-shadow:0 4px 16px rgba(13,26,46,.28);z-index:3}
+  .tag.original{left:12px;background:#fff;color:var(--navy)}
+  .tag.model{right:12px;background:var(--pink);color:#fff}
+  .rec{position:absolute;left:12px;bottom:12px;z-index:3;display:none;align-items:center;gap:8px;
+    background:rgba(13,26,46,.78);color:#fff;padding:8px 13px;border-radius:999px;font-weight:800}
+  .rec.on{display:flex}.dot{width:11px;height:11px;border-radius:50%;background:#ff4d6d;
     animation:pulse 1s infinite alternate}@keyframes pulse{to{opacity:.35}}
   .placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-    text-align:center;color:var(--muted);padding:28px;line-height:1.5;z-index:2}
-  canvas#graph{width:100%;height:240px;display:block;background:#0d1628;border-radius:14px;
-    border:1px solid var(--line)}
+    text-align:center;color:#c7daf8;padding:28px;line-height:1.55;z-index:2}
+  canvas#graph{width:100%;height:240px;display:block;background:#eaf2ff;border-radius:16px;
+    border:1px solid #d7e6fb}
   .readouts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-  .readout{background:var(--panel2);border-radius:14px;padding:11px}
-  .readout .lab{color:var(--muted);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
-  .readout .val{font-size:27px;font-weight:850;margin-top:2px}
-  .readout .note{color:var(--muted);font-size:13px;line-height:1.35}
-  label{display:block;font-weight:750;margin:13px 0 7px;font-size:15px}
-  select,input[type=text],input[type=number]{width:100%;min-height:54px;border-radius:13px;border:1px solid var(--line);
-    background:#0d1628;color:var(--text);font-size:17px;padding:0 13px}
-  .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#0d1628;padding:6px;
-    border-radius:15px;border:1px solid var(--line)}
-  .seg button{min-height:52px;border:0;border-radius:11px;background:transparent;color:var(--muted);
-    font-size:16px;font-weight:800}
-  .seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+  .readout{background:var(--panel2);border-radius:16px;padding:12px}
+  .readout:nth-child(2){background:var(--pink-tint)}
+  .readout .lab{color:var(--muted);font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+  .readout .val{font-size:27px;font-weight:900;margin-top:2px;color:var(--navy)}
+  .readout .note{color:var(--muted);font-size:13px;line-height:1.4}
+  label{display:block;font-weight:780;margin:14px 0 7px;font-size:15px;color:var(--navy)}
+  select,input[type=text],input[type=number]{width:100%;min-height:54px;border-radius:14px;
+    border:1.5px solid #dbe4f0;background:#fff;color:var(--text);font-size:16.5px;padding:0 14px}
+  select:focus,input:focus{outline:none;border-color:var(--pink);
+    box-shadow:0 0 0 4px rgba(222,69,137,.16)}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--panel2);
+    padding:6px;border-radius:999px;border:1px solid #d7e6fb}
+  .seg button{min-height:50px;border:0;border-radius:999px;background:transparent;
+    color:var(--muted);font-size:15.5px;font-weight:820;cursor:pointer}
+  .seg button[aria-pressed=true]{background:var(--pink);color:#fff;
+    box-shadow:0 6px 16px rgba(222,69,137,.32)}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   @media(max-width:520px){.grid2{grid-template-columns:1fr}}
-  .hint{color:var(--muted);font-size:14px;line-height:1.5}
-  .warn{color:#ffd27a}.bad{color:#ff93a7}.good{color:#7ce6ae}
-  button.action{width:100%;min-height:60px;border:0;border-radius:16px;font-size:18px;
-    font-weight:850;color:#fff;background:var(--blue);margin-top:10px;padding:12px}
-  button.action.secondary{background:var(--panel2);border:1px solid var(--line)}
-  button.action.record{background:#c92a42}
-  button.action.static{background:#7c3aed;border:1px solid #a78bfa}
-  button.action.familiar{background:#f59e0b;color:#1f1300;border:1px solid #fbbf24}
-  button.action.stop{background:#e8590c}
-  button.action:disabled{opacity:.45}
-  .meter{height:16px;background:#0d1628;border:1px solid var(--line);border-radius:999px;overflow:hidden}
-  .meter>div{height:100%;width:0;background:var(--red);transition:width .2s,background .2s}
-  .status{font-size:15px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
-  .downloads a{display:flex;align-items:center;min-height:54px;margin-top:9px;padding:10px 13px;
-    border-radius:13px;background:#0d2b1d;color:#a9f2c7;text-decoration:none;font-weight:800;
-    border:1px solid #256b45;overflow-wrap:anywhere}
+  .hint{color:var(--muted);font-size:14px;line-height:1.55}
+  .warn{color:#b45309}.bad{color:#be123c}.good{color:#15803d}
+  button.action{width:100%;min-height:58px;border:0;border-radius:999px;font-size:17px;
+    font-weight:860;color:#fff;background:var(--pink);margin-top:10px;padding:12px 18px;
+    cursor:pointer;box-shadow:0 8px 20px rgba(222,69,137,.28)}
+  button.action:hover{filter:brightness(.97)}
+  button.action.secondary{background:#fff;color:var(--navy);border:1.5px solid #dbe4f0;box-shadow:none}
+  button.action.record{background:var(--red);box-shadow:0 8px 20px rgba(225,29,72,.28)}
+  button.action.static{background:var(--purple);box-shadow:0 8px 20px rgba(124,58,237,.26)}
+  button.action.familiar{background:var(--amber);color:#3a2703;box-shadow:0 8px 20px rgba(245,158,11,.28)}
+  button.action.stop{background:var(--navy);box-shadow:none}
+  button.action:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}
+  button:focus-visible,a:focus-visible,summary:focus-visible{
+    outline:3px solid rgba(222,69,137,.55);outline-offset:2px}
+  .meter{height:14px;background:#e6edf7;border-radius:999px;overflow:hidden}
+  .meter>div{height:100%;width:0;background:var(--red);transition:width .2s,background .2s;border-radius:999px}
+  .status{font-size:14.5px;line-height:1.55;color:var(--muted);overflow-wrap:anywhere}
+  .downloads a{display:flex;align-items:center;min-height:54px;margin-top:9px;padding:10px 14px;
+    border-radius:14px;background:#e9f9ef;color:#166534;text-decoration:none;font-weight:800;
+    border:1px solid #bfe8cc;overflow-wrap:anywhere}
   details{margin-top:10px}summary{min-height:48px;display:flex;align-items:center;
-    font-weight:850;cursor:pointer;font-size:16px}
-  li{margin:7px 0;line-height:1.5;color:#dbe5f5}
-  .small{font-size:13px;color:var(--muted);line-height:1.5}
+    font-weight:850;cursor:pointer;font-size:16px;color:var(--navy)}
+  li{margin:7px 0;line-height:1.55;color:#334155}
+  .small{font-size:13px;color:var(--muted);line-height:1.55}
   .hidden{display:none!important}
   input[type=file]{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
-  .upload-controls{margin-top:10px;padding:12px;border:1px solid var(--line);
-    border-radius:14px;background:var(--panel2)}
+  .upload-controls{margin-top:10px;padding:14px;border:1px solid #d7e6fb;
+    border-radius:16px;background:var(--panel2)}
   .upload-controls .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .upload-controls button{min-height:54px;border:1px solid var(--line);border-radius:13px;
-    background:#0d1628;color:var(--text);font-size:16px;font-weight:850;padding:10px}
+  .upload-controls button{min-height:52px;border:1.5px solid #dbe4f0;border-radius:999px;
+    background:#fff;color:var(--navy);font-size:15.5px;font-weight:840;padding:10px;cursor:pointer}
   .upload-controls button:disabled{opacity:.45}
-  input[type=range]{width:100%;min-height:48px;accent-color:var(--blue)}
+  input[type=range]{width:100%;min-height:48px;accent-color:var(--pink)}
   .time-row{display:flex;justify-content:space-between;color:var(--muted);
     font-size:14px;font-weight:750}
-  .device-badge{display:inline-block;margin-top:10px;padding:7px 11px;border-radius:999px;
-    background:#123524;color:#9df0bd;border:1px solid #256b45;font-weight:850;font-size:13px}
-  /* Phone/app design: single column, large touch targets (default above). */
-  /* Computer/web design: wide dashboard when opened on a larger screen. */
+  .device-badge{display:inline-block;margin-top:11px;padding:7px 13px;border-radius:999px;
+    background:var(--panel2);color:#33507e;border:1px solid #d7e6fb;font-weight:830;font-size:13px}
+  /* Protocol stepper (Rehbox one-task-per-step pattern) */
+  .stepper{display:flex;gap:2px;list-style:none;margin:4px 0 14px;padding:0}
+  .stepper li{flex:1;text-align:center;font-size:11px;font-weight:780;color:#94a3b8;margin:0}
+  .stepper .sdot{width:30px;height:30px;margin:0 auto 5px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;background:#eef2f8;
+    color:#94a3b8;font-size:13px;font-weight:900;border:2px solid transparent}
+  .stepper li.done{color:#15803d}
+  .stepper li.done .sdot{background:#e9f9ef;color:#15803d;border-color:#bfe8cc}
+  .stepper li.active{color:var(--pink-dark)}
+  .stepper li.active .sdot{background:var(--pink);color:#fff;
+    box-shadow:0 6px 16px rgba(222,69,137,.38)}
+  /* Phone/app design: single column, large touch targets (default above).
+     Computer/web design: full-width dashboard on larger screens. */
   @media (min-width:980px){
-    body{padding:18px 22px 32px}
-    .wrap{width:100%;max-width:none;margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);
+    body{padding:20px 26px 36px}
+    .wrap{width:100%;max-width:none;margin:0;display:grid;
+      grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);
       gap:18px;align-items:start;grid-auto-flow:dense}
     header,.banner{grid-column:1/-1}
-    header{padding:6px 2px 0} h1{font-size:38px} .sub{font-size:17px;max-width:980px}
-    .card{margin:0;padding:20px}
-    section[aria-label="Model selection"]{grid-column:auto}
-    section[aria-label="Camera preview"]{grid-column:auto}
-    section[aria-label="Live graph"]{grid-column:auto}
+    header{padding:4px 2px 0} h1{font-size:38px} .sub{font-size:16.5px}
+    .card{margin:0;padding:22px}
     section[aria-label="Live graph"],section[aria-label="Setup"],
     section[aria-label="Protocol workflow"],section[aria-label="Recording"],
     .wrap>section:last-of-type{grid-column:1/-1;width:100%}
@@ -113,18 +148,33 @@
     section[aria-label="Camera preview"] .upload-controls{grid-column:1/-1}
     section[aria-label="Camera preview"] button.action{margin-top:0}
     canvas#graph{height:340px}
-    button.action{min-height:54px;font-size:17px}
+    button.action{min-height:54px;font-size:16.5px}
     select,input[type=text],input[type=number]{min-height:50px;font-size:16px}
+    .stepper li{font-size:12.5px}
   }
-  @media (max-width:979px){
-    .wrap{max-width:760px}
+  @media (max-width:979px){ .wrap{max-width:760px} }
+  @media (max-width:560px){
+    .topnav{order:3;width:100%;overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px}
+    .topnav a{white-space:nowrap}
+    .stepper li{font-size:9.5px}
+    .stepper .sdot{width:26px;height:26px}
   }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>🦶 CAI GaitLab Capture</h1>
+    <div class="topbar">
+      <h1>CAI <span class="brand-pink">GaitLab</span> <span class="brand-sub">Capture</span></h1>
+      <nav class="topnav" aria-label="App sections">
+        <a class="active" href="#capture">Capture</a>
+        <a href="#setup">Setup</a>
+        <a href="#protocol">Protocol</a>
+        <a href="#record">Review &amp; save</a>
+        <a href="#help">Help</a>
+        <a class="cta" href="#setup">New session</a>
+      </nav>
+    </div>
     <p class="sub">Computer + phone capture: live camera, external USB cameras, prerecorded upload, pose overlay, angle graph, local RTMPose/RTMW3D runs and automatic saving.</p><span class="device-badge" id="deviceBadge">Responsive design</span>
   </header>
 
@@ -136,7 +186,7 @@
   </div>
 
   <section class="card" aria-label="Model selection">
-    <h2>🧠 Model</h2>
+    <h2>Model</h2>
     <label for="modelSelect">Choose model / workflow</label>
     <select id="modelSelect">
       <option value="mediapipe">MediaPipe Pose — runs LIVE in browser now</option>
@@ -157,12 +207,12 @@
     </div>
   </section>
 
-  <section class="card" aria-label="Camera preview">
+  <section class="card" id="capture" aria-label="Camera preview">
     <div class="stage" id="stage">
       <video id="cam" playsinline muted autoplay></video>
       <canvas id="overlay"></canvas>
-      <div class="tag original">🔵 Original</div>
-      <div class="tag model" id="modelTag">🟣 MediaPipe model</div>
+      <div class="tag original">Original</div>
+      <div class="tag model" id="modelTag">MediaPipe model</div>
       <div class="placeholder" id="placeholder">
         Tap <strong>&nbsp;Start camera&nbsp;</strong> or
         <strong>&nbsp;Upload prerecorded video&nbsp;</strong> below.<br>
@@ -194,7 +244,7 @@
   </section>
 
   <section class="card" aria-label="Live graph">
-    <h2 id="graphTitle">📈 Live frontal-plane proxy angle</h2>
+    <h2 id="graphTitle">Live frontal-plane proxy angle</h2>
     <canvas id="graph" width="900" height="380"></canvas>
     <div class="readouts">
       <div class="readout">
@@ -213,8 +263,8 @@
     <p class="hint" id="qualityText">Move the camera closer until the shoe fills more of the frame. Distance is the dominant error term.</p>
   </section>
 
-  <section class="card" aria-label="Setup">
-    <h2>🎥 Camera setup</h2>
+  <section class="card" id="setup" aria-label="Setup">
+    <h2>Camera setup</h2>
 
     <label>How many cameras?</label>
     <div class="seg" role="group" aria-label="Camera count">
@@ -282,8 +332,16 @@
     <p class="hint" id="speedHint"></p>
   </section>
 
-  <section class="card" aria-label="Protocol workflow">
-    <h2>🧭 Protocol workflow</h2>
+  <section class="card" id="protocol" aria-label="Protocol workflow">
+    <h2>Protocol workflow</h2>
+    <ol class="stepper" id="protocolStepper" aria-label="Protocol progress">
+      <li data-step="setup" class="active"><span class="sdot">1</span>Setup</li>
+      <li data-step="static"><span class="sdot">2</span>Static</li>
+      <li data-step="familiarization"><span class="sdot">3</span>Familiarization</li>
+      <li data-step="baseline"><span class="sdot">4</span>Baseline</li>
+      <li data-step="cued"><span class="sdot">5</span>Cued</li>
+      <li data-step="review"><span class="sdot">6</span>Review</li>
+    </ol>
     <p class="hint" id="protocolStatus">Set the treadmill to the protocol speed, then run Static → Familiarization → Baseline → Cued. The speed is shown for every phase and saved with each bout.</p>
     <div class="readouts">
       <div class="readout"><div class="lab">Current phase</div><div class="val" id="phaseName">Ready</div><div class="note" id="phaseNote">No timer running.</div></div>
@@ -303,14 +361,14 @@
     <p class="hint">Familiarization is a timer only and is not analysed. Set its duration above. You may start baseline immediately before the countdown finishes; if the countdown completes, baseline starts automatically after a 3-second transition. Baseline and cued recordings stop automatically at 60 seconds, and can also be stopped early with the bout button below.</p>
   </section>
 
-  <section class="card" aria-label="Recording">
-    <h2>⏺️ Record a bout</h2>
+  <section class="card" id="record" aria-label="Recording">
+    <h2>Record a bout</h2>
     <p class="hint">Start the camera, upload a prerecorded video, or use demo mode first. When you stop the bout, this page automatically prepares downloads of the composite video, original camera video for live-camera bouts, landmarks/angles CSV, summary JSON, and a plain-language report. If the local backend is connected and RTMPose WholeBody/RTMW3D is selected, the original live-camera video is then sent to Python on this computer and the model result appears in the app. If Safari blocks multiple automatic downloads, tap each saved-file link below.</p>
     <button class="action record" id="recordBtn" type="button" disabled>⏺️ Start bout</button>
     <div class="downloads" id="downloads" aria-live="polite"></div>
   </section>
 
-  <section class="card">
+  <section class="card" id="help">
     <details>
       <summary>📱 How to use it on computer or phone</summary>
       <ol>
@@ -453,6 +511,16 @@ function refreshSpeed(){
 function setPhase(name,note){
   state.protocolPhase=name.toLowerCase();
   els.phaseName.textContent=name; els.phaseNote.textContent=note; refreshSpeed();
+  const order=["setup","static","familiarization","baseline","cued","review"];
+  const key=name.toLowerCase().startsWith("static")?"static"
+    :name.toLowerCase().startsWith("transition")?"baseline"
+    :order.includes(name.toLowerCase())?name.toLowerCase():"setup";
+  const idx=order.indexOf(key);
+  document.querySelectorAll("#protocolStepper li").forEach((li,i)=>{
+    li.classList.toggle("done",i<idx);
+    li.classList.toggle("active",i===idx);
+    li.querySelector(".sdot").textContent=i<idx?"\u2713":String(i+1);
+  });
 }
 function clearProtocolTimer(){
   if(state.protocolTimer){clearInterval(state.protocolTimer);state.protocolTimer=null;}
@@ -514,13 +582,13 @@ function finishFamiliarization(){
 }
 
 const MODELS = {
-  mediapipe:{tag:"🟣 MediaPipe model", live:"MediaPipe Pose Landmarker (browser, live)",
+  mediapipe:{tag:"MediaPipe model", live:"MediaPipe Pose Landmarker (browser, live)",
     banner:"MediaPipe runs live in this browser for preview/timing. It does not separate big toe from small toe, so the frontal-plane value is an <strong>unvalidated proxy</strong>, not a clinical inversion measurement.",
     status:"<strong>✅ Runs live now.</strong> 33 landmarks, heel + one foot-index per foot, no big/small-toe separation. Use for preview, timing, framing and shoe-width guidance — not measurement. Its live shoe-width proxy is heel-to-foot-index distance, not the offline big-toe-to-small-toe shoe width."},
-  rtmpose:{tag:"🟣 MediaPipe preview · RTMPose offline", live:"MediaPipe preview only; RTMPose WholeBody offline on recorded video",
+  rtmpose:{tag:"MediaPipe preview · RTMPose offline", live:"MediaPipe preview only; RTMPose WholeBody offline on recorded video",
     banner:"<strong>RTMPose WholeBody is an offline 2D measurement candidate and runs offline</strong> on the recorded video (RTMW3D is the other offline candidate, wired via rtmlib community ONNX). The live overlay on this phone is still MediaPipe Pose preview only — RTMPose WholeBody is <strong>not</strong> running in this browser. In-browser RTMW WholeBody ONNX files are ~129–229 MB before a person detector, and iOS Safari has no WebGPU path in ONNX Runtime Web, so live browser RTMPose WholeBody is not reliable today.",
     status:"<strong>🖥️ Offline measurement workflow.</strong> 133 whole-body keypoints including heel, big toe and small toe. Record here, save the video, then run RTMPose WholeBody on a computer with the <strong>--adapter rtmpose_wholebody</strong> command below (or select RTMW3D for the <strong>--adapter rtmw3d</strong> workflow). Live overlay remains MediaPipe Pose preview and is labelled as such."},
-  rtmw3d:{tag:"🟣 MediaPipe preview · RTMW3D offline", live:"MediaPipe preview only; RTMW3D runs offline on the recorded video",
+  rtmw3d:{tag:"MediaPipe preview · RTMW3D offline", live:"MediaPipe preview only; RTMW3D runs offline on the recorded video",
     banner:"<strong>RTMW3D (Approach B monocular 3D) is wired and runs offline</strong> on recorded video via rtmlib community ONNX — it is not running live in this browser (~369 MB, CPU-only). The live overlay is MediaPipe Pose preview only; use the export flow below for RTMW3D (<strong>--adapter rtmw3d</strong>).",
     status:"<strong>🖥️ Wired, offline.</strong> RTMW3D was tested on Video 1 (300 frames) and Video 2 (74 frames): 100% detection in both, quality coverage 100% / 97% (left / right) in both, median shoe width 16.4 / 8.2 px in Video 1 and 15.2 / 7.6 px in Video 2, 2D initial-contact medians +3.71° / +34.06° (Video 1) and +0.23° / +30.30° (Video 2), exploratory 3D initial-contact medians −3.09° / +48.13° (Video 1) and −14.75° / +40.30° (Video 2). Its exploratory 3D angle was very noisy at lab distance (SD 23.0–40.8°) and is unvalidated against Vicon/Bertec. On the synthetic closer-view mannequin (shoe ~102.5 px, known truth) RTMW3D detected 180/180 frames, coverage 0% / 14.4%, 2D MAE 23.6° / 43.5°, exploratory 3D MAE 80.4° / 72.2° — mannequin limits, not real-person accuracy. Record/upload here, then process offline with the <strong>--adapter rtmw3d</strong> command below."}
 };
@@ -542,7 +610,7 @@ function refreshModel(){
   els.modelStatus.innerHTML=m.status;
   if(state.localBackend && state.model!=="mediapipe"){
     const name=state.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody";
-    els.modelTag.textContent=`🟣 MediaPipe preview · ${name} local run`;
+    els.modelTag.textContent=`MediaPipe preview · ${name} local run`;
     els.modelBannerText.innerHTML=`<strong>${name} will run locally on this computer</strong> when you upload a video and click the red Run button. The live dashboard overlay/graph before that run is still MediaPipe preview only; ${name} result appears below the Process button after Python finishes.`;
     els.modelStatus.innerHTML=`<strong>🖥️ Local backend connected.</strong> Upload a video, keep ${name} selected, then click <strong>Run ${name} locally on this computer & show result</strong>. The preview skeleton/graph is MediaPipe until the local ${name} run finishes.`;
     if(els.offlineFlowTitle) els.offlineFlowTitle.innerHTML="<strong>Local run flow:</strong> upload video → click red Run button → Python runs the selected model on this computer → result video/stats/CSV links appear in the app. The command below is only a manual fallback.";
@@ -1030,7 +1098,7 @@ function drawOverlay(ctx, landmarks, canvasW, canvasH, videoW, videoH, analyses)
   ctx.clearRect(0,0,canvasW,canvasH);
   if(!landmarks) return;
   const pt=(i)=>coverMap(landmarks[i],canvasW,canvasH,videoW,videoH);
-  ctx.lineWidth=Math.max(3,canvasW/220); ctx.strokeStyle="#9b5cff";
+  ctx.lineWidth=Math.max(3,canvasW/220); ctx.strokeStyle="#de4589";
   ctx.lineCap="round";
   for(const [a,b] of CONNECTIONS){
     if(!landmarks[a]||!landmarks[b]) continue;
@@ -1039,7 +1107,7 @@ function drawOverlay(ctx, landmarks, canvasW, canvasH, videoW, videoH, analyses)
   // Shank/shoe emphasis.
   for(const side of ["left","right"]){
     const idx=LM[side];
-    ctx.strokeStyle=side==="left"?"#2fbf71":"#ffb020";
+    ctx.strokeStyle=side==="left"?"#de4589":"#4a7fd4";
     ctx.lineWidth=Math.max(5,canvasW/150);
     for(const [a,b] of [[idx.knee,idx.ankle],[idx.heel,idx.foot]]){
       const p=pt(a),q=pt(b);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();
@@ -1048,7 +1116,7 @@ function drawOverlay(ctx, landmarks, canvasW, canvasH, videoW, videoH, analyses)
   for(const i of [11,12,23,24,25,26,27,28,29,30,31,32]){
     if(!landmarks[i]) continue;
     const p=pt(i);ctx.beginPath();ctx.arc(p.x,p.y,Math.max(4,canvasW/160),0,Math.PI*2);
-    ctx.fillStyle="#fff";ctx.fill();ctx.strokeStyle="#9b5cff";ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle="#fff";ctx.fill();ctx.strokeStyle="#de4589";ctx.lineWidth=2;ctx.stroke();
   }
   if(analyses){
     ctx.font=`800 ${Math.max(15,canvasW/34)}px -apple-system,sans-serif`;
@@ -1071,28 +1139,28 @@ function drawGraph(now){
   if(c.width!==targetW||c.height!==targetH){c.width=targetW;c.height=targetH;}
   const W=c.width,H=c.height;
   ctx.clearRect(0,0,W,H);
-  ctx.fillStyle="#0d1628";ctx.fillRect(0,0,W,H);
+  ctx.fillStyle="#eaf2ff";ctx.fillRect(0,0,W,H);
   const pad={l:58,r:18,t:28,b:38},gw=W-pad.l-pad.r,gh=H-pad.t-pad.b;
   const side=isSide(currentView()), yMin=side?-30:-25, yMax=side?40:25;
   const X=(t)=>pad.l+((t-(now-10000))/10000)*gw;
   const Y=(v)=>pad.t+(yMax-v)/(yMax-yMin)*gh;
   ctx.font="700 21px -apple-system,sans-serif";ctx.textAlign="right";
   for(const v of [yMin,0,yMax]){
-    ctx.strokeStyle=v===0?"#5b6f96":"#243453";ctx.lineWidth=v===0?2:1;
+    ctx.strokeStyle=v===0?"#94a3b8":"#c7daf8";ctx.lineWidth=v===0?2:1;
     ctx.beginPath();ctx.moveTo(pad.l,Y(v));ctx.lineTo(W-pad.r,Y(v));ctx.stroke();
-    ctx.fillStyle="#aebbd2";ctx.fillText(`${v}°`,pad.l-8,Y(v)+7);
+    ctx.fillStyle="#64748b";ctx.fillText(`${v}°`,pad.l-8,Y(v)+7);
   }
-  ctx.textAlign="left";ctx.fillStyle="#dbe5f5";
+  ctx.textAlign="left";ctx.fillStyle="#0d1a2e";
   ctx.fillText(side?"Dorsiflexion proxy — side view, inversion suppressed"
                    :"Frontal-plane proxy (inversion + / eversion −)",pad.l,22);
   // Event markers.
   for(const ev of state.events){
     if(ev.t<now-10000) continue;
-    ctx.strokeStyle="rgba(255,255,255,.45)";ctx.setLineDash([5,6]);
+    ctx.strokeStyle="rgba(13,26,46,.35)";ctx.setLineDash([5,6]);
     ctx.beginPath();ctx.moveTo(X(ev.t),pad.t);ctx.lineTo(X(ev.t),H-pad.b);ctx.stroke();
     ctx.setLineDash([]);
   }
-  for(const [sideName,color] of [["left","#2fbf71"],["right","#ffb020"]]){
+  for(const [sideName,color] of [["left","#de4589"],["right","#4a7fd4"]]){
     ctx.strokeStyle=color;ctx.lineWidth=4;ctx.lineJoin="round";ctx.beginPath();
     let started=false;
     for(const row of state.graph){
@@ -1104,7 +1172,7 @@ function drawGraph(now){
     ctx.fillStyle=color;ctx.fillText(sideName==="left"?"— Left":"— Right",
       pad.l+(sideName==="left"?0:110),H-10);
   }
-  ctx.fillStyle="#aebbd2";ctx.textAlign="right";ctx.fillText("last 10 s",W-pad.r,H-10);
+  ctx.fillStyle="#64748b";ctx.textAlign="right";ctx.fillText("last 10 s",W-pad.r,H-10);
 }
 function updateReadouts(analyses){
   const side=isSide(currentView());
@@ -1165,9 +1233,9 @@ function loop(now){
     landmarks=demoLandmarks(now);
     // Draw a simple synthetic stage behind the overlay.
     const ctx=els.overlay.getContext("2d");
-    ctx.fillStyle="#101b30";ctx.fillRect(0,0,w,h);
-    ctx.fillStyle="#1d2a44";ctx.fillRect(0,h*.86,w,h*.14);
-    ctx.fillStyle="#aebbd2";ctx.font=`700 ${Math.max(16,w/28)}px -apple-system,sans-serif`;
+    ctx.fillStyle="#a4c9ff";ctx.fillRect(0,0,w,h);
+    ctx.fillStyle="#ffffff";ctx.fillRect(0,h*.86,w,h*.14);
+    ctx.fillStyle="#0d1a2e";ctx.font=`700 ${Math.max(16,w/28)}px -apple-system,sans-serif`;
     ctx.textAlign="center";ctx.fillText("DEMO synthetic walker",w/2,34);
     const analyses={
       left:analyseSide(landmarks,"left",videoW,videoH,currentView()),
@@ -1228,8 +1296,8 @@ function drawVideoPanel(ctx,x,y,w,h,videoW,videoH){
   ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
   ctx.fillStyle="#05080f";ctx.fillRect(x,y,w,h);
   if(state.demo){
-    ctx.fillStyle="#101b30";ctx.fillRect(x,y,w,h);
-    ctx.fillStyle="#1d2a44";ctx.fillRect(x,y+h*.86,w,h*.14);
+    ctx.fillStyle="#a4c9ff";ctx.fillRect(x,y,w,h);
+    ctx.fillStyle="#ffffff";ctx.fillRect(x,y+h*.86,w,h*.14);
   }else if(els.video.readyState>=2){
     const scale=(state.source==="upload"?Math.min:Math.max)(w/videoW,h/videoH);
     const dw=videoW*scale,dh=videoH*scale;
@@ -1240,7 +1308,7 @@ function drawVideoPanel(ctx,x,y,w,h,videoW,videoH){
 function drawRecordFrame(landmarks,analyses,videoW,videoH){
   const c=state.recordCanvas,ctx=c.getContext("2d"),W=c.width,H=c.height;
   const panelW=Math.floor(W/2),panelH=520;
-  ctx.fillStyle="#05080f";ctx.fillRect(0,0,W,H);
+  ctx.fillStyle="#0d1a2e";ctx.fillRect(0,0,W,H);
   // Left: original. Right: same video + purple model overlay.
   drawVideoPanel(ctx,0,0,panelW,panelH,videoW,videoH);
   drawVideoPanel(ctx,panelW,0,W-panelW,panelH,videoW,videoH);
@@ -1251,11 +1319,11 @@ function drawRecordFrame(landmarks,analyses,videoW,videoH){
     drawOverlay(ctx,landmarks,W-panelW,panelH,videoW,videoH,analyses);
     ctx.clearRect=clear;ctx.restore();
   }
-  // Blue original / purple model labels burned into the saved video.
+  // White original / pink model labels burned into the saved video.
   ctx.font="800 27px -apple-system,sans-serif";ctx.textAlign="left";
-  ctx.fillStyle="#2f7bff";ctx.beginPath();ctx.roundRect(16,16,190,46,23);ctx.fill();
-  ctx.fillStyle="#fff";ctx.fillText("🔵 Original",32,48);
-  ctx.fillStyle="#9b5cff";ctx.beginPath();ctx.roundRect(panelW+16,16,430,46,23);ctx.fill();
+  ctx.fillStyle="#ffffff";ctx.beginPath();ctx.roundRect(16,16,170,46,23);ctx.fill();
+  ctx.fillStyle="#0d1a2e";ctx.fillText("Original",32,48);
+  ctx.fillStyle="#de4589";ctx.beginPath();ctx.roundRect(panelW+16,16,430,46,23);ctx.fill();
   ctx.fillStyle="#fff";ctx.fillText(MODELS[state.model].tag,panelW+32,48);
   // Bottom: live graph snapshot.
   try{ctx.drawImage(els.graph,0,panelH,W,H-panelH-42);}catch(e){}
