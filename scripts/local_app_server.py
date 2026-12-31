@@ -110,9 +110,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"error": "empty video upload"}, 400)
         filename = safe_name(self.headers.get("X-Filename", "video.mp4"))
         stamp = time.strftime("%Y%m%d_%H%M%S")
-        label = re.sub(r"[^A-Za-z0-9_-]+", "_", f"app_{bout}_{model}_{stamp}")
+        model_name = "RTMW3D" if model == "rtmw3d" else "RTMPoseWholeBody"
+        label = re.sub(r"[^A-Za-z0-9_-]+", "_",
+                       f"{stamp}_{model_name}_{bout}_{view}")
         UPLOADS.mkdir(parents=True, exist_ok=True)
-        video_path = UPLOADS / f"{label}_{filename}"
+        video_path = UPLOADS / f"{label}_original_{filename}"
         remaining = length
         with open(video_path, "wb") as fh:
             while remaining:

@@ -1318,7 +1318,8 @@ async function stopRecording(){
   els.record.textContent="⏺️ Start bout";
   els.record.classList.add("record");els.record.classList.remove("stop");
   const stamp=(state.boutStartedAt||new Date()).toISOString().replace(/[:.]/g,"-").slice(0,19);
-  const base=`cai-gait_${els.boutType.value}_${currentView()}_${stamp}`;
+  const modelName=state.model==="rtmw3d"?"RTMW3D":state.model==="rtmpose"?"RTMPoseWholeBody":"MediaPipe";
+  const base=`${stamp}_${modelName}_${els.boutType.value}_${currentView()}`;
   els.downloads.innerHTML="<p class='hint'><strong>Saved files</strong> — tap any file if automatic download was blocked:</p>";
 
   const finish=()=>{
