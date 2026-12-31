@@ -1,0 +1,15 @@
+name: cai-gait
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.11
+  - pip
+  - numpy
+  - matplotlib
+  - ffmpeg
+  - pip:
+      - opencv-python-headless
+      - onnxruntime
+      - rtmlib
+      - mediapipe

@@ -138,3 +138,11 @@ python scripts\local_app_server.py
 ```
 
 Then open <http://localhost:8000/app/>, upload a video, select **RTMPose WholeBody** or **RTMW3D**, and click **Run ... locally on this computer & show result**. Python runs the selected model locally and returns stats, overlay/side-by-side video, CSVs and JSON links inside the app. Outputs are saved under `outputs\app_runs\`.
+
+
+If side-by-side video is missing with `WinError 2`, install ffmpeg into the environment:
+
+```cmd
+conda activate cai-gait
+conda install -c conda-forge ffmpeg
+```
