@@ -89,13 +89,38 @@
   input[type=range]{width:100%;min-height:48px;accent-color:var(--blue)}
   .time-row{display:flex;justify-content:space-between;color:var(--muted);
     font-size:14px;font-weight:750}
+  .device-badge{display:inline-block;margin-top:10px;padding:7px 11px;border-radius:999px;
+    background:#123524;color:#9df0bd;border:1px solid #256b45;font-weight:850;font-size:13px}
+  /* Phone/app design: single column, large touch targets (default above). */
+  /* Computer/web design: wide dashboard when opened on a larger screen. */
+  @media (min-width:980px){
+    body{padding:24px 28px 36px}
+    .wrap{max-width:1440px;display:grid;grid-template-columns:minmax(380px,460px) minmax(0,1fr);
+      gap:18px;align-items:start}
+    header,.banner{grid-column:1/-1}
+    header{padding:6px 2px 0} h1{font-size:38px} .sub{font-size:17px;max-width:980px}
+    .card{margin:0;padding:20px}
+    section[aria-label="Model selection"]{grid-column:1}
+    section[aria-label="Camera preview"]{grid-column:2;grid-row:span 2}
+    section[aria-label="Live graph"]{grid-column:2}
+    section[aria-label="Setup"]{grid-column:1}
+    section[aria-label="Protocol workflow"]{grid-column:1}
+    section[aria-label="Recording"]{grid-column:1}
+    .stage{aspect-ratio:16/9;max-height:68vh}
+    canvas#graph{height:240px}
+    button.action{min-height:54px;font-size:17px}
+    select,input[type=text],input[type=number]{min-height:50px;font-size:16px}
+  }
+  @media (max-width:979px){
+    .wrap{max-width:760px}
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <h1>🦶 CAI GaitLab Capture</h1>
-    <p class="sub">Computer + phone capture: live camera, external USB cameras, prerecorded upload, pose overlay, angle graph, local RTMPose/RTMW3D runs and automatic saving.</p>
+    <p class="sub">Computer + phone capture: live camera, external USB cameras, prerecorded upload, pose overlay, angle graph, local RTMPose/RTMW3D runs and automatic saving.</p><span class="device-badge" id="deviceBadge">Responsive design</span>
   </header>
 
   <div class="banner" role="note" id="modelBanner">
@@ -591,6 +616,11 @@ els.copyCommand.addEventListener("click",async()=>{
 
 els.detectCameras?.addEventListener("click",detectCameras);
 els.startMultiCameras?.addEventListener("click",startMultiCameras);
+function refreshDeviceBadge(){
+  const badge=$("deviceBadge");
+  if(badge) badge.textContent=window.innerWidth>=980 ? "💻 Computer / web version" : "📱 Phone / app version";
+}
+window.addEventListener("resize",refreshDeviceBadge);refreshDeviceBadge();
 els.protocolSpeed.addEventListener("input",refreshSpeed);
 els.staticBtn.addEventListener("click",()=>startProtocolBout("static",10));
 els.familiarBtn.addEventListener("click",startFamiliarization);
