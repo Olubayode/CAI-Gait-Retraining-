@@ -141,6 +141,7 @@
     </div>
     <p class="status" id="status">Ready. Start the camera, upload a prerecorded video, or try demo mode.</p>
     <button class="action" id="startCameraBtn" type="button">📷 Start camera</button>
+    <button class="action secondary hidden" id="stopCameraBtn" type="button">⏹️ Stop camera(s)</button>
     <button class="action secondary" id="uploadBtn" type="button">⬆️ Upload prerecorded video</button>
     <input id="videoFile" type="file" accept="video/*,.mp4,.mov,.m4v,.webm">
     <div class="upload-controls hidden" id="uploadControls">
@@ -219,6 +220,7 @@
         <div><label for="leftDeviceSelect">LEFT-leg camera device</label><select id="leftDeviceSelect"><option value="">Detect cameras first</option></select></div>
       </div>
       <button class="action" id="startMultiCamerasBtn" type="button">🎥 Start both selected cameras</button>
+      <button class="action secondary hidden" id="stopMultiCamerasBtn" type="button">⏹️ Stop both cameras</button>
       <div class="grid2">
         <div><p class="hint"><strong>Right-leg preview</strong></p><video id="rightCamPreview" playsinline muted autoplay style="width:100%;border-radius:12px;background:#000"></video></div>
         <div><p class="hint"><strong>Left-leg preview</strong></p><video id="leftCamPreview" playsinline muted autoplay style="width:100%;border-radius:12px;background:#000"></video></div>
@@ -329,7 +331,7 @@ if(!CanvasRenderingContext2D.prototype.roundRect){
 const $ = (id) => document.getElementById(id);
 const els = {
   video:$("cam"), overlay:$("overlay"), graph:$("graph"), stage:$("stage"),
-  placeholder:$("placeholder"), status:$("status"), startCamera:$("startCameraBtn"),
+  placeholder:$("placeholder"), status:$("status"), startCamera:$("startCameraBtn"), stopCamera:$("stopCameraBtn"),
   demo:$("demoBtn"), switchCamera:$("switchCameraBtn"), record:$("recordBtn"),
   downloads:$("downloads"), view:$("viewSelect"), rightView:$("rightViewSelect"),
   leftView:$("leftViewSelect"), role:$("thisPhoneRole"), viewHint:$("viewHint"),
@@ -347,7 +349,7 @@ const els = {
   processUpload:$("processUploadBtn"), processUploadHint:$("processUploadHint"), localResult:$("localResult"), protocolSpeed:$("protocolSpeed"),
   speedHint:$("speedHint"), protocolStatus:$("protocolStatus"), phaseName:$("phaseName"),
   phaseNote:$("phaseNote"), phaseSpeed:$("phaseSpeed"), staticBtn:$("staticBtn"),
-  familiarBtn:$("familiarBtn"), endFamiliarBtn:$("endFamiliarBtn"), baselineBtn:$("baselineBtn"), detectCameras:$("detectCamerasBtn"), startMultiCameras:$("startMultiCamerasBtn"), rightDevice:$("rightDeviceSelect"), leftDevice:$("leftDeviceSelect"), rightPreview:$("rightCamPreview"), leftPreview:$("leftCamPreview"), multiCameraStatus:$("multiCameraStatus"),
+  familiarBtn:$("familiarBtn"), endFamiliarBtn:$("endFamiliarBtn"), baselineBtn:$("baselineBtn"), detectCameras:$("detectCamerasBtn"), startMultiCameras:$("startMultiCamerasBtn"), stopMultiCameras:$("stopMultiCamerasBtn"), rightDevice:$("rightDeviceSelect"), leftDevice:$("leftDeviceSelect"), rightPreview:$("rightCamPreview"), leftPreview:$("leftCamPreview"), multiCameraStatus:$("multiCameraStatus"),
   cuedBtn:$("cuedBtn"), cancelTimerBtn:$("cancelTimerBtn"), familiarMinutes:$("familiarMinutes")
 };
 
@@ -715,7 +717,7 @@ async function startMultiCameras(){
     els.video.removeAttribute("src");els.video.srcObject=state.stream;els.video.style.objectFit="cover";
     await els.video.play();
     state.demo=false;state.source="camera";els.placeholder.classList.add("hidden");
-    els.record.disabled=false;els.switchCamera.classList.add("hidden");
+    els.record.disabled=false;els.switchCamera.classList.add("hidden");els.stopCamera.classList.remove("hidden");els.stopMultiCameras?.classList.remove("hidden");
     els.multiCameraStatus.textContent="Both cameras are running. Record a bout to save original right/left videos; with local backend + RTMPose/RTMW3D selected, each original is sent to Python after the bout.";
     setStatus("🎥 Multiple cameras running: right and left originals will record simultaneously during a bout.");
     startLoop();loadModel();
@@ -743,7 +745,7 @@ async function startCamera(){
     await els.video.play();
     state.demo=false; state.source="camera";
     els.placeholder.classList.add("hidden");
-    els.switchCamera.classList.remove("hidden");
+    els.switchCamera.classList.remove("hidden"); els.stopCamera.classList.remove("hidden");
     els.record.disabled=false;
     els.startCamera.textContent="📷 Restart camera";
     startLoop();
@@ -755,6 +757,22 @@ async function startCamera(){
 }
 function stopStream(){
   if(state.stream){ state.stream.getTracks().forEach(t=>t.stop()); state.stream=null; }
+}
+function stopAllCameras(){
+  if(state.recording){setStatus("Stop the current bout before stopping camera(s).");return;}
+  stopStream();
+  for(const leg of ["right","left"]){
+    if(state.multiStreams[leg]) state.multiStreams[leg].getTracks().forEach(t=>t.stop());
+    state.multiStreams[leg]=null;
+  }
+  els.video.srcObject=null; els.rightPreview.srcObject=null; els.leftPreview.srcObject=null;
+  state.source="none"; els.record.disabled=true;
+  els.placeholder.classList.remove("hidden");
+  els.stopCamera.classList.add("hidden"); els.stopMultiCameras?.classList.add("hidden");
+  els.switchCamera.classList.add("hidden");
+  els.startCamera.textContent="📷 Start camera";
+  if(els.multiCameraStatus) els.multiCameraStatus.textContent="Cameras stopped. Detect/select cameras and start again when ready.";
+  setStatus("⏹️ Camera(s) stopped.");
 }
 function fmtTime(sec){
   if(!Number.isFinite(sec)) return "0:00";
@@ -910,6 +928,8 @@ els.processUpload.addEventListener("click",async()=>{
   catch(e){state.processingUpload=false;setStatus("⚠️ Safari could not play this uploaded file, so processing did not start. Try MP4/MOV.");}
 });
 els.startCamera.addEventListener("click",startCamera);
+els.stopCamera.addEventListener("click",stopAllCameras);
+els.stopMultiCameras?.addEventListener("click",stopAllCameras);
 els.switchCamera.addEventListener("click",()=>{
   state.facing = state.facing==="environment" ? "user" : "environment";
   startCamera();
