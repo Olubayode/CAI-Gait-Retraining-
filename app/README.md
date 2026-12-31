@@ -251,3 +251,13 @@ noisy at lab distance in Video 1 and Video 2 and on the synthetic closer-view ma
   graph, recording and downloads — no camera or model required.
 - **Purpose:** preview the interface and file outputs anywhere.
 - **Not evidence:** synthetic demo motion is illustrative only.
+
+## Local backend mode (run RTMPose/RTMW3D from the app)
+
+GitHub Pages cannot run Python models. On your computer, start:
+
+```cmd
+python scripts\local_app_server.py
+```
+
+Open <http://localhost:8000/app/>. The app detects `/api/health`, changes the Process button for RTMPose WholeBody/RTMW3D, uploads the selected video to the local Python server, runs the model locally, and displays stats plus output links/video in the app.

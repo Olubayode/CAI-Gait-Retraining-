@@ -153,7 +153,8 @@
       <input id="uploadScrub" type="range" min="0" max="1000" value="0" step="1">
       <div class="time-row"><span id="uploadCurrent">0:00</span><span id="uploadDuration">0:00</span></div>
       <button class="action record" id="processUploadBtn" type="button">⏺️ Process full uploaded video &amp; auto-save</button>
-      <p class="hint">Processing plays from the start with the selected model workflow, live graph and shoe-width meter, then automatically saves the composite side-by-side recording (where Safari supports it), CSV, JSON and report. You can also scrub/pause first, or use Start bout below for a chosen section.</p>
+      <p class="hint" id="processUploadHint">Processing plays from the start with the selected model workflow, live graph and shoe-width meter, then automatically saves the composite side-by-side recording (where Safari supports it), CSV, JSON and report. You can also scrub/pause first, or use Start bout below for a chosen section.</p>
+      <div id="localResult" class="hint hidden"></div>
     </div>
     <button class="action secondary" id="demoBtn" type="button">▶️ Try demo mode (no camera)</button>
     <button class="action secondary hidden" id="switchCameraBtn" type="button">🔄 Switch front / back phone camera</button>
@@ -332,7 +333,7 @@ const els = {
   uploadBtn:$("uploadBtn"), videoFile:$("videoFile"), uploadControls:$("uploadControls"),
   uploadInfo:$("uploadInfo"), uploadPlay:$("uploadPlayBtn"), uploadRestart:$("uploadRestartBtn"),
   uploadScrub:$("uploadScrub"), uploadCurrent:$("uploadCurrent"), uploadDuration:$("uploadDuration"),
-  processUpload:$("processUploadBtn"), protocolSpeed:$("protocolSpeed"),
+  processUpload:$("processUploadBtn"), processUploadHint:$("processUploadHint"), localResult:$("localResult"), protocolSpeed:$("protocolSpeed"),
   speedHint:$("speedHint"), protocolStatus:$("protocolStatus"), phaseName:$("phaseName"),
   phaseNote:$("phaseNote"), phaseSpeed:$("phaseSpeed"), staticBtn:$("staticBtn"),
   familiarBtn:$("familiarBtn"), endFamiliarBtn:$("endFamiliarBtn"), baselineBtn:$("baselineBtn"),
@@ -375,7 +376,7 @@ const state = {
   recordCanvas:document.createElement("canvas"), boutStartedAt:null,
   events:[], heelHistory:{left:[],right:[]}, lastEventAt:{left:0,right:0},
   downloadUrls:[], source:"none", uploadedFile:null, uploadedUrl:null,
-  uploadedName:"", processingUpload:false, protocolTimer:null, protocolPhase:"ready", protocolEndsAt:0, autoStopTimer:null
+  uploadedName:"", processingUpload:false, protocolTimer:null, protocolPhase:"ready", protocolEndsAt:0, autoStopTimer:null, localBackend:false, localRunning:false
 };
 
 function fillViewSelect(select, value){
@@ -498,7 +499,12 @@ function refreshModel(){
   els.offlineCommand.textContent=offlineCommandText();
   els.processUpload.textContent = state.model==="mediapipe"
     ? "⏺️ Process full uploaded video with MediaPipe & auto-save"
-    : `⏺️ Preview uploaded video with MediaPipe & save ${state.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody"} export package`;
+    : state.localBackend
+      ? `🖥️ Run ${state.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody"} locally on this computer & show result`
+      : `⏺️ Preview uploaded video with MediaPipe & save ${state.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody"} export package`;
+  if(els.processUploadHint) els.processUploadHint.textContent = state.localBackend && state.model!=="mediapipe"
+    ? "Local backend detected: the uploaded video is sent to Python running on this computer, the selected model runs locally, and stats/video/CSV links return here in the app."
+    : "Processing plays from the start with the selected model workflow, live graph and shoe-width meter, then automatically saves the composite side-by-side recording (where Safari supports it), CSV, JSON and report. You can also scrub/pause first, or use Start bout below for a chosen section.";
   els.copyCommand.textContent = state.model==="rtmw3d"
     ? "📋 Copy offline RTMW3D command (--adapter rtmw3d)"
     : "📋 Copy offline RTMPose WholeBody command (--adapter rtmpose_wholebody)";
@@ -566,7 +572,7 @@ els.endFamiliarBtn.addEventListener("click",startBaselineNow);
 els.baselineBtn.addEventListener("click",()=>startProtocolBout("baseline",60));
 els.cuedBtn.addEventListener("click",()=>startProtocolBout("cued",60));
 els.cancelTimerBtn.addEventListener("click",()=>{clearProtocolTimer();setPhase("Ready","Protocol timer cancelled.");els.protocolStatus.textContent="Protocol timer cancelled. No recording was started by the timer.";});
-refreshSpeed();
+refreshSpeed(); checkLocalBackend();
 
 /* ---------- geometry (mirrors src/cai_gait/geometry.py convention) ---------- */
 function frontalProxyDeg(knee, ankle, heel, foot, widthPx, heightPx){
@@ -772,9 +778,51 @@ els.video.addEventListener("ended",async()=>{
     setStatus("⏹️ Uploaded video ended. Restart it, scrub back, or process the full video.");
   }
 });
+async function checkLocalBackend(){
+  try{
+    const r=await fetch("/api/health",{cache:"no-store"});
+    const j=await r.json();
+    state.localBackend=!!j.local_backend;
+  }catch(e){state.localBackend=false;}
+  refreshModel();
+  if(state.localBackend) setStatus("🖥️ Local backend connected. Upload a video, select RTMPose WholeBody or RTMW3D, then Process — it runs locally on this computer and shows the result here.");
+}
+function fmtVal(v,suffix=""){return v===null||v===undefined||Number.isNaN(v)?"—":`${v}${suffix}`;}
+function renderLocalResult(j){
+  const st=j.stats||{}, sides=st.sides||{};
+  const rows=["left","right"].map(side=>{
+    const x=sides[side]||{};
+    return `<li><strong>${side}:</strong> quality coverage ${fmtVal(Math.round((x.quality_coverage||0)*100),"%")}, median shoe width ${fmtVal(x.median_foot_width_px," px")}, foot confidence ${fmtVal(x.mean_foot_confidence)}, IC median ${fmtVal(x.angle_at_ic_median_deg,"°")} (IQR ${fmtVal(x.angle_at_ic_iqr_deg,"°")})${x.angle_3d_at_ic_median_deg!==undefined?`, 3D IC median ${fmtVal(x.angle_3d_at_ic_median_deg,"°")}`:""}</li>`;
+  }).join("");
+  const links=Object.entries(j.files||{}).map(([name,url])=>`<a href="${url}" target="_blank" rel="noopener">${name}</a>`).join(" · ");
+  const video=j.files?.["side_by_side.mp4"]||j.files?.["overlay_h264.mp4"]||j.files?.["overlay.mp4"];
+  els.localResult.classList.remove("hidden");
+  els.localResult.innerHTML=`<strong>✅ ${j.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody"} finished locally.</strong> Frames detected: ${fmtVal(st.frames_detected)}. Output folder: ${j.output_dir}<ul>${rows}</ul>${video?`<video controls playsinline style="width:100%;border-radius:12px" src="${video}"></video>`:""}<p>${links}</p><p>Research only: if quality coverage is low or shoe width is far below 100 px, treat angles as unreliable.</p>`;
+}
+async function runLocalModel(){
+  if(!state.uploadedFile){setStatus("Upload a prerecorded video first.");return;}
+  if(state.localRunning){setStatus("Local model is already running — wait for it to finish.");return;}
+  state.localRunning=true; els.processUpload.disabled=true;
+  const modelName=state.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody";
+  setStatus(`🖥️ Running ${modelName} locally on this computer… keep this tab open. Large videos can take minutes on CPU.`);
+  els.localResult.classList.remove("hidden");
+  els.localResult.innerHTML=`<strong>Running ${modelName} locally…</strong> The result, overlay video, CSVs and stats will appear here when Python finishes.`;
+  try{
+    const params=new URLSearchParams({model:state.model,view:currentView(),bout:els.boutType.value,device:"cpu"});
+    const r=await fetch(`/api/run?${params}`,{method:"POST",headers:{"X-Filename":state.uploadedFile.name,"Content-Type":state.uploadedFile.type||"application/octet-stream"},body:state.uploadedFile});
+    const j=await r.json();
+    if(!r.ok||!j.ok) throw new Error(j.error||`HTTP ${r.status}`);
+    renderLocalResult(j);
+    setStatus(`✅ ${modelName} finished locally. Result shown below the Process button.`);
+  }catch(e){
+    els.localResult.innerHTML=`<strong>⚠️ Local run failed:</strong> ${e.message}. Make sure you opened the app through python scripts/local_app_server.py, not GitHub Pages or python -m http.server.`;
+    setStatus("⚠️ Local model run failed. See the message below the Process button.");
+  }finally{state.localRunning=false;els.processUpload.disabled=false;}
+}
 els.processUpload.addEventListener("click",async()=>{
   if(state.source!=="upload"){setStatus("Upload a prerecorded video first.");return;}
   if(state.recording){setStatus("Already processing/recording — tap Stop bout to save now.");return;}
+  if(state.localBackend && state.model!=="mediapipe"){await runLocalModel();return;}
   state.processingUpload=true;
   els.video.pause(); els.video.currentTime=0; state.lastVideoTime=-1;
   await startRecording();
