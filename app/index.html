@@ -426,6 +426,15 @@ async function startProtocolBout(type,seconds){
   if(state.recording){setStatus("Stop the current bout before starting another protocol phase.");return;}
   if(state.source==="none"){setStatus("Start the camera, upload a video, or use demo mode before starting a protocol recording.");return;}
   els.boutType.value=type; refreshSetup();
+  if(state.source==="upload"){
+    if(els.video.ended || els.video.currentTime>=Math.max(0,(els.video.duration||0)-0.25)){
+      els.video.currentTime=0; state.lastVideoTime=-1;
+    }
+    try{await els.video.play();}catch(e){}
+  }
+  if(state.model!=="mediapipe"){
+    els.protocolStatus.textContent=`Selected ${state.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody"} runs offline on the computer, not in this browser. This ${type} recording is only a MediaPipe preview/export package; run the offline command afterwards for the selected model result.`;
+  }
   setPhase(type==="static"?"Static calibration":type==="baseline"?"Baseline":"Cued",
     `${seconds} s recording · speed ${speedLabel()}${type==="baseline"?" · no cue":type==="cued"?" · cue given":" · stand still"}`);
   els.protocolStatus.textContent=`Recording ${type} for ${seconds} seconds at protocol speed ${speedLabel()}. It will stop and save automatically.`;
@@ -487,6 +496,9 @@ function refreshModel(){
   els.modelStatus.innerHTML=m.status;
   els.offlineFlow.classList.toggle("hidden", state.model==="mediapipe");
   els.offlineCommand.textContent=offlineCommandText();
+  els.processUpload.textContent = state.model==="mediapipe"
+    ? "⏺️ Process full uploaded video with MediaPipe & auto-save"
+    : `⏺️ Preview uploaded video with MediaPipe & save ${state.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody"} export package`;
   els.copyCommand.textContent = state.model==="rtmw3d"
     ? "📋 Copy offline RTMW3D command (--adapter rtmw3d)"
     : "📋 Copy offline RTMPose WholeBody command (--adapter rtmpose_wholebody)";
@@ -1114,7 +1126,7 @@ async function startRecording(){
       state.recorder.start(500);
     }catch(err){console.error(err);state.recorder=null;}
   }
-  setStatus(`⏺️ Recording ${els.boutType.value} bout (${source}). Walk now; tap Stop when finished.`);
+  setStatus(state.model==="mediapipe" ? `⏺️ Recording ${els.boutType.value} bout (${source}) with live MediaPipe. Tap Stop when finished.` : `⏺️ Recording ${els.boutType.value} MediaPipe preview/export bout (${source}). Selected ${state.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody"} result must be generated offline afterwards; this browser result is not ${state.model==="rtmw3d"?"RTMW3D":"RTMPose WholeBody"}.`);
 }
 function stats(values){
   const v=values.filter(Number.isFinite).sort((a,b)=>a-b);
@@ -1193,7 +1205,7 @@ function reportText(summary){
     `Bout: ${summary.bout_type}`,`Protocol speed: ${summary.protocol_speed_label}`,`Input source: ${summary.input_source}`+
       (summary.uploaded_video?` (${summary.uploaded_video.filename})`:""),
     `Camera: ${JSON.stringify(summary.camera_setup)}`,
-    `Metric: ${summary.metric}`,`Selected model/workflow: ${summary.selected_model} — ${summary.measurement_model}`,
+    `Metric: ${summary.metric}`,`Selected model/workflow: ${summary.selected_model} — ${summary.measurement_model}`,`Browser result model: ${summary.live_preview_model} (preview/export only when an offline model is selected)`,
     side?"Side view: inversion was NOT reported. Timing/dorsiflexion proxy only."
         :"Frontal value is a MediaPipe heel-to-foot-index proxy (no big/small-toe separation).",
     ""
