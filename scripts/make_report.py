@@ -350,6 +350,18 @@ def write_pdf(plt, runs, synthetic, figures: Path, pdf_path: Path):
     from matplotlib.backends.backend_pdf import PdfPages
     import matplotlib.image as mpimg
     rows = summary_rows(runs)
+
+    def explanation_page(title, lines):
+        """Plain-language 'how to read this' page inside the same PDF."""
+        fig, ax = plt.subplots(figsize=(11, 8.5))
+        ax.axis("off")
+        ax.text(0.06, 0.94, title, ha="left", va="top", fontsize=16,
+                fontweight="bold", transform=ax.transAxes)
+        ax.text(0.06, 0.87, "\n".join(lines), ha="left", va="top",
+                fontsize=11, transform=ax.transAxes, linespacing=1.55)
+        pdf.savefig(fig)
+        plt.close(fig)
+
     with PdfPages(pdf_path) as pdf:
         # Cover + computed performance table
         fig, ax = plt.subplots(figsize=(11, 8.5))
@@ -360,6 +372,7 @@ def write_pdf(plt, runs, synthetic, figures: Path, pdf_path: Path):
         best_cov = max(rows, key=lambda r: r["quality_coverage"])
         widest = max(rows, key=lambda r: r["median_shoe_width_px"] or 0)
         intro = (
+            "Prepared by Ebenezer\n"
             "Research only. Every value in this PDF was computed at "
             "generation time\nfrom the per-run landmarks/angles CSVs "
             "(scripts/make_report.py).\n"
@@ -392,7 +405,7 @@ def write_pdf(plt, runs, synthetic, figures: Path, pdf_path: Path):
         ax.text(0.5, 0.03,
                 "Angles are the 2D projected frontal-plane proxy "
                 "(inversion +). At lab-video distance the shoe is only "
-                "~5-12 px wide,\nso angle values are noise-dominated; "
+                "about 5-16 px wide for the inversion models,\nso angle values are noise-dominated; "
                 "MediaPipe coverage is 0% by design (no big/small-toe "
                 "separation). RTMW3D (monocular 3D) is reported with "
                 "the same 2D projected proxy; its exploratory 3D "
@@ -401,6 +414,31 @@ def write_pdf(plt, runs, synthetic, figures: Path, pdf_path: Path):
                 transform=ax.transAxes)
         pdf.savefig(fig)
         plt.close(fig)
+        explanation_page(
+            "How to read this performance report — summary table",
+            [
+                "What this report is:",
+                "• A research-only performance report from the existing rear-view lab videos.",
+                "• It shows detection, timing, gross motion, quality gates, and angle-proxy behaviour.",
+                "• It does NOT prove inversion accuracy, because no paired Vicon/Bertec ground truth",
+                "  was available for these runs.",
+                "",
+                "Summary table columns:",
+                "• run / side: which video + model, and left or right foot.",
+                "• frames: number of video frames analysed.",
+                "• coverage: fraction of frames passing the quality gate for inversion measurement.",
+                "• shoe px: median shoe width in pixels. Bigger = closer camera = less angle noise.",
+                "• foot conf: model confidence in foot landmarks (0-1). Confidence is not accuracy.",
+                "• angle mean / SD: average angle proxy and its variability. Large SD = unstable/noisy.",
+                "• ICs: number of initial contacts estimated from movement (kinematic proxy).",
+                "• IC median / IQR: typical angle at initial contact and spread across strides.",
+                "  Wide IQR means strides disagree, so the value is not trustworthy yet.",
+                "",
+                "Bottom line:",
+                "• Detection and timing plumbing work.",
+                "• The shoe is far below the >=100 px closer-phone target in these distant videos,",
+                "  so inversion angles here are noise-dominated and must not be read clinically.",
+            ])
         # Graph pages (the same figures written as SVG/PNG)
         for stem, title in (
                 ("model_performance", "Model performance comparison"),
@@ -419,6 +457,109 @@ def write_pdf(plt, runs, synthetic, figures: Path, pdf_path: Path):
             ax.imshow(img)
             pdf.savefig(fig, bbox_inches="tight")
             plt.close(fig)
+            explanations = {
+                "model_performance": (
+                    "How to read: Model performance comparison",
+                    [
+                        "This graph has three panels. Blue = left foot, green = right foot.",
+                        "",
+                        "1) Quality-gate coverage:",
+                        "• Fraction of frames usable for inversion measurement.",
+                        "• RTMPose WholeBody and RTMW3D are near 100%, so most frames pass.",
+                        "• MediaPipe is 0% BY DESIGN because it cannot separate big toe from small toe,",
+                        "  so it is excluded from inversion. That is not a detection failure.",
+                        "",
+                        "2) Mean foot-landmark confidence:",
+                        "• How confident each model is in its foot landmarks, from 0 to 1.",
+                        "• High confidence does NOT prove the landmarks are anatomically correct.",
+                        "",
+                        "3) Median shoe width:",
+                        "• Shoe size in pixels. The red dashed line is the closer-phone target, >=100 px.",
+                        "• Inversion models are only about 5-16 px; MediaPipe diagnostic foot width is 2-3 px.",
+                        "• All are far below the >=100 px closer-recording target.",
+                        "• This is the main reason inversion angles from these videos are not reliable yet.",
+                        "",
+                        "What it proves: models detect/track and quality gates behave as designed.",
+                        "What it does not prove: inversion accuracy against Vicon/MotionMonitor.",
+                    ]),
+                "angle_timeseries": (
+                    "How to read: Angle proxy over time",
+                    [
+                        "Each panel is one video + one model.",
+                        "• X-axis: time in seconds.  Y-axis: frontal-plane shoe-vs-shank angle proxy",
+                        "  in degrees, inversion positive (+), eversion negative (-).",
+                        "• Blue line = left foot. Green line = right foot.",
+                        "• Dots = estimated initial contacts (kinematic proxy, not Bertec force events).",
+                        "",
+                        "How to interpret it:",
+                        "• A trustworthy signal should be comparatively smooth and repeatable stride to stride.",
+                        "• Here the lines swing wildly and the right foot often sits around +30 to +40 degrees.",
+                        "• That pattern is a warning of noise/offset because the shoe is only a few pixels wide,",
+                        "  not a clinical finding about the participant.",
+                        "• MediaPipe panels are diagnostic/baseline only. MediaPipe was NOT used for",
+                        "  inversion measurement because it cannot separate big toe from small toe.",
+                        "",
+                        "What it proves: the angle pipeline produces a waveform and initial-contact markers.",
+                        "What it does not prove: that the degree values are accurate.",
+                    ]),
+                "gross_motion": (
+                    "How to read: Gross gait motion",
+                    [
+                        "Each panel is one video + one model.",
+                        "• Lines show heel and ankle vertical position in the image over time.",
+                        "• Image y increases downward, so a larger y means lower in the image.",
+                        "• Blue = left side, green = right side; solid = heel, dotted = ankle.",
+                        "• Dots = estimated initial contacts (kinematic proxy).",
+                        "",
+                        "How to interpret it:",
+                        "• The alternating left/right up-down rhythm is the stepping pattern.",
+                        "• When a heel reaches its low point and settles, that helps estimate initial contact.",
+                        "• Regular rhythm across models shows gross motion and timing plumbing work.",
+                        "",
+                        "What it proves: the system follows steps and estimates gait timing.",
+                        "What it does not prove: frontal-plane inversion accuracy. Gross motion can look",
+                        "correct even when the small shoe angle is still too noisy to trust.",
+                    ]),
+                "gait_cycle_angle": (
+                    "How to read: Gait-cycle-normalised angle",
+                    [
+                        "Left panel = left foot. Right panel = right foot.",
+                        "• X-axis: gait cycle from 0% to 100%, between one initial contact and the next.",
+                        "• Y-axis: angle proxy in degrees, inversion positive.",
+                        "• Each coloured line is one video + model; n = number of strides/cycles averaged.",
+                        "• Shaded band around a line = variability across strides (mean +/- SD).",
+                        "• Only RTMPose WholeBody and RTMW3D appear, because they were used for inversion.",
+                        "",
+                        "How to interpret it:",
+                        "• Narrow bands and similar curves would suggest repeatable measurement.",
+                        "• Here bands are wide and the right-foot curve is implausibly higher than the left.",
+                        "• That means stride-to-stride disagreement and/or systematic offset at this distance.",
+                        "",
+                        "What it proves: strides can be aligned and averaged by gait cycle.",
+                        "What it does not prove: a true clinical gait-cycle inversion pattern yet.",
+                    ]),
+                "synthetic_error_vs_distance": (
+                    "How to read: Synthetic recovery vs camera distance",
+                    [
+                        "This is a geometry simulation with known ground truth, not a real-person test.",
+                        "• X-axis: shoe width in the image (px). Moving right = closer camera / bigger shoe.",
+                        "• Y-axis: angle recovery error, MAE in degrees. Lower is better.",
+                        "• Lines show 1 px, 2 px, and 4 px of landmark noise.",
+                        "• Shaded region marks the distant lab-video range; red dashed line is >=100 px.",
+                        "",
+                        "How to interpret it:",
+                        "• Error falls sharply as the shoe gets bigger in the image.",
+                        "• With 1 px noise, MAE falls from about 4.10 degrees at 16 px to 0.59 degrees",
+                        "  at 120 px. This is where the >=100 px recording target came from.",
+                        "",
+                        "What it proves: camera distance / shoe pixel size strongly affects angle error.",
+                        "What it does not prove: that RTMPose/RTMW3D landmarks are accurate on real shoes.",
+                        "That still needs a closer real recording and paired lab validation.",
+                    ]),
+            }
+            if stem in explanations:
+                exp_title, exp_lines = explanations[stem]
+                explanation_page(exp_title, exp_lines)
         if synthetic:
             fig, ax = plt.subplots(figsize=(11, 8.5))
             ax.axis("off")
@@ -432,6 +573,31 @@ def write_pdf(plt, runs, synthetic, figures: Path, pdf_path: Path):
             table.set_fontsize(9)
             pdf.savefig(fig)
             plt.close(fig)
+            explanation_page(
+                "How to read: Synthetic recovery table + bottom line",
+                [
+                    "Synthetic table columns:",
+                    "• foot_width_px: simulated shoe width in pixels (camera distance proxy).",
+                    "• noise_px: simulated landmark error added in pixels.",
+                    "• n: number of simulated trials.",
+                    "• bias_deg: average signed error. Near 0 means no systematic over/under-reading",
+                    "  in the simulation.",
+                    "• mae_deg: mean absolute error, the typical size of the error in degrees.",
+                    "• rmse_deg: root-mean-square error; penalises large errors more than MAE.",
+                    "• p95_abs_deg: 95th-percentile absolute error; about 5% of trials are worse.",
+                    "",
+                    "How to interpret it:",
+                    "• For the same noise, larger shoe width gives smaller MAE/RMSE/p95.",
+                    "• For the same shoe width, more landmark noise gives larger error.",
+                    "• This supports recording closer, with shoe width >= about 100 px.",
+                    "",
+                    "Bottom line for the whole performance report:",
+                    "• Detection, gross motion, timing, quality gates, graphs, and CSV/report plumbing work.",
+                    "• Inversion accuracy is NOT proven yet. No paired Vicon/Bertec/MotionMonitor",
+                    "  ground truth was available for these distant videos.",
+                    "• Next: closer real recording, then paired validation on the same strides before",
+                    "  any clinician pilot, live feedback, or clinical claim.",
+                ])
     return rows
 
 
@@ -841,7 +1007,55 @@ EXPLANATION_MD = """
 - **Status of all real-video angles:**
   - **Research only.**
 
-### 3.7 Practical conclusions
+### 3.7 Published comparator: Foot4D vs. Vicon (not our result)
+
+- **What Foot4D showed:**
+  - A dedicated markerless system (Foot4D) was compared with
+    Vicon, synchronized on the same strides, in **60 patients
+    with ankle injuries** walking on a treadmill
+    (*Sensors*, July 2026).
+  - Spatiotemporal agreement was good-to-excellent.
+  - **Ankle frontal-plane agreement was only ICC ≈ 0.807** —
+    the lower edge of "good," and weaker than the easier
+    measures. That is exactly this project's measurement:
+    frontal-plane ankle angle.
+- **Comparator, never our result:**
+  - 0.807 is Foot4D's published number, from their hardware,
+    model, distance, angle definition, and population.
+  - It was **not** calculated from Video 1, Video 2, or the
+    synthetic data, and it does not validate this phone system.
+  - It is included because it confirms the limiting factor —
+    frontal-plane ankle orientation is where markerless systems
+    are weakest — and because it is a benchmark our own paired
+    validation will be read against.
+
+| System | Population / reference | Ankle frontal-plane ICC | Bias / MAE | MDC95 |
+|---|---|---|---|---|
+| **Foot4D (published, *Sensors* July 2026)** | 60 ankle-injury patients, paired Vicon | **≈ 0.807** | as reported in the paper | — |
+| **This phone system** | CAI, paired Vicon/Bertec/MotionMonitor strides | **pending validation** | **pending validation** | **pending validation** |
+
+- **What we will report** (per model, per camera position,
+  per leg/session), once paired data exist:
+  - ICC(2,1) absolute agreement with 95% confidence interval.
+  - Bias, MAE, and RMSE in degrees.
+  - Bland–Altman limits of agreement.
+  - SEM, MDC95, and stride coverage.
+  - The calculations are already in the code
+    (`cai_gait.agreement.agreement_report`, unit-tested on
+    synthetic paired data); with no paired data they return a
+    `pending_validation` state instead of numbers, so nothing
+    breaks before Vicon data arrive. A parser for the lab's
+    exact export format is added when one complete example
+    export is available — the format is not guessed.
+- **What we will not claim:**
+  - No accuracy, agreement, or clinical claim before paired
+    validation in the target population.
+  - ICC alone is never presented as proof: it can look good
+    while individual-stride error in degrees is still too
+    large for detecting one person's change, which is why
+    bias/MAE/limits/MDC95 are always reported beside it.
+
+### 3.8 Practical conclusions
 
 1. **Keep the model roles:**
    - RTMPose WholeBody as the measurement model.

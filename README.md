@@ -9,6 +9,7 @@
 
 [📊 Results & graphs](results/README.md) ·
 [⬇️ Downloadable CSVs](results/data/summary_stats.csv) ·
+[🧭 Research strategy](docs/RESEARCH_STRATEGY.md) ·
 [🏗️ Architecture](docs/ARCHITECTURE.md) ·
 [✅ Validation plan](docs/VALIDATION_PLAN.md) ·
 [🗺️ Roadmap](docs/ROADMAP.md) ·
@@ -175,7 +176,9 @@ The panels are stacked and labelled so they stay readable on a phone.*
 | Limiting factor | Shoe spans only ~5–16 px at lab distance (RTMW3D median shoe width up to 16.4 px) → angle is noise-dominated; closer phone view required (target ≥100 px shoe width) |
 | Synthetic recovery | 1 px landmark noise ≈ 4.1° MAE at 16 px shoe width, but only **0.59° at 120 px** |
 | Synthetic closer-view model test (shoe ~102.5 px, known truth) | All three models run: RTMPose 100% detection, MAE 28.7°/36.8°; MediaPipe 0% detection on mannequin; RTMW3D 100% detection, coverage 0%/14.4%, 2D MAE 23.6°/43.5°, exploratory 3D MAE 80.4°/72.2° — mannequin realism limits, not real-person accuracy |
-| Tests | 54 automated tests passing (geometry sign/mirroring, events, MDC, quality, views) |
+| Published comparator | **Foot4D vs. Vicon** (*Sensors*, July 2026; 60 ankle-injury patients, paired strides): ankle frontal-plane **ICC ≈ 0.807**, the lower edge of "good" — a dedicated markerless system is weakest at exactly this project's angle. **Comparator only, not our result**; it confirms the limiting factor and benchmarks our future paired validation |
+| Our agreement statistics | **Pending validation** — ICC(2,1) + 95% CI, bias, MAE/RMSE, Bland–Altman limits, SEM, MDC95 and coverage are implemented and unit-tested in `cai_gait.agreement` and return a `pending_validation` state (no numbers, no errors) until paired Vicon/Bertec/MotionMonitor strides exist |
+| Tests | 63 automated tests passing (geometry sign/mirroring, events, MDC, quality, views, agreement/ICC) |
 
 ### Honest status
 
@@ -303,6 +306,12 @@ The panels are stacked and labelled so they stay readable on a phone.*
 - **Honest output rule:** when the evidence is insufficient, the
   system must output uncertainty/quality flags and an
   **indeterminate** result rather than a confident but wrong angle.
+- **Research approach:** this is use-inspired measurement research,
+  not an app in search of a claim. The project works on the current
+  limiting factor — presently closer-shot measurement validity —
+  through validity, reliability/change-detection, and feasibility
+  evidence before clinical or live-feedback claims. See
+  [Research strategy](docs/RESEARCH_STRATEGY.md).
 
 ---
 
@@ -817,6 +826,7 @@ python scripts/make_report.py --outputs outputs --results results
   - [Video 2 RTMW3D angles](results/data/video2_rtmw3d_angles.csv)
   - [Synthetic views](results/data/synthetic_views.csv)
 - **Docs:**
+  - [🧭 Research strategy](docs/RESEARCH_STRATEGY.md)
   - [🏗️ Architecture](docs/ARCHITECTURE.md)
   - [✅ Validation plan](docs/VALIDATION_PLAN.md)
   - [🗺️ Roadmap](docs/ROADMAP.md)
@@ -831,7 +841,7 @@ python scripts/make_report.py --outputs outputs --results results
 
 ```
 configs/    measurement-convention configuration
-docs/       architecture, validation plan, roadmap, figures/ (diagram images)
+docs/       research strategy, architecture, validation plan, roadmap, figures/ (diagram images)
 src/cai_gait/
   convention.py   configurable sign/calibration/sequence/threshold
   landmarks.py    shared landmark schema for all adapters

@@ -550,7 +550,55 @@
 - **Status of all real-video angles:**
   - **Research only.**
 
-### 3.7 Practical conclusions
+### 3.7 Published comparator: Foot4D vs. Vicon (not our result)
+
+- **What Foot4D showed:**
+  - A dedicated markerless system (Foot4D) was compared with
+    Vicon, synchronized on the same strides, in **60 patients
+    with ankle injuries** walking on a treadmill
+    (*Sensors*, July 2026).
+  - Spatiotemporal agreement was good-to-excellent.
+  - **Ankle frontal-plane agreement was only ICC ≈ 0.807** —
+    the lower edge of "good," and weaker than the easier
+    measures. That is exactly this project's measurement:
+    frontal-plane ankle angle.
+- **Comparator, never our result:**
+  - 0.807 is Foot4D's published number, from their hardware,
+    model, distance, angle definition, and population.
+  - It was **not** calculated from Video 1, Video 2, or the
+    synthetic data, and it does not validate this phone system.
+  - It is included because it confirms the limiting factor —
+    frontal-plane ankle orientation is where markerless systems
+    are weakest — and because it is a benchmark our own paired
+    validation will be read against.
+
+| System | Population / reference | Ankle frontal-plane ICC | Bias / MAE | MDC95 |
+|---|---|---|---|---|
+| **Foot4D (published, *Sensors* July 2026)** | 60 ankle-injury patients, paired Vicon | **≈ 0.807** | as reported in the paper | — |
+| **This phone system** | CAI, paired Vicon/Bertec/MotionMonitor strides | **pending validation** | **pending validation** | **pending validation** |
+
+- **What we will report** (per model, per camera position,
+  per leg/session), once paired data exist:
+  - ICC(2,1) absolute agreement with 95% confidence interval.
+  - Bias, MAE, and RMSE in degrees.
+  - Bland–Altman limits of agreement.
+  - SEM, MDC95, and stride coverage.
+  - The calculations are already in the code
+    (`cai_gait.agreement.agreement_report`, unit-tested on
+    synthetic paired data); with no paired data they return a
+    `pending_validation` state instead of numbers, so nothing
+    breaks before Vicon data arrive. A parser for the lab's
+    exact export format is added when one complete example
+    export is available — the format is not guessed.
+- **What we will not claim:**
+  - No accuracy, agreement, or clinical claim before paired
+    validation in the target population.
+  - ICC alone is never presented as proof: it can look good
+    while individual-stride error in degrees is still too
+    large for detecting one person's change, which is why
+    bias/MAE/limits/MDC95 are always reported beside it.
+
+### 3.8 Practical conclusions
 
 1. **Keep the model roles:**
    - RTMPose WholeBody as the measurement model.
@@ -807,145 +855,3 @@ python scripts/make_side_by_side.py   # side-by-side videos + README GIFs
 ```
 
 </details>
-
-<!-- synthetic-views:start -->
----
-
-## 8. Synthetic multi-position validation (known ground truth)
-
-> **Practical takeaway:**
->
-> - **Rear and front:** the measurement positions.
-> - **Rear-oblique:** usable with correction.
-> - **Front-oblique:** needs care.
-> - **Side:** must never report inversion, because frontal-plane
->   roll is nearly invisible sagittally and the quality gate rejects
->   inversion; side instead reports gait timing (initial-contact and
->   toe-off estimates), dorsiflexion/plantarflexion, and heel/ankle
->   gross motion / step rhythm.
-
-### 8.1 How the experiment was run
-
-1. **Render:**
-   - Synthetic walking videos were rendered from five phone positions.
-   - Known inversion (-4..+12° at initial contact).
-2. **Project:**
-   - Synthetic 3D landmarks were projected into each view.
-3. **Add noise:**
-   - Landmark noise (1.5 px) added.
-4. **Measure:**
-   - The production geometry/quality pipeline was run per view.
-   - No pose model is run in this section: RTMPose, MediaPipe
-     and RTMW3D results are the real-video results in §1–§6
-     above, and this synthetic section tests the geometry and
-     camera position only.
-
-### 8.2 🎬 Synthetic video library (all five positions)
-
-| Camera position | Preview (GIF — click for MP4) | Synthetic result |
-|---|---|---|
-| **Rear** | [![Rear synthetic preview](../examples/synthetic_rear_side_by_side.gif)](../examples/synthetic_rear_side_by_side.mp4)<br>[▶ Watch MP4](../examples/synthetic_rear_side_by_side.mp4) | MAE 2.11° — measurement position |
-| **Front** | [![Front synthetic preview](../examples/synthetic_front_side_by_side.gif)](../examples/synthetic_front_side_by_side.mp4)<br>[▶ Watch MP4](../examples/synthetic_front_side_by_side.mp4) | MAE 1.68° — measurement position |
-| **Rear-oblique (right)** | [![Rear-oblique (right) synthetic preview](../examples/synthetic_rear-oblique-right_side_by_side.gif)](../examples/synthetic_rear-oblique-right_side_by_side.mp4)<br>[▶ Watch MP4](../examples/synthetic_rear-oblique-right_side_by_side.mp4) | MAE 5.50° → 3.89° corrected — usable with correction |
-| **Front-oblique (right)** | [![Front-oblique (right) synthetic preview](../examples/synthetic_front-oblique-right_side_by_side.gif)](../examples/synthetic_front-oblique-right_side_by_side.mp4)<br>[▶ Watch MP4](../examples/synthetic_front-oblique-right_side_by_side.mp4) | MAE 13.06° → 9.45° corrected — needs care |
-| **Side (right)** | [![Side (right) synthetic preview](../examples/synthetic_side-right_side_by_side.gif)](../examples/synthetic_side-right_side_by_side.mp4)<br>[▶ Watch MP4](../examples/synthetic_side-right_side_by_side.mp4) | 0% inversion coverage, gate-rejected — **never reports inversion**; reports timing, dorsiflexion/plantarflexion and gross motion instead |
-
-- **Each synthetic side-by-side shows:**
-  1. Original synthetic walking.
-  2. Landmark/segment overlay.
-  3. Live graph of recovered angle vs known ground truth.
-- **Plain synthetic view clips:**
-  - [front](../examples/synthetic_front_view.mp4)
-  - [side](../examples/synthetic_side-right_view.mp4)
-- **Preview behaviour:**
-  - *GIF previews above play inline; click any preview for the full MP4.*
-  - *(Previews display once the GIF files are uploaded to the repo.)*
-- **Side view:**
-  - The side view shows inversion gate-rejected throughout, because
-    side must never report inversion: frontal-plane roll is nearly
-    invisible sagittally.
-  - What remains visible/reportable from the side is gait timing,
-    dorsiflexion/plantarflexion, and heel/ankle gross motion / step
-    rhythm.
-
-### 8.3 📊 Synthetic results table &amp; downloads
-
-![Synthetic view validation](figures/synthetic_views.svg)
-
-| Camera view | Azimuth from rear | Coverage | Median shoe width (px) | Bias (°) | MAE (°) | MAE with azimuth correction (°) |
-|---|---|---|---|---|---|---|
-| rear | 0° | 100.0% | 58.3 | 0.24 | 2.11 | 2.11 |
-| rear-oblique-right | 45° | 100.0% | 49.7 | 1.12 | 5.5 | 3.89 |
-| side-right | 90° | 0.0% | 16.4 | — | — | — |
-| front-oblique-right | 135° | 100.0% | 48.9 | 2.56 | 13.06 | 9.45 |
-| front | 180° | 100.0% | 92.5 | -0.12 | 1.68 | 1.68 |
-
-- **Download:**
-  - [synthetic_views.csv](data/synthetic_views.csv)
-  - [synthetic_views_timeseries.csv](data/synthetic_views_timeseries.csv)
-    - Per-frame truth, recovered angle and heel/ankle motion per view.
-
-#### Reading the results
-
-- **Rear:**
-  - MAE 2.11° — recovers the known angle best (with front).
-- **Front:**
-  - MAE 1.68° — recovers the known angle best (with rear).
-- **Rear-oblique:**
-  - Improves from 5.50° to 3.89° with azimuth correction.
-- **Front-oblique:**
-  - Stays poor even corrected (13.06° → 9.45°).
-- **Side:**
-  - Reports no inversion number, and must never report inversion,
-    because frontal-plane roll is nearly invisible from the side.
-  - 0% inversion coverage — the quality gate rejects inversion on
-    every stride rather than inventing a value.
-  - Instead, side reports gait timing (initial-contact and toe-off
-    estimates), dorsiflexion/plantarflexion, and heel/ankle gross
-    motion / step rhythm.
-
-### 8.4 📈 Synthetic motion graphs (like the real-data report)
-
-#### Angle over time vs known ground truth, per view
-
-![Synthetic angle time series](figures/synthetic_views_angle_timeseries.svg)
-
-#### Gross gait motion — heel/ankle trajectories, per view
-
-![Synthetic gross motion](figures/synthetic_views_gross_motion.svg)
-
-#### Honest scope
-
-- **What this validates:**
-  - Synthetic validation of geometry and view sensitivity only.
-- **What this does not validate:**
-  - It does **not** validate pose models against real anatomy.
-  - None of the three pose models (RTMPose, MediaPipe or
-    RTMW3D) is run here, so nothing in this section ranks or
-    clears any of them; their results are in §1–§6.
-- **By view:**
-  - **Rear and front (frontal-plane) views:**
-    - Recover the known angle best.
-  - **Oblique views:**
-    - Carry perspective/foreshortening error.
-    - A simple azimuth correction only partly removes that error.
-  - **Side view:**
-    - Fails the shoe-width/quality gate for inversion.
-    - Roll is nearly invisible sagittally, so **side must never
-      report inversion** and no inversion angle is reported from it.
-    - This does not mean side view reports nothing at all: it
-      reports gait timing, dorsiflexion/plantarflexion, and
-      heel/ankle gross motion / step rhythm instead.
-- **What is still needed:**
-  - Each view still needs validation against the laboratory reference with real data.
-  - This table is the synthetic baseline to replace/improve view by view as real data arrives.
-
-<details>
-<summary><strong>Regenerate the synthetic section (long detail)</strong></summary>
-
-<br>
-
-`python scripts/make_synthetic_views.py`
-
-</details>
-<!-- synthetic-views:end -->

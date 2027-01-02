@@ -1,6 +1,10 @@
 # Validation Plan
 
-> 🧾 See also: [Build log 26–27 Dec 2026](BUILD_LOG_2026-12-27.md) — everything built, key results, milestones, and next questions in sequence.
+> 🧾 See also: [Research strategy](RESEARCH_STRATEGY.md) — why paired
+> validity is the current limiting factor and how this plan maps to
+> Aim 1 of the three-aim dissertation architecture ·
+> [Build log 26–27 Dec 2026](BUILD_LOG_2026-12-27.md) — everything
+> built, key results, milestones, and next questions in sequence.
 
 > **Summary:** One laboratory session tests three phone-based approaches
 > on the same strides, against the laboratory reference.
@@ -105,6 +109,72 @@ are offline workflows on recorded video.
 > (RTMW3D, wired offline via rtmlib community ONNX), Approach C
 > (calibrated multi-view, currently a stub), and the MediaPipe
 > Pose baseline for detection / timing.
+
+---
+
+## Published comparator: Foot4D vs. Vicon
+
+**What was published:**
+
+- A dedicated markerless system (**Foot4D**) compared with Vicon,
+  synchronized on the same strides, in **60 patients with ankle
+  injuries** walking on a treadmill (*Sensors*, July 2026).
+- Spatiotemporal agreement was good-to-excellent.
+- **Ankle frontal-plane agreement was only ICC ≈ 0.807** — the
+  lower edge of "good," weaker than the easier measures, and
+  exactly the quantity this project must measure.
+
+**How it supports this plan:**
+
+- It confirms the limiting factor is field-wide: frontal-plane
+  ankle orientation is where markerless systems are weakest, so
+  the closer shot (shoe ≳100 px), rear/front measurement
+  positions, quality gating, and paired validation in this plan
+  are the right response, rather than extra features first.
+- It provides a published benchmark (ICC ≈ 0.807) that this
+  project's paired validation will be read against.
+
+**How it does not transfer:**
+
+- 0.807 is **Foot4D's number, not this project's result**. It was
+  not calculated from Video 1, Video 2, or synthetic data, and
+  different hardware, model, distance, angle definition, and
+  population mean it cannot validate a one-phone CAI system.
+- It also does not answer this project's distinct questions:
+  minimum trustworthy phone configuration, CAI-specific
+  baseline-versus-cued change detection against MDC95, and
+  clinic-workflow feasibility.
+
+| System | Population / reference | Ankle frontal-plane ICC | Bias / MAE | MDC95 |
+|---|---|---|---|---|
+| **Foot4D (published, *Sensors* July 2026)** | 60 ankle-injury patients, paired Vicon | **≈ 0.807** | as reported in the paper | — |
+| **This phone system** | CAI, paired Vicon/Bertec/MotionMonitor strides | **pending validation** | **pending validation** | **pending validation** |
+
+**Agreement reporting, ready in code:**
+
+- `cai_gait.agreement.agreement_report(phone_angles,
+  reference_angles)` returns ICC(2,1) absolute agreement with
+  95% confidence interval, bias, MAE, RMSE, Bland–Altman limits
+  of agreement, SEM, MDC95, and n/coverage, per model, camera
+  position, and leg/session.
+- The calculations are unit-tested now on synthetic paired data
+  with known answers (perfect agreement ICC = 1, constant bias,
+  added noise).
+- **Pending-state handling:** with no, empty, or insufficient
+  paired data the function returns `pending_validation` with no
+  statistics and no error, so the prototype pipeline is
+  unaffected before Vicon data exist.
+- When paired data arrive, one contained step remains: a parser
+  for the laboratory's exact export format, written from one
+  complete example export rather than guessed. Synchronization
+  (visible sync event) and angle-definition alignment (segment,
+  sign, static calibration) must be settled first, so the
+  statistics compare the same strides and the same construct.
+- **What we will not claim:** no accuracy, agreement, or
+  clinical claim before paired validation in CAI, and ICC is
+  never reported alone — bias/MAE/limits/MDC95 in degrees always
+  accompany it, because the clinical question is whether one
+  person's change is real.
 
 ---
 
