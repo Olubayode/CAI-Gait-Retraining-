@@ -221,7 +221,7 @@ def _icc_2_1(pairs: list[tuple[float, float]]) -> tuple[float, float, float, flo
         return 1.0, 1.0, 1.0, sem
     icc = (bms - ems) / denom
 
-    if ems <= 0.0:
+    if ems <= 1e-12:  # zero residual, allowing float round-off
         # Zero residual: the F-based interval degenerates to the
         # point estimate (perfect agreement, or a perfectly
         # constant bias).
