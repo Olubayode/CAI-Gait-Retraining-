@@ -212,6 +212,8 @@ def _icc_2_1(pairs: list[tuple[float, float]]) -> tuple[float, float, float, flo
     # error even when the residual (EMS) is zero.
     var_system = max((jms - ems) / n, 0.0)
     sem = math.sqrt(var_system + ems)
+    if sem < 1e-6:  # float round-off on perfect agreement
+        sem = 0.0
 
     denom = bms + (k - 1) * ems + (k / n) * (jms - ems)
     if denom <= 0.0:
