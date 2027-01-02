@@ -213,6 +213,22 @@ model is validated yet, and RTMW3D's exploratory 3D angle was very
 noisy at lab distance in Video 1 and Video 2 and on the synthetic closer-view mannequin (100% detection, 2D MAE 23.6°/43.5°, 3D MAE 80.4°/72.2°), so a real closer view
 (shoe ≥100 px) comes first.
 
+### Pending-validation panel in the app
+
+The app includes a **Validation status** panel marked
+**Pending validation**. Agreement statistics — **ICC, bias, MAE,
+Bland–Altman limits, MDC95, and coverage** — activate only after
+paired validation against **Vicon / Bertec / MotionMonitor** on the
+same strides. The app does **not** calculate a live ICC.
+
+The panel also shows the published **Foot4D vs. Vicon** comparator
+(*Sensors*, July 2026; 60 ankle-injury patients; ankle frontal-plane
+**ICC ≈ 0.807**) as a benchmark only. That number is **not our
+result**: it was not calculated from Video 1, Video 2, synthetic
+data, or this app, and it does not validate the phone system. When
+paired data exist, our ICC will be reported together with bias, MAE,
+Bland–Altman limits, and MDC95 — never ICC alone.
+
 ---
 
 ## 🛠️ Troubleshooting

@@ -91,6 +91,18 @@
     font-size:14px;font-weight:750}
   .device-badge{display:inline-block;margin-top:10px;padding:7px 11px;border-radius:999px;
     background:#123524;color:#9df0bd;border:1px solid #256b45;font-weight:850;font-size:13px}
+  .validation-status{display:inline-block;padding:7px 11px;border-radius:999px;
+    background:#2a2110;color:#ffe2a1;border:1px solid #7a5a12;font-weight:850;font-size:13px;
+    letter-spacing:.03em;text-transform:uppercase}
+  .validation-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  @media(max-width:520px){.validation-grid{grid-template-columns:1fr}}
+  .validation-item{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:11px}
+  .validation-item .lab{color:var(--muted);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+  .validation-item .val{font-size:20px;font-weight:850;margin-top:3px;color:#ffe2a1}
+  .validation-item .note{color:var(--muted);font-size:13px;line-height:1.4;margin-top:2px}
+  .comparator{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:#0d1628}
+  .comparator p{margin:0 0 8px;line-height:1.5;color:#dbe5f5}
+  .comparator p:last-child{margin-bottom:0}
   /* Phone/app design: single column, large touch targets (default above). */
   /* Computer/web design: wide dashboard when opened on a larger screen. */
   @media (min-width:980px){
@@ -105,7 +117,9 @@
     section[aria-label="Live graph"]{grid-column:auto}
     section[aria-label="Live graph"],section[aria-label="Setup"],
     section[aria-label="Protocol workflow"],section[aria-label="Recording"],
+    section[aria-label="Validation status"],
     .wrap>section:last-of-type{grid-column:1/-1;width:100%}
+    .validation-grid{grid-template-columns:repeat(3,1fr)}
     .stage{aspect-ratio:16/9;max-height:68vh}
     section[aria-label="Camera preview"]{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     section[aria-label="Camera preview"] .stage,
@@ -308,6 +322,59 @@
     <p class="hint">Start the camera, upload a prerecorded video, or use demo mode first. When you stop the bout, this page automatically prepares downloads of the composite video, original camera video for live-camera bouts, landmarks/angles CSV, summary JSON, and a plain-language report. If the local backend is connected and RTMPose WholeBody/RTMW3D is selected, the original live-camera video is then sent to Python on this computer and the model result appears in the app. If Safari blocks multiple automatic downloads, tap each saved-file link below.</p>
     <button class="action record" id="recordBtn" type="button" disabled>⏺️ Start bout</button>
     <div class="downloads" id="downloads" aria-live="polite"></div>
+  </section>
+
+  <section class="card" id="pendingValidationPanel" aria-label="Validation status">
+    <h2>🧪 Validation status</h2>
+    <span class="validation-status">Pending validation</span>
+    <p class="hint" style="margin-top:12px">
+      Agreement statistics are <strong>pending paired lab validation</strong> against
+      <strong>Vicon / Bertec / MotionMonitor</strong> on the same strides.
+      This app does <strong>not</strong> calculate a live ICC, and no angle shown here
+      should be treated as validated measurement yet.
+    </p>
+    <div class="validation-grid" aria-label="Agreement statistics pending validation">
+      <div class="validation-item">
+        <div class="lab">ICC</div>
+        <div class="val">Pending</div>
+        <div class="note">Activates after paired validation.</div>
+      </div>
+      <div class="validation-item">
+        <div class="lab">Bias</div>
+        <div class="val">Pending</div>
+        <div class="note">Mean phone − reference difference, in degrees.</div>
+      </div>
+      <div class="validation-item">
+        <div class="lab">MAE</div>
+        <div class="val">Pending</div>
+        <div class="note">Mean absolute error, in degrees.</div>
+      </div>
+      <div class="validation-item">
+        <div class="lab">Bland–Altman</div>
+        <div class="val">Pending</div>
+        <div class="note">Limits of agreement across paired strides.</div>
+      </div>
+      <div class="validation-item">
+        <div class="lab">MDC95</div>
+        <div class="val">Pending</div>
+        <div class="note">Smallest within-person change beyond measurement noise.</div>
+      </div>
+      <div class="validation-item">
+        <div class="lab">Coverage</div>
+        <div class="val">Pending</div>
+        <div class="note">Share of strides with usable paired measurements.</div>
+      </div>
+    </div>
+    <div class="comparator" id="foot4dComparator">
+      <p><strong>Published comparator only — not our result:</strong>
+        Foot4D vs. Vicon (<em>Sensors</em>, July 2026; 60 ankle-injury patients)
+        reported ankle frontal-plane <strong>ICC ≈ 0.807</strong>.</p>
+      <p class="small">That number belongs to the Foot4D study. It was not calculated
+        from Video 1, Video 2, synthetic data, or this app, and it does not validate
+        this phone system. It is shown only as a benchmark for our future paired
+        validation, where ICC will be reported together with bias, MAE,
+        Bland–Altman limits, and MDC95 — never ICC alone.</p>
+    </div>
   </section>
 
   <section class="card">
